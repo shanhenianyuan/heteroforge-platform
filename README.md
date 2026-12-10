@@ -12,6 +12,7 @@ Modern AI infrastructure is fragmented: diverse accelerators, toolchains, kernel
 - **Honest evidence, by construction.** The platform keeps three states strictly separate: *capability registered*, *matched/planned*, and *really executed with evidence*. No DAG plan, capability declaration, or model suggestion is ever presented as a completed training, compile, profiler, or benchmark run. Every real result carries verifiable status, artifacts, and execution evidence; anything not probed is explicitly marked unknown.
 - **Heterogeneous by design.** Hardware adapters, toolchains, and flag-tree compile backends are modeled as versioned profiles, and the knowledge graph ties engines, operators, model atoms, and hardware backends together — so a capability is only ever proven by execution on the *target* hardware/software stack.
 - **Agent-native, not agent-tied.** The interaction layer (terminal TUI and browser Web UI) is built on a pinned DeepSeek Harness runtime, but the model factory is an independent business layer exposed through the Agent Server and MCP. Swap the agent and your capabilities and pipelines stay untouched.
+- **A platform that improves itself.** Every executed run feeds a full-loop recursive self-improvement (RSI) pipeline — evidence capture, automatic proposal generation, human-gated adoption, non-blocking policy learning, and cross-model experience distillation — so the factory gets better at its own craft with every real job. See *Full-loop RSI* below.
 
 ## What it does (feature highlights)
 
@@ -32,6 +33,19 @@ Modern AI infrastructure is fragmented: diverse accelerators, toolchains, kernel
 - **Security-first extension model.** External plugins are namespaced, schema-validated, Ed25519-signed, dependency-locked, and allow-listed. Distribution signatures verify source and integrity; the sandbox boundary is explicit (audited, allow-listed plugins only).
 - **Fail-closed readiness.** `hforge doctor` checks API readiness, DSH CLI/Node versions, the TUI profile, the MCP patch, and the Web brand bundle; the Web profile's identity takeover is verified by contract before launch. `hforge web` refuses wildcard hosts and requires concrete bind addresses + trusted hosts for any non-loopback exposure.
 - **Verifiable, not just fast.** Declared `compatibility` metadata only filters candidates — real evidence on the target stack proves compatibility. Evidence is recorded separately by source (publisher documentation vs. local runtime probing vs. measured performance).
+
+## Full-loop recursive self-improvement (RSI)
+
+HeteroForge treats its own operation as training data. Every executed run — every tool call, model invocation, loop decision, verification gate, and evidence check — can make the platform measurably better at the next run:
+
+1. **Evidence capture (Oversight lane).** Outcomes, failures, and error clusters of every run are recorded as auditable oversight records — the raw material for improvement.
+2. **Automatic proposal generation (RSI lane).** A dedicated evidence-to-proposal lane continuously turns recurring evidence into improvement proposals along five dimensions: tool reliability (repeated tool-error clusters), model-routing resilience (timeouts / rate limits / quality failures), loop-progression detection (stagnant runs), verification gating (results promoted without evidence), and evidence-contract completeness (missing provenance, hardware fingerprints, or artifact hashes).
+3. **Human-gated deployment.** Proposals are generated automatically but deployed only through an explicit gated review — *the platform proposes, people dispose*. RSI never silently rewrites behavior.
+4. **Non-blocking policy learning (UCB).** Difficulty-stratified UCB policy learning refines selection without ever blocking the hot path: runs read one immutable in-process policy snapshot with O(1) selection; human feedback is coalesced in a durable inbox and consumed by a dedicated worker; a stale or missing snapshot falls back to the last known snapshot or baseline — the learner never holds up a run.
+5. **Cross-model experience distillation.** Verified skills are distilled into transferable experiences only when they hold across at least three independent cases and two distinct model endpoints — improvements must generalize, not overfit a single stack.
+6. **Coevolution lane.** Multi-lane evolution (oversight → RSI → policy → transfer) is coordinated as one system rather than a set of disconnected workers.
+
+The result is a closed improvement loop — *real execution → evidence → proposals → gated adoption → learned policy → better execution* — applied across every atomic capability, production pipeline, and hardware profile the platform manages.
 
 ## Platform vision
 
