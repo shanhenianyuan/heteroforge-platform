@@ -1,6 +1,6 @@
 # HeteroForge — Intelligent AI Model Factory for Heterogeneous Compute
 
-> HeteroForge is an agent-native platform that turns heterogeneous compute (NVIDIA, Muxi, Ascend, and beyond) into a *verifiable* model production pipeline. It couples an AI model factory — data production, model design, kernel optimization, compilation, profiling, evaluation, and lifecycle management — to a pluggable agent foundation, and it never claims work that was not actually executed.
+> HeteroForge is an agent-native platform that turns heterogeneous compute (NVIDIA, Muxi, Ascend, and beyond) into a *verifiable* model production pipeline. It couples an AI model factory — data production, model design, kernel optimization, compilation, profiling, evaluation, and lifecycle management — to a pluggable agent foundation.
 
 ---
 
@@ -43,8 +43,6 @@ HeteroForge is heading toward a closed-loop, evidence-grounded *model production
 4. **Enterprise production readiness.** Multi-node HA, OIDC/SSO, centralized rate limiting, a Secret Manager, PITR and object-storage disaster recovery, full multi-tenant isolation, and K8s Helm deployment are on the roadmap, in that spirit of not overstating what ships today.
 5. **Knowledge graphs that learn.** The model-atom and engine knowledge bases evolve from curated, cited sources into continuously updated graphs fed by executed workloads — every real run strengthens lineage, operator coverage, and tuning guidance across the fleet.
 
-Until those land, the platform's design principle stays: *never mark a plan as a result.*
-
 ## Quick start
 
 Requirements: Docker Engine, Docker Compose v2, Python 3.10+, and Node.js `^24.22.3` or `>=26.13.1` (DSH alpha.4).
@@ -74,6 +72,13 @@ Local development: run the API (`uvicorn app.main:app --port 8080`) **and** the 
 
 Single-tenant bootstrap-token RBAC (viewer/operator/admin) — not OIDC/SSO and not multi-tenant authorization. Plugin signatures verify source and integrity, not adversarial sandboxing. Audit records are best-effort background writes. No multi-node HA, centralized rate limiting, Secret Manager, PITR, object-storage DR, or Helm chart today — and the platform says so explicitly rather than pretending otherwise.
 
-## License & notices
+## License
 
-See `THIRD_PARTY_NOTICES.md`. Chinese-language internal design documents are intentionally not part of this public repository.
+HeteroForge is released under the **MIT License with additional usage terms** (see [LICENSE](LICENSE)):
+
+- **Personal / non-commercial use:** free of charge, in accordance with the MIT terms.
+- **Attribution:** any copy, modification, or redistribution of the code must visibly note that the code is from the HeteroForge project.
+- **Commercial use:** permitted under the MIT terms, provided the HeteroForge branding/logo is retained in the product UI or attribution notice.
+- **Large commercial deployments:** commercial deployments serving **more than 1,000 people** require prior application and approval from the HeteroForge project.
+
+See also `THIRD_PARTY_NOTICES.md`. Chinese-language internal design documents are intentionally not part of this public repository.

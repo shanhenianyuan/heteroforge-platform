@@ -1,0 +1,63 @@
+MIT License
+Copyright (c) 2026 HeteroForge
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+ADDITIONAL TERMS
+----------------
+
+The following additional terms apply to the use of the Software and
+supplement the MIT license above. In the event of any conflict, these
+additional terms prevail:
+
+1. Attribution of origin.
+   Any copy, modification, distribution, or incorporation of the Software —
+   in whole or in part, whether in source or binary form, in an application,
+   service, or derivative work — must include a visible notice stating that
+   the code originates from the HeteroForge project, together with a link to
+   the project repository. This notice must remain visible in the product UI,
+   documentation, or the source file headers, as applicable.
+
+2. Commercial use and branding.
+   Commercial use of the Software is permitted under the MIT terms, provided
+   that the HeteroForge logo and project name are retained and clearly
+   displayed in the product UI or in an accessible attribution notice of the
+   commercial product or service.
+
+3. Large commercial deployments.
+   Any commercial deployment of products or services that use the Software
+   and serve more than one thousand (1,000) people (in aggregate, including
+   but not limited to employees, customers, or end users) must first obtain
+   prior written application and approval from the HeteroForge project.
+
+4. Definitions.
+   For the purpose of these additional terms:
+   "commercial use" means use of the Software in or for a business, or for
+   commercial gain or service provision to third parties;
+   "serving more than 1,000 people" means that the product or service built
+   with or around the Software is used, in aggregate, by more than one
+   thousand distinct individuals.
+
+5. Enforcement.
+   Use of the Software under circumstances that violate Sections 1-3 above
+   constitutes a breach of this license and terminates, with immediate
+   effect and without further notice, the permission granted under the MIT
+   license above, unless the breach is cured within thirty (30) days of
+   written notice from the HeteroForge project.
