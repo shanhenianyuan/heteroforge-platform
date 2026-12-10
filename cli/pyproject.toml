@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "heteroforge-shell"
+version = "1.0.7"
+description = "HeteroForge Agent Shell launcher"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+hforge = "hforge.main:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["hforge*"]

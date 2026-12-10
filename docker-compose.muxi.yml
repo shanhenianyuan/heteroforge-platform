@@ -1,0 +1,11 @@
+# MXMACA Hardware Worker device mapping example.
+# Requires the host MXMACA driver and a worker image containing a compatible MXMACA SDK/mxcc.
+# Official MXMACA container guidance uses /dev/mxcd, /dev/dri, and the video group.
+# Run: docker compose -f docker-compose.yml -f docker-compose.muxi.yml --profile gpu-worker up -d hardware-worker
+services:
+  hardware-worker:
+    devices:
+      - /dev/mxcd:/dev/mxcd
+      - /dev/dri:/dev/dri
+    group_add:
+      - video

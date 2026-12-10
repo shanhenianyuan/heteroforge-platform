@@ -1,0 +1,19 @@
+# Ascend Hardware Worker device mapping example for common CANN container layouts.
+# Paths vary by product/driver release: verify them against the installed CANN guide.
+# Requires a worker image containing the matching CANN toolkit and bisheng compiler.
+# Run: docker compose -f docker-compose.yml -f docker-compose.ascend.yml --profile gpu-worker up -d hardware-worker
+services:
+  hardware-worker:
+    environment:
+      ASCEND_VISIBLE_DEVICES: ${ASCEND_VISIBLE_DEVICES:-0}
+    devices:
+      - /dev/davinci0:/dev/davinci0
+      - /dev/davinci_manager:/dev/davinci_manager
+      - /dev/devmm_svm:/dev/devmm_svm
+      - /dev/hisi_hdc:/dev/hisi_hdc
+    volumes:
+      - /usr/local/bin/npu-smi:/usr/local/bin/npu-smi:ro
+      - /usr/local/Ascend/driver/lib64/common:/usr/local/Ascend/driver/lib64/common:ro
+      - /usr/local/Ascend/driver/lib64/driver:/usr/local/Ascend/driver/lib64/driver:ro
+      - /etc/ascend_install.info:/etc/ascend_install.info:ro
+      - /usr/local/Ascend/driver/version.info:/usr/local/Ascend/driver/version.info:ro

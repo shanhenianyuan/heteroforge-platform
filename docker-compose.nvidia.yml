@@ -1,0 +1,11 @@
+# Optional NVIDIA GPU Worker override. Requires NVIDIA Container Toolkit on the host.
+# API, general Worker and Agent Worker remain GPU-unprivileged.
+services:
+  hardware-worker:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

@@ -1,0 +1,386 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: heteroforge-db
+    environment:
+      POSTGRES_DB: heteroforge
+      POSTGRES_USER: heteroforge
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/install.sh to generate production secrets}
+    volumes:
+      - heteroforge-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U heteroforge -d heteroforge"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  migrate:
+    build: ./backend
+    container_name: heteroforge-migrate
+    command: ["python", "-m", "app.migrate"]
+    environment:
+      HETEROFORGE_DATA_DIR: /var/lib/heteroforge
+      HETEROFORGE_ENV: production
+      HETEROFORGE_DATABASE_URL: ${HETEROFORGE_DATABASE_URL:-postgresql+psycopg://heteroforge:${POSTGRES_PASSWORD:-}@postgres:5432/heteroforge}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    build: ./backend
+    container_name: heteroforge-api
+    environment:
+      HETEROFORGE_DATA_DIR: /var/lib/heteroforge
+      HETEROFORGE_ENV: production
+      HETEROFORGE_DATABASE_URL: ${HETEROFORGE_DATABASE_URL:-postgresql+psycopg://heteroforge:${POSTGRES_PASSWORD:-}@postgres:5432/heteroforge}
+      HETEROFORGE_AGENT_BACKEND: ${HETEROFORGE_AGENT_BACKEND:-deepseek_harness}
+      HETEROFORGE_AUTO_MIGRATE: "false"
+      HETEROFORGE_AUTH_ENABLED: "true"
+      HETEROFORGE_ADMIN_TOKEN: ${HETEROFORGE_ADMIN_TOKEN:-}
+      HETEROFORGE_OPERATOR_TOKEN: ${HETEROFORGE_OPERATOR_TOKEN:-}
+      HETEROFORGE_VIEWER_TOKEN: ${HETEROFORGE_VIEWER_TOKEN:-}
+      HETEROFORGE_AUDIT_HASH_SALT: ${HETEROFORGE_AUDIT_HASH_SALT:-}
+      HETEROFORGE_API_RATE_LIMIT_RPM: ${HETEROFORGE_API_RATE_LIMIT_RPM:-600}
+      HETEROFORGE_PLUGIN_TRUST_PUBLIC_KEYS: ${HETEROFORGE_PLUGIN_TRUST_PUBLIC_KEYS:-}
+      HETEROFORGE_TRUSTED_WORKFLOW_PLUGINS: ${HETEROFORGE_TRUSTED_WORKFLOW_PLUGINS:-}
+      HETEROFORGE_TRUSTED_WORKFLOW_STEP_TYPES: ${HETEROFORGE_TRUSTED_WORKFLOW_STEP_TYPES:-}
+      HETEROFORGE_WORKER_ATTESTATION_PUBLIC_KEY_B64: ${HETEROFORGE_WORKER_ATTESTATION_PUBLIC_KEY_B64:-}
+      HETEROFORGE_CORS_ORIGINS: ${HETEROFORGE_CORS_ORIGINS:-http://localhost:8080}
+      HETEROFORGE_AGENT_SOURCE_ACCESS_ENABLED: ${HETEROFORGE_AGENT_SOURCE_ACCESS_ENABLED:-false}
+      HETEROFORGE_AGENT_CODE_WORKSPACE_ENABLED: ${HETEROFORGE_AGENT_CODE_WORKSPACE_ENABLED:-false}
+      HETEROFORGE_MODEL_ENDPOINT_ALLOWLIST: ${HETEROFORGE_MODEL_ENDPOINT_ALLOWLIST:-api.openai.com,api.anthropic.com,api.deepseek.com}
+      HETEROFORGE_WORKER_STEP_DELAY: ${HETEROFORGE_WORKER_STEP_DELAY:-0.15}
+    volumes:
+      - heteroforge-data:/var/lib/heteroforge
+    expose:
+      - "8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/live', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    read_only: true
+    init: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 512
+    tmpfs:
+      - /tmp:rw,size=256m
+    restart: unless-stopped
+
+  worker:
+    build: ./backend
+    container_name: heteroforge-worker
+    command: ["python", "-m", "app.worker"]
+    environment:
+      HETEROFORGE_DATA_DIR: /var/lib/heteroforge
+      HETEROFORGE_ENV: production
+      HETEROFORGE_DATABASE_URL: ${HETEROFORGE_DATABASE_URL:-postgresql+psycopg://heteroforge:${POSTGRES_PASSWORD:-replace-this-with-a-long-random-secret}@postgres:5432/heteroforge}
+      HETEROFORGE_WORKER_POLL_SECONDS: ${HETEROFORGE_WORKER_POLL_SECONDS:-1}
+      HETEROFORGE_WORKER_STEP_DELAY: ${HETEROFORGE_WORKER_STEP_DELAY:-0.15}
+      HETEROFORGE_WORKER_STALE_SECONDS: ${HETEROFORGE_WORKER_STALE_SECONDS:-1800}
+      HETEROFORGE_CODE_SANDBOX_ENABLED: ${HETEROFORGE_CODE_SANDBOX_ENABLED:-false}
+      HETEROFORGE_CODE_SANDBOX_IMAGE: ${HETEROFORGE_CODE_SANDBOX_IMAGE:-}
+    volumes:
+      - heteroforge-data:/var/lib/heteroforge
+    depends_on:
+      backend:
+        condition: service_healthy
+    init: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 512
+    tmpfs:
+      - /tmp:rw,size=256m
+    restart: unless-stopped
+
+  hardware-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.hardware-worker
+      args:
+        HARDWARE_WORKER_BASE_IMAGE: ${HETEROFORGE_HARDWARE_WORKER_BASE_IMAGE:-python:3.11-slim}
+    container_name: heteroforge-hardware-worker
+    command: ["python", "-m", "app.hardware_worker"]
+    profiles: ["gpu-worker"]
+    environment:
+      HETEROFORGE_DATA_DIR: /var/lib/heteroforge
+      HETEROFORGE_ENV: production
+      HOME: /tmp/heteroforge-home
+      TMPDIR: /tmp
+      HETEROFORGE_DATABASE_URL: ${HETEROFORGE_DATABASE_URL:-postgresql+psycopg://heteroforge:${POSTGRES_PASSWORD:-replace-this-with-a-long-random-secret}@postgres:5432/heteroforge}
+      HETEROFORGE_HARDWARE_WORKER_ENABLED: ${HETEROFORGE_HARDWARE_WORKER_ENABLED:-false}
+      HETEROFORGE_LOAD_VENDOR_PLUGINS: ${HETEROFORGE_LOAD_VENDOR_PLUGINS:-true}
+      HETEROFORGE_ENABLE_VENDOR_EXECUTION: ${HETEROFORGE_ENABLE_VENDOR_EXECUTION:-false}
+      HETEROFORGE_TRUSTED_ADAPTERS: ${HETEROFORGE_TRUSTED_ADAPTERS:-}
+      HETEROFORGE_WORKER_ATTESTATION_PRIVATE_KEY_B64: ${HETEROFORGE_WORKER_ATTESTATION_PRIVATE_KEY_B64:-}
+      HETEROFORGE_WORKER_ATTESTATION_PUBLIC_KEY_B64: ${HETEROFORGE_WORKER_ATTESTATION_PUBLIC_KEY_B64:-}
+      HETEROFORGE_HARDWARE_WORKER_POLL_SECONDS: ${HETEROFORGE_HARDWARE_WORKER_POLL_SECONDS:-1}
+      HETEROFORGE_HARDWARE_WORKER_STALE_SECONDS: ${HETEROFORGE_HARDWARE_WORKER_STALE_SECONDS:-1800}
+      HETEROFORGE_HARDWARE_WORKER_MAX_ATTEMPTS: ${HETEROFORGE_HARDWARE_WORKER_MAX_ATTEMPTS:-1}
+      HETEROFORGE_HARDWARE_WORKER_HEARTBEAT_SECONDS: ${HETEROFORGE_HARDWARE_WORKER_HEARTBEAT_SECONDS:-15}
+      HETEROFORGE_NVIDIA_TOOLCHAIN_ENABLED: ${HETEROFORGE_NVIDIA_TOOLCHAIN_ENABLED:-false}
+      HETEROFORGE_NVIDIA_COMPILER: ${HETEROFORGE_NVIDIA_COMPILER:-nvcc}
+      HETEROFORGE_NVIDIA_RUNTIME_VERSION: ${HETEROFORGE_NVIDIA_RUNTIME_VERSION:-}
+      HETEROFORGE_NVIDIA_SDK_VERSION: ${HETEROFORGE_NVIDIA_SDK_VERSION:-}
+      HETEROFORGE_MUXI_TOOLCHAIN_ENABLED: ${HETEROFORGE_MUXI_TOOLCHAIN_ENABLED:-false}
+      HETEROFORGE_MUXI_COMPILER: ${HETEROFORGE_MUXI_COMPILER:-mxcc}
+      HETEROFORGE_MUXI_RUNTIME_VERSION: ${HETEROFORGE_MUXI_RUNTIME_VERSION:-}
+      HETEROFORGE_MUXI_SDK_VERSION: ${HETEROFORGE_MUXI_SDK_VERSION:-}
+      HETEROFORGE_ASCEND_TOOLCHAIN_ENABLED: ${HETEROFORGE_ASCEND_TOOLCHAIN_ENABLED:-false}
+      HETEROFORGE_ASCEND_COMPILER: ${HETEROFORGE_ASCEND_COMPILER:-bisheng}
+      HETEROFORGE_ASCEND_RUNTIME_VERSION: ${HETEROFORGE_ASCEND_RUNTIME_VERSION:-}
+      HETEROFORGE_ASCEND_SDK_VERSION: ${HETEROFORGE_ASCEND_SDK_VERSION:-}
+      HETEROFORGE_ASCEND_NPU_ARCH: ${HETEROFORGE_ASCEND_NPU_ARCH:-}
+      HETEROFORGE_TOOLCHAIN_ENV_ALLOWLIST: ${HETEROFORGE_TOOLCHAIN_ENV_ALLOWLIST:-}
+    read_only: true
+    init: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: ${HETEROFORGE_HARDWARE_WORKER_PIDS_LIMIT:-4096}
+    cpus: ${HETEROFORGE_HARDWARE_WORKER_CPUS:-8.0}
+    mem_limit: ${HETEROFORGE_HARDWARE_WORKER_MEMORY:-32g}
+    tmpfs:
+      - /tmp:rw,size=1g
+      - /var/tmp:rw,size=256m
+    volumes:
+      - heteroforge-data:/var/lib/heteroforge
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  agent-worker:
+    build:
+      context: ./backend
+      args:
+        INSTALL_AGENT_RUNTIME: "true"
+    container_name: heteroforge-agent-worker
+    command: ["python", "-m", "app.agent_worker"]
+    environment:
+      HETEROFORGE_DATA_DIR: /var/lib/heteroforge
+      HETEROFORGE_ENV: production
+      HETEROFORGE_DATABASE_URL: ${HETEROFORGE_DATABASE_URL:-postgresql+psycopg://heteroforge:${POSTGRES_PASSWORD:-replace-this-with-a-long-random-secret}@postgres:5432/heteroforge}
+      HETEROFORGE_AGENT_WORKER_POLL_SECONDS: ${HETEROFORGE_AGENT_WORKER_POLL_SECONDS:-0.75}
+      HETEROFORGE_AGENT_WORKER_STALE_SECONDS: ${HETEROFORGE_AGENT_WORKER_STALE_SECONDS:-900}
+      HETEROFORGE_AGENT_WORKER_MAX_ATTEMPTS: ${HETEROFORGE_AGENT_WORKER_MAX_ATTEMPTS:-2}
+      HETEROFORGE_AGENT_BACKEND: ${HETEROFORGE_AGENT_BACKEND:-deepseek_harness}
+      HETEROFORGE_DSH_HOME: ${HETEROFORGE_DSH_HOME:-/var/lib/heteroforge/deepseek-harness}
+      HETEROFORGE_DSH_PROFILE: ${HETEROFORGE_DSH_PROFILE:-sdk}
+      HETEROFORGE_DSH_INITIALIZE_TIMEOUT_SECONDS: ${HETEROFORGE_DSH_INITIALIZE_TIMEOUT_SECONDS:-45}
+      HETEROFORGE_DSH_REQUEST_TIMEOUT_SECONDS: ${HETEROFORGE_DSH_REQUEST_TIMEOUT_SECONDS:-30}
+      HETEROFORGE_DSH_MAX_TOKENS: ${HETEROFORGE_DSH_MAX_TOKENS:-8192}
+      HETEROFORGE_DSH_PERMISSION_MODE: ${HETEROFORGE_DSH_PERMISSION_MODE:-workspace-write}
+      HETEROFORGE_DSH_PROJECT_WORKSPACE_ENABLED: ${HETEROFORGE_DSH_PROJECT_WORKSPACE_ENABLED:-true}
+      HETEROFORGE_DSH_TELEMETRY_MODE: ${HETEROFORGE_DSH_TELEMETRY_MODE:-DISABLED}
+      HETEROFORGE_AGENT_WORKER_HEARTBEAT_SECONDS: ${HETEROFORGE_AGENT_WORKER_HEARTBEAT_SECONDS:-5}
+      HETEROFORGE_AGENT_WORKER_HEARTBEAT_STALE_SECONDS: ${HETEROFORGE_AGENT_WORKER_HEARTBEAT_STALE_SECONDS:-20}
+      HETEROFORGE_POLICY_CACHE_REFRESH_SECONDS: ${HETEROFORGE_POLICY_CACHE_REFRESH_SECONDS:-5}
+      HETEROFORGE_POLICY_CACHE_START_JITTER_SECONDS: ${HETEROFORGE_POLICY_CACHE_START_JITTER_SECONDS:-2}
+      HETEROFORGE_POLICY_CACHE_JITTER_RATIO: ${HETEROFORGE_POLICY_CACHE_JITTER_RATIO:-0.2}
+      HETEROFORGE_POLICY_CACHE_MAX_STALE_SECONDS: ${HETEROFORGE_POLICY_CACHE_MAX_STALE_SECONDS:-900}
+      HETEROFORGE_AGENT_MAX_ROUNDS: ${HETEROFORGE_AGENT_MAX_ROUNDS:-9}
+      HETEROFORGE_AGENT_MAX_TOOL_CALLS: ${HETEROFORGE_AGENT_MAX_TOOL_CALLS:-20}
+      HETEROFORGE_AGENT_CONTEXT_BUDGET_TOKENS: ${HETEROFORGE_AGENT_CONTEXT_BUDGET_TOKENS:-16000}
+      HETEROFORGE_AGENT_MAX_SECONDS: ${HETEROFORGE_AGENT_MAX_SECONDS:-900}
+      HETEROFORGE_AGENT_MEMORY_RECALL_LIMIT: ${HETEROFORGE_AGENT_MEMORY_RECALL_LIMIT:-6}
+      HETEROFORGE_AGENT_MEMORY_AUTO_EPISODES: ${HETEROFORGE_AGENT_MEMORY_AUTO_EPISODES:-true}
+      HETEROFORGE_AGENT_MEMORY_AUTO_WORKING: ${HETEROFORGE_AGENT_MEMORY_AUTO_WORKING:-true}
+      HETEROFORGE_AGENT_WORKING_MEMORY_TTL_HOURS: ${HETEROFORGE_AGENT_WORKING_MEMORY_TTL_HOURS:-36}
+      HETEROFORGE_AGENT_MEMORY_REFLECTION_ENABLED: ${HETEROFORGE_AGENT_MEMORY_REFLECTION_ENABLED:-true}
+      HETEROFORGE_OTEL_EXPORTER_OTLP_ENDPOINT: ${HETEROFORGE_OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      HETEROFORGE_OTEL_EXPORTER_OTLP_HEADERS: ${HETEROFORGE_OTEL_EXPORTER_OTLP_HEADERS:-}
+      HETEROFORGE_OTEL_SERVICE_NAME: ${HETEROFORGE_OTEL_SERVICE_NAME:-heteroforge-agent}
+      HETEROFORGE_AGENT_SOURCE_ACCESS_ENABLED: ${HETEROFORGE_AGENT_SOURCE_ACCESS_ENABLED:-false}
+      HETEROFORGE_AGENT_CODE_WORKSPACE_ENABLED: ${HETEROFORGE_AGENT_CODE_WORKSPACE_ENABLED:-false}
+      HETEROFORGE_MODEL_ENDPOINT_ALLOWLIST: ${HETEROFORGE_MODEL_ENDPOINT_ALLOWLIST:-api.openai.com,api.anthropic.com,api.deepseek.com}
+      HETEROFORGE_AGENT_MODEL_PROBE_MAX_ATTEMPTS: ${HETEROFORGE_AGENT_MODEL_PROBE_MAX_ATTEMPTS:-2}
+      HETEROFORGE_LLM_PROVIDER: ${HETEROFORGE_LLM_PROVIDER:-openai_compatible}
+      HETEROFORGE_LLM_BASE_URL: ${HETEROFORGE_LLM_BASE_URL:-}
+      HETEROFORGE_LLM_MODEL: ${HETEROFORGE_LLM_MODEL:-}
+      HETEROFORGE_LLM_API_KEY: ${HETEROFORGE_LLM_API_KEY:-}
+      HETEROFORGE_MODEL_KEY_TEAM_A: ${HETEROFORGE_MODEL_KEY_TEAM_A:-}
+    volumes:
+      - heteroforge-data:/var/lib/heteroforge
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import json; from datetime import datetime, timezone; from app.db import SessionLocal; from app.models import AgentPolicyWorkerState; db=SessionLocal(); row=db.query(AgentPolicyWorkerState).filter_by(state_key='agent_worker_heartbeat').first(); payload=json.loads(row.state_value) if row else {}; stamp=datetime.fromisoformat(payload.get('heartbeat_at','1970-01-01T00:00:00+00:00').replace('Z','+00:00')); age=(datetime.now(timezone.utc)-stamp).total_seconds(); assert payload.get('status') in {'idle','running','busy'} and age < 20 and payload.get('agent_backend',{}).get('available') is True; db.close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    init: true
+    restart: unless-stopped
+
+  policy-worker:
+    build: ./backend
+    container_name: heteroforge-policy-worker
+    command: ["python", "-m", "app.policy_worker"]
+    environment:
+      HETEROFORGE_DATA_DIR: /var/lib/heteroforge
+      HETEROFORGE_ENV: production
+      HETEROFORGE_DATABASE_URL: ${HETEROFORGE_DATABASE_URL:-postgresql+psycopg://heteroforge:${POSTGRES_PASSWORD:-replace-this-with-a-long-random-secret}@postgres:5432/heteroforge}
+      HETEROFORGE_POLICY_WORKER_POLL_SECONDS: ${HETEROFORGE_POLICY_WORKER_POLL_SECONDS:-1.5}
+      HETEROFORGE_POLICY_WORKER_BATCH_SIZE: ${HETEROFORGE_POLICY_WORKER_BATCH_SIZE:-16}
+      HETEROFORGE_POLICY_WORKER_BATCH_YIELD_SECONDS: ${HETEROFORGE_POLICY_WORKER_BATCH_YIELD_SECONDS:-0.05}
+      HETEROFORGE_POLICY_SNAPSHOT_PUBLISH_SECONDS: ${HETEROFORGE_POLICY_SNAPSHOT_PUBLISH_SECONDS:-10}
+      HETEROFORGE_POLICY_SNAPSHOT_RETENTION_SECONDS: ${HETEROFORGE_POLICY_SNAPSHOT_RETENTION_SECONDS:-86400}
+      HETEROFORGE_POLICY_SNAPSHOT_KEEP: ${HETEROFORGE_POLICY_SNAPSHOT_KEEP:-100}
+      HETEROFORGE_DB_POOL_SIZE: 1
+      HETEROFORGE_DB_MAX_OVERFLOW: 0
+      HETEROFORGE_DB_POOL_TIMEOUT_SECONDS: 2
+    volumes:
+      - heteroforge-data:/var/lib/heteroforge
+    depends_on:
+      backend:
+        condition: service_healthy
+    # Learning must remain a background, low-priority workload and never consume Agent slots.
+    cpu_shares: 128
+    cpus: ${HETEROFORGE_POLICY_WORKER_CPUS:-0.25}
+    mem_limit: ${HETEROFORGE_POLICY_WORKER_MEMORY:-256m}
+    restart: unless-stopped
+
+  super-agent-oversight:
+    build: ./backend
+    command: ["python", "-m", "app.oversight_worker"]
+    environment:
+      HETEROFORGE_DATA_DIR: /var/lib/heteroforge
+      HETEROFORGE_ENV: production
+      HETEROFORGE_DATABASE_URL: ${HETEROFORGE_DATABASE_URL:-postgresql+psycopg://heteroforge:${POSTGRES_PASSWORD:-replace-this-with-a-long-random-secret}@postgres:5432/heteroforge}
+      HETEROFORGE_DB_POOL_SIZE: 1
+      HETEROFORGE_DB_MAX_OVERFLOW: 0
+      HETEROFORGE_DB_POOL_TIMEOUT_SECONDS: 2
+      HETEROFORGE_OVERSIGHT_POLL_SECONDS: ${HETEROFORGE_OVERSIGHT_POLL_SECONDS:-3}
+      HETEROFORGE_OVERSIGHT_BATCH_SIZE: ${HETEROFORGE_OVERSIGHT_BATCH_SIZE:-40}
+    depends_on:
+      backend:
+        condition: service_healthy
+    cpu_shares: 128
+    cpus: ${HETEROFORGE_OVERSIGHT_WORKER_CPUS:-0.20}
+    mem_limit: ${HETEROFORGE_OVERSIGHT_WORKER_MEMORY:-192m}
+    restart: unless-stopped
+
+  super-agent-rsi:
+    build: ./backend
+    command: ["python", "-m", "app.rsi_worker"]
+    environment:
+      HETEROFORGE_DATA_DIR: /var/lib/heteroforge
+      HETEROFORGE_ENV: production
+      HETEROFORGE_DATABASE_URL: ${HETEROFORGE_DATABASE_URL:-postgresql+psycopg://heteroforge:${POSTGRES_PASSWORD:-replace-this-with-a-long-random-secret}@postgres:5432/heteroforge}
+      HETEROFORGE_DB_POOL_SIZE: 1
+      HETEROFORGE_DB_MAX_OVERFLOW: 0
+      HETEROFORGE_DB_POOL_TIMEOUT_SECONDS: 2
+      HETEROFORGE_RSI_POLL_SECONDS: ${HETEROFORGE_RSI_POLL_SECONDS:-3}
+      HETEROFORGE_RSI_BATCH_SIZE: ${HETEROFORGE_RSI_BATCH_SIZE:-16}
+    depends_on:
+      backend:
+        condition: service_healthy
+    cpu_shares: 128
+    cpus: ${HETEROFORGE_RSI_WORKER_CPUS:-0.20}
+    mem_limit: ${HETEROFORGE_RSI_WORKER_MEMORY:-192m}
+    restart: unless-stopped
+
+  super-agent-coevolution:
+    build: ./backend
+    command: ["python", "-m", "app.coevolution_worker"]
+    environment:
+      HETEROFORGE_DATA_DIR: /var/lib/heteroforge
+      HETEROFORGE_ENV: production
+      HETEROFORGE_DATABASE_URL: ${HETEROFORGE_DATABASE_URL:-postgresql+psycopg://heteroforge:${POSTGRES_PASSWORD:-replace-this-with-a-long-random-secret}@postgres:5432/heteroforge}
+      HETEROFORGE_DB_POOL_SIZE: 1
+      HETEROFORGE_DB_MAX_OVERFLOW: 0
+      HETEROFORGE_DB_POOL_TIMEOUT_SECONDS: 2
+      HETEROFORGE_COEVOLUTION_POLL_SECONDS: ${HETEROFORGE_COEVOLUTION_POLL_SECONDS:-4}
+      HETEROFORGE_COEVOLUTION_BATCH_SIZE: ${HETEROFORGE_COEVOLUTION_BATCH_SIZE:-32}
+    depends_on:
+      backend:
+        condition: service_healthy
+    cpu_shares: 128
+    cpus: ${HETEROFORGE_COEVOLUTION_WORKER_CPUS:-0.20}
+    mem_limit: ${HETEROFORGE_COEVOLUTION_WORKER_MEMORY:-192m}
+    restart: unless-stopped
+
+  workflow-controller:
+    build: ./backend
+    container_name: heteroforge-workflow-controller
+    command: ["python", "-m", "app.workflow_controller_worker"]
+    environment:
+      HETEROFORGE_DATA_DIR: /var/lib/heteroforge
+      HETEROFORGE_ENV: production
+      HETEROFORGE_DATABASE_URL: ${HETEROFORGE_DATABASE_URL:-postgresql+psycopg://heteroforge:${POSTGRES_PASSWORD:-}@postgres:5432/heteroforge}
+      HETEROFORGE_WORKFLOW_CONTROLLER_POLL_SECONDS: ${HETEROFORGE_WORKFLOW_CONTROLLER_POLL_SECONDS:-1}
+      HETEROFORGE_WORKFLOW_RECONCILE_GRACE_SECONDS: ${HETEROFORGE_WORKFLOW_RECONCILE_GRACE_SECONDS:-0.8}
+      HETEROFORGE_WORKFLOW_CONTROLLER_STALE_SECONDS: ${HETEROFORGE_WORKFLOW_CONTROLLER_STALE_SECONDS:-30}
+      HETEROFORGE_WORKFLOW_NODE_LEASE_SECONDS: ${HETEROFORGE_WORKFLOW_NODE_LEASE_SECONDS:-900}
+      HETEROFORGE_TRUSTED_WORKFLOW_PLUGINS: ${HETEROFORGE_TRUSTED_WORKFLOW_PLUGINS:-}
+      HETEROFORGE_TRUSTED_WORKFLOW_STEP_TYPES: ${HETEROFORGE_TRUSTED_WORKFLOW_STEP_TYPES:-}
+      HETEROFORGE_PLUGIN_TRUST_PUBLIC_KEYS: ${HETEROFORGE_PLUGIN_TRUST_PUBLIC_KEYS:-}
+      HETEROFORGE_DB_POOL_SIZE: 2
+      HETEROFORGE_DB_MAX_OVERFLOW: 0
+      HETEROFORGE_DB_POOL_TIMEOUT_SECONDS: 2
+    depends_on:
+      backend:
+        condition: service_healthy
+    read_only: true
+    init: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
+    tmpfs:
+      - /tmp:rw,size=128m
+    cpus: ${HETEROFORGE_WORKFLOW_CONTROLLER_CPUS:-0.5}
+    mem_limit: ${HETEROFORGE_WORKFLOW_CONTROLLER_MEMORY:-512m}
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: heteroforge-web
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${HETEROFORGE_FRONTEND_BIND:-127.0.0.1:8080}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/healthz || exit 1"]
+      interval: 20s
+      timeout: 4s
+      retries: 5
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2.9-alpine
+    container_name: heteroforge-edge
+    profiles: ["tls"]
+    environment:
+      HETEROFORGE_DOMAIN: ${HETEROFORGE_DOMAIN:-}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - heteroforge-caddy-data:/data
+      - heteroforge-caddy-config:/config
+    depends_on:
+      frontend:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "caddy", "version"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+volumes:
+  heteroforge-data:
+  heteroforge-postgres:
+  heteroforge-caddy-data:
+  heteroforge-caddy-config:

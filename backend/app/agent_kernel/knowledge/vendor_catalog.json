@@ -1,0 +1,312 @@
+{
+  "catalog_version": "2026.11.30",
+  "evidence_policy": "Public documentation proves that a capability or tool is documented, not that it is installed, enabled, supported by every SKU, or compatible with the user's exact software matrix. Runtime validation is always required.",
+  "vendors": {
+    "nvidia": {
+      "display_name": "NVIDIA",
+      "role": "reference_and_target",
+      "software_stack": [
+        {
+          "id": "cuda",
+          "name": "CUDA Toolkit / CUDA C++",
+          "layer": "programming_model",
+          "maturity": "production_documented",
+          "usage": "Reference implementation, runtime API, memory/stream/event semantics, compiler toolchain and device primitives.",
+          "source_urls": [
+            "https://docs.nvidia.com/cuda/",
+            "https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/"
+          ]
+        },
+        {
+          "id": "cutlass_cute",
+          "name": "CUTLASS / CuTe / CuTe DSL",
+          "layer": "kernel_authoring",
+          "maturity": "version_and_architecture_sensitive",
+          "usage": "Structured GEMM and tensor-kernel building blocks; preserve a known-good library baseline before replacing library paths. DSL and instruction availability depend on GPU architecture and CUTLASS release.",
+          "source_urls": [
+            "https://docs.nvidia.com/cutlass/latest/overview.html"
+          ]
+        },
+        {
+          "id": "triton",
+          "name": "Triton",
+          "layer": "kernel_authoring",
+          "maturity": "target_backend_dependent",
+          "usage": "Portable-ish Python kernel DSL. A Triton language surface does not guarantee a backend exists or supports a specific op/shape/dtype; validate compiler/backend versions.",
+          "source_urls": [
+            "https://triton-lang.org/main/index.html"
+          ]
+        },
+        {
+          "id": "nsys",
+          "name": "Nsight Systems",
+          "layer": "profiling_system",
+          "maturity": "production_documented",
+          "usage": "Application/system timeline: CUDA API, kernel activity, memory copies, streams and cross-stage dependencies.",
+          "source_urls": [
+            "https://docs.nvidia.com/nsight-systems/UserGuide/index.html"
+          ]
+        },
+        {
+          "id": "ncu",
+          "name": "Nsight Compute",
+          "layer": "profiling_kernel",
+          "maturity": "production_documented",
+          "usage": "Kernel-level hardware metrics, launch statistics, pipeline utilization, instruction statistics and roofline analysis. Counter collection may replay kernels and introduce workload-dependent overhead; do not mix profile timings with clean benchmark timings.",
+          "source_urls": [
+            "https://docs.nvidia.com/nsight-compute/ProfilingGuide/",
+            "https://docs.nvidia.com/nsight-compute/index.html"
+          ]
+        },
+        {
+          "id": "tensorrt_llm",
+          "name": "TensorRT-LLM",
+          "layer": "inference_engine",
+          "maturity": "version_and_model_dependent",
+          "usage": "NVIDIA-oriented LLM serving/engine path with multi-GPU, in-flight batching, paged KV cache and quantization options. Treat it as a reference baseline, not as a portable target engine.",
+          "source_urls": [
+            "https://docs.nvidia.com/tensorrt/"
+          ]
+        },
+        {
+          "id": "nccl",
+          "name": "NCCL",
+          "layer": "distributed_communication",
+          "maturity": "version_and_topology_dependent",
+          "usage": "Reference collective communication path; record topology, fabric, transport and library versions in distributed tests.",
+          "source_urls": [
+            "https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/"
+          ]
+        },
+        {
+          "id": "model_optimizer",
+          "name": "NVIDIA Model Optimizer (ModelOpt)",
+          "layer": "model_compression",
+          "maturity": "public_tooling_documented_version_and_model_dependent",
+          "usage": "Unified optimization library with PTQ/QAT quantization, pruning/sparsity, distillation and NAS; exports optimized artifacts for TensorRT-LLM, TensorRT, vLLM and SGLang. The exact quantization algorithm and deployment compatibility must be pinned to ModelOpt release, GPU architecture and target engine.",
+          "source_urls": [
+            "https://github.com/NVIDIA/Model-Optimizer",
+            "https://github.com/NVIDIA/Model-Optimizer/blob/main/docs/source/getting_started/1_overview.rst"
+          ]
+        }
+      ],
+      "agent_rules": [
+        "Freeze CUDA/framework/driver/library versions and preserve a reproducible reference run.",
+        "Use Nsight Systems first to locate system-level stalls; use Nsight Compute for selected kernel diagnosis.",
+        "Compare candidate performance using clean repeated benchmark runs with identical workload and synchronization boundaries.",
+        "Prefer cuBLAS/cuDNN/CUTLASS/TensorRT-LLM reference behavior as an oracle before custom-kernel replacement."
+      ]
+    },
+    "muxi": {
+      "display_name": "沐曦 MetaX",
+      "role": "target_accelerator",
+      "software_stack": [
+        {
+          "id": "mxmaca",
+          "name": "MXMACA Compiler / Runtime / ACL",
+          "layer": "compiler_runtime",
+          "maturity": "version_and_sku_dependent",
+          "usage": "MXMACA programming environment; documented mxcc C++ compilation and runtime APIs for device/stream/memory/event control, with AI & Compute Library (ACL). The runtime library and compiler are separate responsibilities and must be version-pinned.",
+          "source_urls": [
+            "https://developer.metax-tech.com/api/client/document/preview/459/C500_QuickStartGuide_CN.html",
+            "https://developer.metax-tech.com/api/client/document/preview/1122/index.html"
+          ]
+        },
+        {
+          "id": "mc_pytorch",
+          "name": "mcPyTorch",
+          "layer": "framework",
+          "maturity": "version_dependent",
+          "usage": "PyTorch backend adapted for MXMACA; verify supported PyTorch release, operators, extension ABI, dtype, graph and distributed semantics using the matching release notes.",
+          "source_urls": [
+            "https://developer.metax-tech.com/doc"
+          ]
+        },
+        {
+          "id": "mc_triton",
+          "name": "mcTriton",
+          "layer": "kernel_authoring",
+          "maturity": "version_dependent",
+          "usage": "MXMACA backend for Triton. Validate the installed Triton fork/version, supported language features, compiler lowering, shape/dtype coverage and known issues before treating CUDA Triton code as portable.",
+          "source_urls": [
+            "https://developer.metax-tech.com/doc?category_ids=59"
+          ]
+        },
+        {
+          "id": "mc_apex",
+          "name": "mcApex",
+          "layer": "kernel_library",
+          "maturity": "version_dependent",
+          "usage": "MXMACA-backed fused operator interfaces; check package/release compatibility and available operator coverage before writing custom kernels.",
+          "source_urls": [
+            "https://developer.metax-tech.com/doc?category_ids=59"
+          ]
+        },
+        {
+          "id": "mc_profiler",
+          "name": "mcProfiler",
+          "layer": "profiling_kernel",
+          "maturity": "version_and_platform_dependent",
+          "usage": "GPU performance metrics with SOL/Roofline and Memory/Compute/Scheduling views. The user guide describes product coverage for MXC500/MXC600 families in the stated release; do not generalize to unlisted SKU/release.",
+          "source_urls": [
+            "https://developer.metax-tech.com/api/client/document/preview/1121/split_files/概述.html",
+            "https://developer.metax-tech.com/doc?category_ids=61"
+          ]
+        },
+        {
+          "id": "mc_tracer",
+          "name": "mcTracer",
+          "layer": "profiling_timeline",
+          "maturity": "version_dependent",
+          "usage": "Runtime API and kernel activity trace, complementary to metric-oriented profiler data; capture scopes and trace overhead must be recorded.",
+          "source_urls": [
+            "https://developer.metax-tech.com/doc?category_ids=61"
+          ]
+        },
+        {
+          "id": "mccl",
+          "name": "MCCL",
+          "layer": "distributed_communication",
+          "maturity": "version_and_topology_dependent",
+          "usage": "MetaX collective communication library for multi-GPU workloads; validate collective correctness, interconnect topology, ranks and bandwidth separately.",
+          "source_urls": [
+            "https://developer.metax-tech.com/api/client/document/preview/459/C500_QuickStartGuide_CN.html"
+          ]
+        }
+      ],
+      "agent_rules": [
+        "First collect exact GPU SKU, driver, firmware, MXMACA SDK, compiler, runtime, mcPyTorch, mcTriton and library versions.",
+        "Do not assume CUDA extensions or upstream Triton code compile unchanged on mcTriton; create a language-feature and operator coverage matrix.",
+        "For application-level bottlenecks, use trace evidence; for kernel resource/roofline hypotheses, use mcProfiler when the installed release supports the target SKU.",
+        "Prefer documented native ACL/mcApex/library paths before custom MXMACA kernels.",
+        "Treat each release note as a compatibility contract; an optimization listed in one release is not a guarantee for another release."
+      ]
+    },
+    "ascend": {
+      "display_name": "华为昇腾 Ascend",
+      "role": "target_accelerator",
+      "software_stack": [
+        {
+          "id": "cann",
+          "name": "CANN",
+          "layer": "software_architecture",
+          "maturity": "version_and_product_dependent",
+          "usage": "Ascend heterogeneous compute architecture between frameworks and AI processors; framework support, operator path and runtime behavior must be pinned to a specific CANN/product release.",
+          "source_urls": [
+            "https://www.hiascend.com/cann/document"
+          ]
+        },
+        {
+          "id": "torch_npu",
+          "name": "torch_npu / PyTorch adaptation",
+          "layer": "framework",
+          "maturity": "version_dependent",
+          "usage": "PyTorch path on Ascend; verify torch_npu, PyTorch, Python, CANN and driver compatibility as a coherent matrix.",
+          "source_urls": [
+            "https://www.hiascend.com/cann/document"
+          ]
+        },
+        {
+          "id": "ascend_c",
+          "name": "Ascend C",
+          "layer": "kernel_authoring",
+          "maturity": "architecture_and_version_dependent",
+          "usage": "Native operator development with device programming models, memory hierarchy and synchronization; compile/run semantics differ from CUDA and require Ascend C-specific tests.",
+          "source_urls": [
+            "https://www.hiascend.com/cann/document"
+          ]
+        },
+        {
+          "id": "catlass",
+          "name": "CATLASS",
+          "layer": "kernel_library",
+          "maturity": "version_and_architecture_dependent",
+          "usage": "Tiling/operator programming library; use only APIs and samples matching target hardware and CANN release.",
+          "source_urls": [
+            "https://www.hiascend.com/cann/document"
+          ]
+        },
+        {
+          "id": "pypto",
+          "name": "PyPTO",
+          "layer": "kernel_authoring",
+          "maturity": "version_and_product_dependent",
+          "usage": "Python-based operator development path listed in current CANN documentation; validate release status, supported product and generated code behavior.",
+          "source_urls": [
+            "https://www.hiascend.com/cann/document"
+          ]
+        },
+        {
+          "id": "msprof",
+          "name": "msProf and operator tools",
+          "layer": "profiling_and_debug",
+          "maturity": "version_dependent",
+          "usage": "Profiling, operator analysis, precision/debug and memory analysis toolchain. Select the correct tool for system timeline, kernel metrics, precision and memory questions.",
+          "source_urls": [
+            "https://www.hiascend.com/cann/document",
+            "https://www.hiascend.com/document/detail/en/CANNCommunityEdition/900/index/index.html"
+          ]
+        },
+        {
+          "id": "atc_aoe",
+          "name": "ATC / AOE",
+          "layer": "model_compile_optimization",
+          "maturity": "version_and_model_dependent",
+          "usage": "ATC offline model conversion and AOE automatic optimization flows; preserve original model and conversion configuration, then verify model-level numerical parity and performance.",
+          "source_urls": [
+            "https://www.hiascend.com/cann/document",
+            "https://www.hiascend.com/document/detail/en/CANNCommunityEdition/900/index/index.html"
+          ]
+        },
+        {
+          "id": "hccl",
+          "name": "HCCL",
+          "layer": "distributed_communication",
+          "maturity": "version_and_topology_dependent",
+          "usage": "Collective communication stack; validate network/topology, rank mapping, communication correctness and scale-out performance.",
+          "source_urls": [
+            "https://www.hiascend.com/cann/document"
+          ]
+        },
+        {
+          "id": "amct",
+          "name": "AMCT",
+          "layer": "model_compression",
+          "maturity": "version_and_model_dependent",
+          "usage": "Model compression toolkit including quantization-related workflows; evaluate task quality and target runtime support, not model size alone.",
+          "source_urls": [
+            "https://www.hiascend.com/document/detail/en/CANNCommunityEdition/900/index/index.html"
+          ]
+        },
+        {
+          "id": "cannbot_dsl",
+          "name": "CANNBot-DSL",
+          "layer": "agentic_kernel_authoring",
+          "maturity": "experimental_preview",
+          "usage": "CANN 9.3.0-beta.1 documentation describes an Agent-friendly DSL for Ascend 950PR/950DT and marks the interface experimental. Do not assume it is generally available or compatible with other Ascend SKUs/CANN releases.",
+          "source_urls": [
+            "https://www.hiascend.com/cann/document"
+          ]
+        },
+        {
+          "id": "msmodelslim",
+          "name": "MindStudio ModelSlim / msModelSlim",
+          "layer": "model_compression",
+          "maturity": "documented_quantization_version_and_model_dependent",
+          "usage": "Ascend model-compression stack with model-specific quantization workflows; vLLM Ascend documents ModelSlim and LLM-Compressor integrations. Only listed algorithms/model families in the pinned release should be considered supported; validate quality and target serving runtime.",
+          "source_urls": [
+            "https://github.com/Ascend/msmodelslim",
+            "https://docs.vllm.ai/projects/ascend/en/main/user_guide/feature_guide/quantization.html"
+          ]
+        }
+      ],
+      "agent_rules": [
+        "Capture Ascend SKU, CANN, driver, firmware, firmware package, torch_npu, PyTorch and compiler versions before diagnosing support.",
+        "Map each operator to framework implementation, CANN operator library, Ascend C/CATLASS/PyPTO path and custom-kernel gap.",
+        "Use msProf and the specific precision/debug/memory tools for distinct questions; never infer correctness from a successful compile.",
+        "Treat ATC/AOE conversion as a separate model build path with explicit conversion configuration and model-level numerical checks.",
+        "CANNBot-DSL is experimental in the cited 9.3.0-beta.1 documentation and scoped to 950PR/950DT; gate it behind exact product/release checks."
+      ]
+    }
+  }
+}

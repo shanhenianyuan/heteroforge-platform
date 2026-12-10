@@ -1,0 +1,44 @@
+{
+  "environment": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "cpu_count": 3
+  },
+  "note": "microbenchmark only; no DB/model/network/Agent Run work is included",
+  "results": [
+    {
+      "case": "A/A equal reward",
+      "iterations": 50000,
+      "workers": 8,
+      "throughput_decisions_per_second": 59446.3,
+      "latency_us": {
+        "p50": 3.415,
+        "p95": 3.856,
+        "p99": 18.067,
+        "mean": 10.679
+      },
+      "variant_counts": {
+        "baseline": 45000,
+        "candidate": 5000
+      },
+      "candidate_exposure_pct": 10.0
+    },
+    {
+      "case": "A/B candidate higher reward",
+      "iterations": 50000,
+      "workers": 8,
+      "throughput_decisions_per_second": 64133.5,
+      "latency_us": {
+        "p50": 3.425,
+        "p95": 3.796,
+        "p99": 14.031,
+        "mean": 33.68
+      },
+      "variant_counts": {
+        "baseline": 40000,
+        "candidate": 10000
+      },
+      "candidate_exposure_pct": 20.0
+    }
+  ]
+}

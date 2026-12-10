@@ -1,0 +1,15 @@
+[package]
+name = "heteroforge-desktop"
+version = "0.8.0"
+description = "HeteroForge desktop client"
+authors = ["HeteroForge"]
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
+tauri-plugin-dialog = "2"

@@ -1,0 +1,15 @@
+{
+  "name": "heteroforge-desktop",
+  "private": true,
+  "version": "0.9.5",
+  "type": "module",
+  "scripts": {
+    "config:render": "python3 scripts/render_tauri_config.py",
+    "dev": "npm run config:render -- --dev && tauri dev",
+    "build": "npm run config:render && tauri build",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0"
+  }
+}

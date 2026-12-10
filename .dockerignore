@@ -1,0 +1,15 @@
+.git
+**/__pycache__
+**/.venv
+**/node_modules
+**/dist
+**/data
+**/.testdata
+.env
+.env.*
+backups
+desktop
+**/target
+**/.pytest_cache
+*.dump
+*.tar.gz

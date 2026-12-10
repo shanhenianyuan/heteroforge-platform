@@ -1,0 +1,22 @@
+[
+  {
+    "id": "inspect_manifest",
+    "name": "Inspect capability input contract",
+    "description": "A starter capability used to validate plugin wiring, not a model or hardware operation.",
+    "category": "developer-tools",
+    "input_schema": {"type": "object", "properties": {"manifest_name": {"type": "string", "maxLength": 200}}, "required": ["manifest_name"], "additionalProperties": false},
+    "output_schema": {"type": "object", "properties": {"accepted": {"type": "boolean"}}, "additionalProperties": true},
+    "side_effects": false,
+    "approval_required": false,
+    "timeout_seconds": 10,
+    "tags": ["template", "read-only"],
+    "compatibility": {
+      "vendors": [],
+      "hardware_models": [],
+      "frameworks": {},
+      "versions": {},
+      "task_types": [],
+      "evidence_types": []
+    }
+  }
+]

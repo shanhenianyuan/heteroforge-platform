@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0",
+  "policy": "capabilities_are_version_and_sku_scoped; documentation is not proof of local installation",
+  "vendors": {
+    "nvidia": {
+      "display_name": "NVIDIA",
+      "model_lightening": ["NVIDIA Model Optimizer: quantization, sparsity/pruning, distillation where supported"],
+      "kernel_development": ["CUDA C++", "Triton", "CUTLASS"],
+      "profiling": ["Nsight Systems", "Nsight Compute"],
+      "inference": ["TensorRT-LLM", "vLLM", "SGLang"],
+      "adapter_requirements": ["CUDA toolkit and driver fingerprint", "compiler and library versions", "isolated build/runtime worker", "reference-vs-candidate correctness evidence", "clean repeated benchmarks"],
+      "official_sources": ["https://github.com/NVIDIA/Model-Optimizer", "https://docs.nvidia.com/nsight-systems/", "https://docs.nvidia.com/nsight-compute/"]
+    },
+    "muxi": {
+      "display_name": "MetaX / 沐曦",
+      "model_lightening": ["adapter-driven; only enable algorithms and formats explicitly supported by the installed MXMACA stack"],
+      "kernel_development": ["MXMACA", "mcTriton and vendor-supported native/kernel paths"],
+      "profiling": ["mcTracer", "mcProfiler where available in the installed release"],
+      "inference": ["framework/runtime integrations verified for the target MXC SKU"],
+      "adapter_requirements": ["exact MXC SKU and MXMACA release", "compiler/runtime/library fingerprints", "device-side correctness tests", "vendor profiler raw artifact", "repeatable clean benchmark"],
+      "official_sources": ["https://developer.metax-tech.com/"]
+    },
+    "ascend": {
+      "display_name": "Ascend / 昇腾",
+      "model_lightening": ["msModelSlim / release-matched CANN model optimization tools"],
+      "kernel_development": ["Ascend C", "release-matched CANN operator stack", "CATLASS / PyPTO where supported"],
+      "profiling": ["CANN Profiling", "msProf"],
+      "inference": ["MindIE", "vLLM Ascend where supported by the target release"],
+      "adapter_requirements": ["product SKU and CANN release", "compiler/runtime/operator package fingerprints", "CPU/NPU reference validation", "device-side correctness logs", "clean benchmark and raw profiler artifacts"],
+      "caution": "CANNBot and agent-oriented DSL capabilities are release/product scoped; do not generalize early-access or preview features to every Ascend product.",
+      "official_sources": ["https://www.hiascend.com/document", "https://www.hiascend.com/software/cann"]
+    }
+  }
+}

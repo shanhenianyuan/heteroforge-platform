@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "heteroforge-atomic-template"
+version = "0.1.0"
+description = "Starter template for HeteroForge atomic capability plugins"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.entry-points."heteroforge.atomic_capabilities"]
+atomic_template = "atomic_capability_template:create_plugin"
+
+[tool.setuptools]
+packages = ["atomic_capability_template"]
+include-package-data = true
+
+[tool.setuptools.package-data]
+atomic_capability_template = ["heteroforge_plugin.json"]

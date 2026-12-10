@@ -1,0 +1,18 @@
+# Build this image FROM a vendor SDK base image that already contains the
+# matching driver userspace, runtime, compiler and device-specific environment.
+# The base image must provide Python 3.11 and pip. Do not install/upgrade host drivers here.
+ARG HARDWARE_WORKER_BASE_IMAGE=python:3.11-slim
+FROM ${HARDWARE_WORKER_BASE_IMAGE}
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    HETEROFORGE_DATA_DIR=/var/lib/heteroforge \
+    TMPDIR=/tmp
+WORKDIR /app
+COPY requirements.txt ./requirements.txt
+RUN python -m pip install --no-cache-dir -r requirements.txt \
+    && (id heteroforge >/dev/null 2>&1 || useradd --create-home --uid 10001 heteroforge) \
+    && mkdir -p /var/lib/heteroforge \
+    && chown -R heteroforge:heteroforge /var/lib/heteroforge /app
+COPY --chown=heteroforge:heteroforge app ./app
+USER heteroforge
+CMD ["python", "-m", "app.hardware_worker"]

@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "heteroforge-vendorx-adapter"
+version = "0.1.0"
+description = "Example HeteroForge hardware adapter plugin template"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.entry-points."heteroforge.hardware_adapters"]
+VendorX = "vendorx_adapter:VendorXAdapter"
+
+[tool.setuptools]
+py-modules = ["vendorx_adapter"]

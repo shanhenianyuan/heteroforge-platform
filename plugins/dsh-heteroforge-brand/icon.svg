@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="HeteroForge">
+  <defs>
+    <linearGradient id="hforge-gradient" x1="8" y1="6" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#28C7B7"/>
+      <stop offset="0.55" stop-color="#1597A6"/>
+      <stop offset="1" stop-color="#315FCB"/>
+    </linearGradient>
+    <linearGradient id="hforge-glow" x1="18" y1="14" x2="49" y2="49" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F1FFFC"/>
+      <stop offset="1" stop-color="#C7FFF3"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="18" fill="#102B3A"/>
+  <rect x="3" y="3" width="58" height="58" rx="17" fill="url(#hforge-gradient)"/>
+  <path d="M17 17v30M32 17v30M17 32h15M40 17h11M40 17v30M40 31h10" fill="none" stroke="url(#hforge-glow)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 32h8" fill="none" stroke="#E8FFFB" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="51" cy="47" r="3.4" fill="#E6FFF8"/>
+  <circle cx="51" cy="17" r="2.5" fill="#D6FFF7" opacity=".9"/>
+</svg>

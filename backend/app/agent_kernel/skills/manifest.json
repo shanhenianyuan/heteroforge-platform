@@ -1,0 +1,15 @@
+{
+  "manifest_version": "1.0",
+  "skills": [
+    {"name":"model_porting.md","file":"model_porting.md","version":"1.1.0","description":"模型架构画像、框架依赖、算子语义映射与跨硬件迁移。","tags":["model","porting","compatibility","迁移","模型"],"tools":["get_project_context","search_project_source","search_vendor_knowledge"],"estimated_tokens":750},
+    {"name":"kernel_engineering.md","file":"kernel_engineering.md","version":"1.1.0","description":"GPU/NPU 算子语义、Kernel 生成、正确性、编译和性能优化门禁。","tags":["kernel","operator","cuda","triton","算子","代码"],"tools":["read_project_source_file","search_vendor_knowledge","list_kernels"],"estimated_tokens":700},
+    {"name":"inference_optimization.md","file":"inference_optimization.md","version":"1.1.0","description":"在线推理负载画像、TTFT/TPOT、KV Cache、批处理与参数搜索。","tags":["inference","vllm","sglang","推理","性能"],"tools":["get_profiler_summary","plan_engineering_workflow"],"estimated_tokens":650},
+    {"name":"model_evolution.md","file":"model_evolution.md","version":"1.1.0","description":"模型量化、剪枝、蒸馏、质量门禁和学生模型评估。","tags":["lightening","quantization","pruning","distillation","量化","剪枝","蒸馏"],"tools":["plan_engineering_workflow","create_workflow"],"estimated_tokens":700},
+    {"name":"nvidia_engineering.md","file":"nvidia_engineering.md","version":"1.1.0","description":"NVIDIA CUDA、Nsight、TensorRT-LLM 与 Model Optimizer 研发路线。","tags":["nvidia","cuda","nsight","modelopt","英伟达"],"tools":["search_vendor_knowledge","get_profiler_summary"],"estimated_tokens":700},
+    {"name":"muxi_engineering.md","file":"muxi_engineering.md","version":"1.1.0","description":"沐曦 MXMACA、mcTriton、mcApex、mcProfiler 与 mcTracer 适配。","tags":["muxi","metax","mxmaca","mctriton","沐曦"],"tools":["search_vendor_knowledge","list_hardware"],"estimated_tokens":700},
+    {"name":"ascend_engineering.md","file":"ascend_engineering.md","version":"1.1.0","description":"昇腾 CANN、Ascend C、msProf、msModelSlim 与 CANNBot 工程流程。","tags":["ascend","cann","ascendc","msprof","昇腾"],"tools":["search_vendor_knowledge","list_hardware"],"estimated_tokens":800},
+    {"name":"agentic_kernel_optimization.md","file":"agentic_kernel_optimization.md","version":"1.1.0","description":"Profiler 归因、候选搜索、数值回归、微基准和 Pareto 优选。","tags":["agent","kernel","optimization","profiling","优化"],"tools":["get_profiler_summary","list_kernels"],"estimated_tokens":850},
+    {"name":"codex_claude_code_engineering.md","file":"codex_claude_code_engineering.md","version":"1.0.0","description":"吸收 Codex 与 Claude Code 的代码工程 Harness：计划、工作区、编辑、Diff、验证、权限和恢复。","tags":["codex","claude","codegen","software engineering","代码生成","重构"],"tools":["list_workspace_files","read_workspace_file","propose_file_change","request_code_validation"],"estimated_tokens":1000},
+    {"name":"agent_memory_context.md","file":"agent_memory_context.md","version":"1.0.0","description":"记忆生命周期、经验晋升、上下文预算、压缩和证据引用策略。","tags":["memory","context","compaction","记忆","上下文"],"tools":["search_agent_memory","propose_agent_memory","consolidate_agent_memory"],"estimated_tokens":800}
+  ]
+}
