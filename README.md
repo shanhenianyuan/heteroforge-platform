@@ -1,4 +1,4 @@
-# HeteroForge — Intelligent AI Model Factory for Heterogeneous Compute
+# HeteroForge — Recursive Self-Improving (RSI) AI Model Factory for Heterogeneous Compute
 
 > HeteroForge is an agent-native platform that turns heterogeneous compute (NVIDIA, Muxi, Ascend, and beyond) into a *verifiable* model production pipeline. It couples an AI model factory — data production, model design, kernel optimization, compilation, profiling, evaluation, and lifecycle management — to a pluggable agent foundation.
 
