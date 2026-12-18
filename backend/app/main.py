@@ -47,6 +47,7 @@ from .services.adaptation_planner import build_adaptation_plan
 from .services.agent_review import llm_review, rule_based_review
 from .adapters.registry import get_adapter, list_adapters
 from .main_helpers import finding_dicts_for_project
+from .services.treecode_catalog import TREECODE_INPUT_SCHEMA
 
 def initialize_application() -> None:
     auto_migrate = os.getenv("HETEROFORGE_AUTO_MIGRATE", "true" if APP_ENV != "production" else "false").lower() in {"1", "true", "yes", "on"}
@@ -71,7 +72,7 @@ async def lifespan(application: FastAPI):
 
 app = FastAPI(
     title="HeteroForge API",
-    version="1.0.7",
+    version="1.0.18",
     description="AI-native heterogeneous GPU model adaptation and optimization workbench",
     openapi_url="/api/openapi.json" if APP_ENV != "production" else None,
     docs_url="/api/docs" if APP_ENV != "production" else None,
@@ -268,7 +269,7 @@ def seed():
 @app.get("/api/health")
 @app.get("/api/health/live")
 def health():
-    return {"status": "ok", "service": "heteroforge-api", "version": "1.0.7", "time": utc_now().isoformat(), "probe": "liveness"}
+    return {"status": "ok", "service": "heteroforge-api", "version": "1.0.18", "time": utc_now().isoformat(), "probe": "liveness"}
 
 
 @app.get("/api/health/ready")
@@ -277,14 +278,14 @@ def readiness():
         with engine.connect() as connection:
             connection.execute(text("SELECT 1"))
         schema = assert_schema_current()
-        return {"status": "ready", "service": "heteroforge-api", "version": "1.0.7", "database": "ready", "schema": schema}
+        return {"status": "ready", "service": "heteroforge-api", "version": "1.0.18", "database": "ready", "schema": schema}
     except Exception as exc:
         return JSONResponse({"status": "not_ready", "reason": type(exc).__name__}, status_code=503)
 
 
 @app.get("/api/version")
 def version_info():
-    return {"name": "HeteroForge", "version": "1.0.7", "api_version": "v1", "schema_version": "1.0.7", "auth_enabled": AUTH_ENABLED}
+    return {"name": "HeteroForge", "version": "1.0.18", "api_version": "v1", "schema_version": "1.0.17", "auth_enabled": AUTH_ENABLED}
 
 
 @app.get("/api/dashboard")
@@ -521,7 +522,7 @@ def project_findings(project_id: int, db: Session = Depends(get_db)):
 
 
 @app.post("/api/projects/{project_id}/adaptation-plan")
-def adaptation_plan(project_id: int, db: Session = Depends(get_db)):
+def adaptation_plan(project_id: int, body: dict[str, Any] | None = None, db: Session = Depends(get_db)):
     project = db.get(Project, project_id)
     if not project:
         raise HTTPException(404, "Project not found")
@@ -533,6 +534,12 @@ def adaptation_plan(project_id: int, db: Session = Depends(get_db)):
         json_load(project.source_manifest_json, {}),
         json_load(project.model_profile_json, {}),
     )
+    if body is not None:
+        from .services.execution_atoms import plan as execution_plan
+        try:
+            plan["execution_atom_plan"] = execution_plan(db, {**body, "project_id": project.id}, project_scope=project.id)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
     experiment = Experiment(project_id=project_id, category="adaptation_plan", name=f"Adaptation Plan · {project.model_name}", config_json=json.dumps({"source_hash": project.source_hash}, ensure_ascii=False), metrics_json=json.dumps(plan, ensure_ascii=False))
     db.add(experiment)
     db.commit()
@@ -665,6 +672,134 @@ def model_intelligence_atom(atom_key: str, db: Session = Depends(get_db)):
     result = get_atom(db, atom_key)
     if not result: raise HTTPException(404, "Model atom not found")
     return result
+
+
+@app.post("/api/model-intelligence/treecode-attention/reference",
+          openapi_extra={"requestBody":{"required":True,"content":{"application/json":{"schema":
+              TREECODE_INPUT_SCHEMA}}}})
+async def treecode_attention_reference(request: Request):
+    from starlette.concurrency import run_in_threadpool
+    from .services.treecode_attention import evaluate, ReferenceBusy
+    # Bound the incoming body before JSON decoding, including chunked transfer.
+    payload = bytearray()
+    async for chunk in request.stream():
+        if len(payload) + len(chunk) > 8 * 1024 * 1024:
+            raise HTTPException(413, "Treecode reference body exceeds 8 MiB")
+        payload.extend(chunk)
+    try:
+        body = json.loads(payload)
+        return await run_in_threadpool(evaluate, body)
+    except ReferenceBusy as exc:
+        raise HTTPException(429, str(exc), headers={"Retry-After":"1"}) from exc
+    except (ValueError, RecursionError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.get("/api/model-intelligence/algorithms")
+def algorithm_catalog(q: str = Query(default="", max_length=160), model_atom: str = Query(default="", max_length=120)):
+    from .services.algorithm_atoms import catalogue
+    return catalogue(q, model_atom)
+
+
+@app.post("/api/model-intelligence/algorithms/search")
+def algorithm_search(body: dict[str, Any], db: Session = Depends(get_db)):
+    from .services.algorithm_atoms import search
+    try: return search(db,body)
+    except (ValueError, TypeError, OverflowError) as exc:
+        raise HTTPException(422,str(exc)) from exc
+
+
+@app.post("/api/model-intelligence/algorithms/prepare")
+def algorithm_prepare(body: dict[str, Any], db: Session = Depends(get_db)):
+    from .services.algorithm_atoms import prepare
+    try:
+        result=prepare(db,body)
+        db.commit()
+        return result
+    except (ValueError, TypeError, OverflowError) as exc:
+        db.rollback()
+        raise HTTPException(422,str(exc)) from exc
+
+
+@app.get("/api/model-intelligence/algorithms/candidates")
+def algorithm_history(project_id: int = Query(ge=1), db: Session = Depends(get_db)):
+    from .services.algorithm_atoms import history
+    try: return history(db,project_id)
+    except ValueError as exc: raise HTTPException(422,str(exc)) from exc
+
+
+@app.get("/api/model-intelligence/algorithms/candidates/{candidate_id}/audit")
+def algorithm_audit(candidate_id: int, project_id: int = Query(ge=1), db: Session = Depends(get_db)):
+    from .services.algorithm_atoms import audit
+    try: return audit(db,project_id,candidate_id)
+    except (ValueError, TypeError, KeyError, OverflowError) as exc: raise HTTPException(422,str(exc)) from exc
+
+
+@app.post("/api/model-intelligence/algorithms/reference")
+async def algorithm_reference(request: Request):
+    from starlette.concurrency import run_in_threadpool
+    from .services.algorithm_reference import evaluate
+    from .services.treecode_attention import ReferenceBusy
+    payload=bytearray()
+    async for chunk in request.stream():
+        if len(payload)+len(chunk)>8*1024*1024: raise HTTPException(413,"Algorithm reference body exceeds 8 MiB")
+        payload.extend(chunk)
+    try: return await run_in_threadpool(lambda: evaluate(json.loads(payload)))
+    except ReferenceBusy as exc: raise HTTPException(429,str(exc),headers={"Retry-After":"1"}) from exc
+    except (ValueError, TypeError, RecursionError) as exc: raise HTTPException(422,str(exc)) from exc
+
+
+@app.get("/api/model-intelligence/execution-atoms")
+def execution_atom_catalog(q: str = Query(default="", max_length=160),
+                           model_atom: str = Query(default="", max_length=120),
+                           include_candidates: bool = False, db: Session = Depends(get_db)):
+    from .services.execution_atoms import catalogue
+    return catalogue(db, q, model_atom, include_candidates)
+
+
+@app.post("/api/model-intelligence/execution-plan")
+def execution_atom_plan(body: dict[str, Any], db: Session = Depends(get_db)):
+    from .services.execution_atoms import plan
+    try:
+        return plan(db, body)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.post("/api/model-intelligence/execution-atoms/proposals")
+def execution_atom_propose(body: dict[str, Any], db: Session = Depends(get_db)):
+    from .services.execution_atoms import propose
+    try:
+        result = propose(db, body)
+        db.commit()
+        return result
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.post("/api/model-intelligence/execution-atoms/proposals/{proposal_id}/review")
+def execution_atom_review(proposal_id: int, body: dict[str, Any], request: Request, db: Session = Depends(get_db)):
+    from .services.execution_atoms import review
+    try:
+        result = review(db, proposal_id, body.get("decision"), body.get("note"), request.state.principal.subject)
+        db.commit()
+        return result
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.post("/api/model-intelligence/execution-atoms/evidence")
+def execution_atom_learn(body: dict[str, Any], db: Session = Depends(get_db)):
+    from .services.execution_atoms import learn
+    try:
+        result = learn(db, body)
+        db.commit()
+        return result
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(422, str(exc)) from exc
 
 
 @app.get("/api/model-intelligence/engines")
@@ -800,10 +935,13 @@ def evaluate_kernel_generation_strategy(body: dict[str, Any], db: Session = Depe
 
 
 @app.post("/api/profiles/validation-gate")
-def evaluate_kernel_validation_gate(body: dict[str, Any]):
+def evaluate_kernel_validation_gate(body: dict[str, Any], db: Session = Depends(get_db)):
     from .services.model_hardware_profiles import evaluate_validation_state
     try:
-        return evaluate_validation_state(body.get("evidence", body))
+        if "job_ids" in body:
+            from .services.kernel_evidence import audit_kernel_evidence
+            return audit_kernel_evidence(db, body.get("project_id"), body.get("hardware_id"), body["job_ids"])
+        return {**evaluate_validation_state(body.get("evidence", body)), "evidence_mode": "hypothetical_flags", "promotion_authorized": False}
     except ValueError as exc:
         raise HTTPException(422, str(exc))
 
@@ -1154,7 +1292,7 @@ def download_profiler_artifact(artifact_id: str, db: Session = Depends(get_db)):
 @app.get("/api/capabilities")
 def capabilities():
     return {
-        "platform": "HeteroForge", "version": "1.0.7",
+        "platform": "HeteroForge", "version": "1.0.18",
         "features": ["pluggable_agent_backend", "deepseek_harness_full_sdk_profile", "agent_turn_request_dto", "agent_server_owned_session_run_message_event", "legacy_agent_kernel_compatibility_backend", "model_factory_mcp_bridge", "atomic_multi_file_diff_approval", "project_scoped_evidence_model_router", "agent_worker_model_probe_queue", "versioned_vendor_execution_evidence_contract", "model_source_profile", "static_compatibility_scan", "evidence_based_adaptation_plan", "database_task_queue", "separate_worker", "agent_run_queue", "dedicated_agent_worker", "hardware_adapter_registry", "kernel_registry", "profiler_normalization", "workload_aware_inference_plan", "hardware_aware_model_lightening_plan", "hierarchical_agent_memory", "evidence_gated_memory_reflection", "working_memory_ttl_and_expiry", "evidence_preserving_context_compression", "bounded_agent_loop_controller", "otel_style_agent_spans_and_event_timeline", "agent_feedback_evaluation", "unified_hardware_aware_model_lightening", "pareto_candidate_selection_for_trusted_measurements", "difficulty_stratified_ucb_policy_learning", "dedicated_async_policy_worker", "immutable_policy_snapshot_cache", "nonblocking_run_hot_path_policy_selection", "central_super_agent_control_plane", "parallel_agent_runtime_oversight_rsi_coevolution_lanes", "safe_boundary_supervisory_directives", "evidence_backed_rsi_proposals", "cross_model_procedure_transfer", "model_factory_operator_optimization_domain", "model_factory_communication_context_optimization_domain", "model_factory_inference_flow_optimization_domain", "model_factory_task_scheduling_optimization_domain", "platform_owned_objective_metric_direction_and_nonregression_gates", "agent_server_session_contract_v1", "incremental_session_event_feed", "renderer_neutral_tool_call_evidence_contract"],
         "execution_capabilities": {"source_code_execution": False, "kernel_compile": False, "kernel_execute": False, "live_profiler_capture": False, "model_benchmark": False, "quantization_training": False, "pruning_execution": False, "distillation_training": False, "model_lightening_execution": False},
         "adapters": list_adapters(),
@@ -1226,13 +1364,14 @@ def agent_capabilities(db: Session = Depends(get_db)):
     catalog = load_catalog()
     return {
         "kernel": "HeteroForge Agent Server",
-        "version": "1.0.7",
+        "version": "1.0.18",
         "agent_backend": {**backend_health, "selected": selected_backend_name(),
                           "worker_ready": bool(worker_status.get("available") and backend_health.get("available"))},
         "architecture": [
             "Agent Server owns the stable Session/Run/Message/Event contract and durable HeteroForge run records",
-            "DeepSeek Harness is the Agent foundation: the desktop Agent Worker uses the official Python SDK full sdk profile; ForgeShell launches the native DSH TUI profile; the CLI and official DSH Web UI share the same DSH_HOME",
-            "HeteroForge Model Factory capabilities are exposed to both DSH entrypoints through an authenticated MCP bridge",
+            "The Agent Worker uses a replaceable Agent Runtime; HeteroForge owns the stable Agent Server Session/Run/Event contract and the first-party native Shell",
+            "The browser Agent Console is embedded in the HeteroForge business portal at the same-origin /dsh/ mount; the upstream Web runtime is managed behind the portal reverse proxy",
+            "Model Factory capabilities are exposed through the Agent Server and authenticated MCP bridge, independent of the terminal or browser presentation",
             "The previous HeteroForge runtime is a compatibility backend selected only by explicit configuration; no silent fallback",
             "Four model-factory pipelines remain backend-neutral and are planned through capability discovery/matching/composition",
             "Hardware compile, execution, profiler capture and benchmarking remain evidence-gated HeteroForge Worker capabilities",
@@ -1247,7 +1386,8 @@ def agent_capabilities(db: Session = Depends(get_db)):
             "hforge_compose_model_factory_pipeline", "hforge_search_hardware_profiles", "hforge_get_hardware_profile",
             "hforge_search_model_profiles", "hforge_get_model_profile", "hforge_inspect_model_artifacts", "hforge_build_model_ir",
             "hforge_evaluate_model_hardware_compatibility", "hforge_recommend_kernel_level",
-            "hforge_evaluate_kernel_validation_gate", "hforge_build_kernel_validation_plan",
+            "hforge_algorithm_evolution", "hforge_algorithm_atoms", "hforge_algorithm_reference", "hforge_treecode_reference", "hforge_list_atom_patterns", "hforge_plan_atom_patterns", "hforge_get_kernel_source_candidate",
+            "hforge_inference_search_space", "hforge_kernel_rsi_action", "hforge_evaluate_kernel_validation_gate", "hforge_build_kernel_validation_plan",
         ],
         "model_routing": {"scope": "project", "configured_endpoints_managed_by": "project_admin",
                           "feedback_driven": True, "silent_agent_backend_fallback": False},
@@ -1276,11 +1416,11 @@ def agent_mcp_tools():
     discovery: external plugin code is not loaded inside the API process.
     """
     from .agent_backends.mcp_server import _tool_specs
-    return {"server": "heteroforge-model-factory", "version": "1.0.7", "tools": _tool_specs()}
+    return {"server": "heteroforge-model-factory", "version": "1.0.18", "tools": _tool_specs()}
 
 
 @app.post("/api/agent/mcp/tools/call")
-def agent_mcp_tool_call(body: dict):
+def agent_mcp_tool_call(body: dict, request: Request):
     """Call the current read-only HeteroForge MCP planning/discovery surface."""
     name = str(body.get("name") or "").strip()
     arguments = body.get("arguments") if isinstance(body.get("arguments"), dict) else {}
@@ -1291,17 +1431,22 @@ def agent_mcp_tool_call(body: dict):
                "hforge_match_atomic_capabilities", "hforge_compose_model_factory_pipeline",
                "hforge_search_hardware_profiles", "hforge_get_hardware_profile", "hforge_search_model_profiles",
                "hforge_get_model_profile", "hforge_inspect_model_artifacts", "hforge_build_model_ir", "hforge_evaluate_model_hardware_compatibility",
-               "hforge_recommend_kernel_level", "hforge_evaluate_kernel_validation_gate", "hforge_build_kernel_validation_plan",
-               "hforge_search_model_atoms", "hforge_get_model_atom_profile", "hforge_search_inference_engines",
+               "hforge_recommend_kernel_level", "hforge_inference_search_space", "hforge_kernel_rsi_action", "hforge_evaluate_kernel_validation_gate", "hforge_build_kernel_validation_plan",
+               "hforge_algorithm_evolution", "hforge_algorithm_atoms", "hforge_algorithm_reference", "hforge_treecode_reference", "hforge_list_atom_patterns", "hforge_plan_atom_patterns", "hforge_get_kernel_source_candidate", "hforge_search_model_atoms", "hforge_get_model_atom_profile", "hforge_search_inference_engines",
                "hforge_get_inference_engine_profile", "hforge_search_inference_operators", "hforge_get_model_knowledge_graph",
                "hforge_analyze_model_engine_hardware_path"}
     if name not in allowed:
         raise HTTPException(404, "Unknown HeteroForge MCP tool")
+    if name in {"hforge_treecode_reference","hforge_algorithm_reference"} and request.state.principal.role not in {"operator", "admin"}:
+        raise HTTPException(403, "Operator role required for CPU reference computation")
+    from .services.treecode_attention import ReferenceBusy
     try:
         from .agent_backends.mcp_server import _call_tool, _text_result
         value = _call_tool(name, arguments, project_id_override=project_id, load_code=False)
         return {"name": name, "result": _text_result(value)}
-    except ValueError as exc:
+    except ReferenceBusy as exc:
+        raise HTTPException(429, str(exc), headers={"Retry-After":"1"}) from exc
+    except (ValueError, TypeError, KeyError, OverflowError) as exc:
         raise HTTPException(422, str(exc)) from exc
     except Exception as exc:
         log.exception("HeteroForge MCP tool call failed: %s", name)
@@ -2452,6 +2597,20 @@ def dispatch_model_factory_optimization_job(job_id: int, body: ModelFactoryOptim
         "workload":json_load(row.workload_json,{}),"constraints":json_load(row.constraints_json,{}),
         "plan":plan,"approval_note":body.approval_note,"required_evidence":plan.get("required_evidence",[])}
     try:
+        from .services.algorithm_atoms import bound_campaign, dispatch_artifacts
+        binding=bound_campaign(db,row)
+        if binding is not None:
+            from .services.algorithm_evolution import verify_lineage
+            verify_lineage(db,binding[1])
+            # Atomic claim prevents two approvers from queueing the same candidate.
+            claimed=db.execute(update(ModelFactoryOptimizationJob).where(
+                ModelFactoryOptimizationJob.id==row.id,
+                ModelFactoryOptimizationJob.status.in_(["proposed","blocked"])).values(status="dispatching"))
+            if claimed.rowcount!=1:
+                db.rollback()
+                raise HTTPException(409,"Algorithm campaign already claimed")
+            request.update(dispatch_artifacts(binding[1]))
+            request["required_evidence"]=[*request["required_evidence"], "algorithm_validation_report", "operator_and_system_raw", "model_quality_raw_for_approximation"]
         job=enqueue_hardware_job(db,project_id=row.project_id,hardware_id=hardware.id,
             operation=MODULES[row.module_type]["operation"],request=request)
         row.hardware_job_id=job.id;row.status="queued"
@@ -2468,3 +2627,40 @@ app.include_router(workflow_router)
 
 from .agent_kernel.capability_router import router as atomic_capability_router
 app.include_router(atomic_capability_router)
+
+
+@app.post("/api/kernel-rsi/action")
+def kernel_rsi_action(body: dict[str, Any], db: Session = Depends(get_db)):
+    from .services.kernel_rsi import execute_action
+    try:
+        result = execute_action(db, body)
+        db.commit()
+        return result
+    except (ValueError, TypeError, OverflowError) as exc:
+        db.rollback()
+        raise HTTPException(422, str(exc))
+
+@app.post("/api/inference/search-space/action")
+def inference_search_space_action(body: dict[str, Any], db: Session = Depends(get_db)):
+    from .services.inference_search_space import execute_action
+    try:
+        result=execute_action(db,body); db.commit(); return result
+    except (ValueError, TypeError, OverflowError) as exc:
+        db.rollback(); raise HTTPException(422,str(exc))
+
+
+@app.post("/api/algorithm-evolution/action")
+def algorithm_evolution_action(body: dict[str,Any],db: Session=Depends(get_db)):
+    from sqlalchemy.exc import IntegrityError
+    from sqlalchemy.orm.exc import StaleDataError
+    from .services.algorithm_evolution import action
+    try:
+        result=action(db,body)
+        db.commit()
+        return result
+    except (StaleDataError,IntegrityError) as exc:
+        db.rollback()
+        raise HTTPException(409,"Concurrent evolution update. Refresh the run.") from exc
+    except (ValueError,KeyError,TypeError,IndexError,OverflowError,AttributeError) as exc:
+        db.rollback()
+        raise HTTPException(422,str(exc)) from exc

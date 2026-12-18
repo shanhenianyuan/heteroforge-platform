@@ -4,10 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "heteroforge-shell"
-version = "1.0.7"
+version = "1.0.18"
 description = "HeteroForge Agent Shell launcher"
 requires-python = ">=3.10"
 dependencies = []
+
 
 [project.scripts]
 hforge = "hforge.main:main"
@@ -15,3 +16,6 @@ hforge = "hforge.main:main"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["hforge*"]
+
+[tool.setuptools.package-data]
+hforge = ["*.mjs"]

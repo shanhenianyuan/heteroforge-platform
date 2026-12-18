@@ -26,6 +26,17 @@ Modern AI infrastructure is fragmented: diverse accelerators, toolchains, kernel
 
 **Two agent entry points, one shared state.** `hforge` launches the DSH native TUI; `hforge web` launches the official DSH Web UI. Both use the same `DSH_HOME` (sessions, model config, credentials) and the same HeteroForge MCP overlay exposing project context, capability matching, and pipeline composition.
 
+### Recent capability waves (v1.0.8 → v1.0.18)
+
+HeteroForge has been expanding the model factory's own intelligence across three consecutive waves:
+
+- **Unified portal & native shell (v1.0.8).** An integrated business Web workbench joins the DSH TUI/Web agent surfaces; project/run/pipeline management, algorithm workbench entry, and visualization land in one place.
+- **Computational algorithm atoms & joint optimization (v1.0.16).** Nine versioned computational algorithms (five conditional math-equivalent, four approximate-replacement), structural-semantic portraits for Attention/MatMul, five hardware-scheduling execution modes, and a model-structure → computational-algorithm → execution-mode knowledge graph. Joint search is explicit-semantics based, constrained by real project/device/candidate domains, deterministically bounded, and backed by a candidate database with enforcements that forbid generic-RSI bypasses during approximation.
+- **Autonomous evolution engine (v1.0.17).** Typed ONNX import, static-semantic subgraph extraction, a built-in Kernel source generator, resumable native plan execution, signed model quality & timing verification, Pareto-frontier selection, knowledge versioning, and an independent TEC (trusted evolution/comparison) bridge.
+- **Inference-engine self-synthesis (v1.0.18).** Reuses engine profiles, three-level atoms, inference-optimization campaigns, and TEC to add ten classes of runtime components, capability constraints, engine-config generation with live version checks, token-trace import, a CPU autoregressive scheduler, trusted-device plugin streaming replay, per-request timing recomputation, seven-dimensional Pareto, and promoted-knowledge retrieval.
+
+Execution autonomy and evidence boundaries are documented in the English design docs below (Chinese-language internal docs are intentionally excluded from this repository).
+
 ## Architecture strengths
 
 - **Agent foundation loosely coupled from the business layer.** The CLI/TUI/Web runtime is pinned to `@deepseek-ai/dsh@0.2.3-alpha.4` via npm overrides plus an explicit `--dsh-bin`; a version mismatch fails loudly instead of silently drifting. The Agent Worker runs a pluggable `AgentBackend` contract (default `deepseek_harness`), and legacy runtimes survive only as explicit opt-in compatibility backends.
@@ -80,7 +91,7 @@ Local development: run the API (`uvicorn app.main:app --port 8080`) **and** the 
 
 - `BUILD_STATUS.md` — actual validation executed for this build (build env has no Node 24 / Docker / DSH runtime; browser acceptance must run in the target deployment environment).
 - `CHANGELOG.md` — release history.
-- English design docs: agent kernel, agent server & execution contracts, atomic capability platform, capability matching & pipelines, DSH TUI, frontend interaction, platform architecture, and the control plane (see repository root).
+- English design docs: agent kernel, agent server & execution contracts, atomic capability platform, capability matching & pipelines, DSH TUI, frontend interaction, platform architecture, the control plane, plus v1.0.9+ engineering waves — core evidence (v1.0.9), kernel RSI (v1.0.10/11), trusted evolution (v1.0.12), inference search space (v1.0.13), and the execution/runtime synthesis family (see repository root).
 
 ## Security & production boundary
 

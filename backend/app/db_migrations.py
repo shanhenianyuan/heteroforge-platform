@@ -13,7 +13,7 @@ from sqlalchemy.engine import Connection
 from .db import Base, engine
 from . import models as _models  # noqa: F401 - register all mapped tables
 
-SCHEMA_VERSION = "1.0.7"
+SCHEMA_VERSION = "1.0.17"
 PREVIOUS_REVISION = "2026-12-03-0002-production-reconciliation-hardening"
 PREVIOUS_REVISION_PLAN = (
     "workflow-definition-generation-reconciliation",
@@ -34,6 +34,20 @@ MIGRATION_PLAN = (
 REVISION_CHECKSUM = hashlib.sha256(
     (REVISION + "\n" + "\n".join(MIGRATION_PLAN)).encode("utf-8")
 ).hexdigest()
+
+
+RSI_REVISION = "2026-12-15-0004-kernel-rsi"
+RSI_CHECKSUM = hashlib.sha256((RSI_REVISION + "\nepisode-trial-ledger").encode()).hexdigest()
+EXECUTION_ATOM_REVISION = "2026-12-16-0005-execution-atoms"
+EXECUTION_ATOM_CHECKSUM = hashlib.sha256((EXECUTION_ATOM_REVISION + "\nreviewed-selectors\nsigned-kernel-history").encode()).hexdigest()
+
+
+ALGORITHM_ATOM_REVISION = "2026-12-17-0006-algorithm-atoms"
+ALGORITHM_ATOM_CHECKSUM = hashlib.sha256((ALGORITHM_ATOM_REVISION + "\nimmutable-joint-candidate-campaign-binding").encode()).hexdigest()
+
+
+EVOLUTION_REVISION = "2026-12-18-0007-algorithm-evolution"
+EVOLUTION_CHECKSUM = hashlib.sha256((EVOLUTION_REVISION+"-runs-knowledge-v1").encode()).hexdigest()
 
 
 def _apply_legacy_additions(conn: Connection) -> None:
@@ -109,6 +123,14 @@ def upgrade() -> dict:
                 previous_checksum = known.get(PREVIOUS_REVISION)
                 if previous_checksum and previous_checksum != PREVIOUS_REVISION_CHECKSUM:
                     raise RuntimeError("previous schema migration checksum mismatch; refuse to continue")
+                if RSI_REVISION in known and known[RSI_REVISION] != RSI_CHECKSUM:
+                    raise RuntimeError("RSI migration checksum mismatch")
+                if EXECUTION_ATOM_REVISION in known and known[EXECUTION_ATOM_REVISION] != EXECUTION_ATOM_CHECKSUM:
+                    raise RuntimeError("Execution atom migration checksum mismatch")
+                if ALGORITHM_ATOM_REVISION in known and known[ALGORITHM_ATOM_REVISION] != ALGORITHM_ATOM_CHECKSUM:
+                    raise RuntimeError("Algorithm atom migration checksum mismatch")
+                if known.get(EVOLUTION_REVISION, EVOLUTION_CHECKSUM) != EVOLUTION_CHECKSUM:
+                    raise RuntimeError("Evolution migration checksum mismatch")
                 current_checksum = known.get(REVISION)
                 if current_checksum and current_checksum != REVISION_CHECKSUM:
                     raise RuntimeError("current schema migration checksum mismatch; refuse to continue")
@@ -124,7 +146,18 @@ def upgrade() -> dict:
                     _apply_legacy_additions(connection)
                     connection.execute(text("INSERT INTO schema_migrations (revision, checksum, applied_at) VALUES (:revision,:checksum,:applied_at)"),
                                        {"revision": REVISION, "checksum": REVISION_CHECKSUM, "applied_at": datetime.now(timezone.utc)})
-            return {"schema_version": SCHEMA_VERSION, "revision": REVISION, "status": "upgraded"}
+                rsi = connection.execute(text("SELECT checksum FROM schema_migrations WHERE revision=:revision"), {"revision": RSI_REVISION}).scalar_one_or_none()
+                if not rsi:
+                    connection.execute(text("INSERT INTO schema_migrations (revision, checksum, applied_at) VALUES (:revision,:checksum,:applied_at)"), {"revision":RSI_REVISION,"checksum":RSI_CHECKSUM,"applied_at":datetime.now(timezone.utc)})
+                current = connection.execute(text("SELECT checksum FROM schema_migrations WHERE revision=:revision"), {"revision":EXECUTION_ATOM_REVISION}).scalar_one_or_none()
+                if not current:
+                    connection.execute(text("INSERT INTO schema_migrations (revision, checksum, applied_at) VALUES (:revision, :checksum, :applied_at)"), {"revision":EXECUTION_ATOM_REVISION,"checksum":EXECUTION_ATOM_CHECKSUM,"applied_at":datetime.now(timezone.utc)})
+                current = connection.execute(text("SELECT checksum FROM schema_migrations WHERE revision=:revision"), {"revision":ALGORITHM_ATOM_REVISION}).scalar_one_or_none()
+                if not current:
+                    connection.execute(text("INSERT INTO schema_migrations (revision, checksum, applied_at) VALUES (:revision, :checksum, :applied_at)"), {"revision":ALGORITHM_ATOM_REVISION,"checksum":ALGORITHM_ATOM_CHECKSUM,"applied_at":datetime.now(timezone.utc)})
+                if not connection.execute(text("SELECT 1 FROM schema_migrations WHERE revision=:r"),{"r":EVOLUTION_REVISION}).scalar():
+                    connection.execute(text("INSERT INTO schema_migrations (revision,checksum,applied_at) VALUES (:r,:c,:t)"),{"r":EVOLUTION_REVISION,"c":EVOLUTION_CHECKSUM,"t":datetime.now(timezone.utc)})
+            return {"schema_version": SCHEMA_VERSION, "revision": EVOLUTION_REVISION, "status": "upgraded"}
         finally:
             if lock_acquired:
                 connection.execute(text("SELECT pg_advisory_unlock(817263501)"))
@@ -142,7 +175,17 @@ def assert_current() -> dict:
         raise RuntimeError(f"Database schema migration {PREVIOUS_REVISION} checksum mismatch")
     if REVISION in known and known[REVISION] != REVISION_CHECKSUM:
         raise RuntimeError(f"Database schema migration {REVISION} checksum mismatch")
+    if known.get(RSI_REVISION) != RSI_CHECKSUM:
+        raise RuntimeError("Kernel RSI schema migration required")
+    if known.get(EXECUTION_ATOM_REVISION) != EXECUTION_ATOM_CHECKSUM:
+        raise RuntimeError("Execution atom schema migration required")
+    if not {"execution_atom_proposals", "execution_atom_evidence"}.issubset(inspector.get_table_names()):
+        raise RuntimeError("Execution atom schema tables missing")
+    if known.get(ALGORITHM_ATOM_REVISION) != ALGORITHM_ATOM_CHECKSUM or "algorithm_candidates" not in inspector.get_table_names():
+        raise RuntimeError("Algorithm atom schema migration required")
+    if known.get(EVOLUTION_REVISION)!=EVOLUTION_CHECKSUM or not {"algorithm_evolution_runs","algorithm_knowledge"}.issubset(inspector.get_table_names()):
+        raise RuntimeError("Evolution schema migration required")
     matched = {revision for revision, checksum in rows if revision == REVISION and checksum == REVISION_CHECKSUM}
     if not matched:
         raise RuntimeError(f"Database schema is not at required revision {REVISION}; run migrations")
-    return {"schema_version": SCHEMA_VERSION, "revision": REVISION, "status": "ready"}
+    return {"schema_version": SCHEMA_VERSION, "revision": EVOLUTION_REVISION, "status": "ready"}

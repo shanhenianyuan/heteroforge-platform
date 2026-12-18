@@ -92,9 +92,10 @@ def build_registry(db, session_id: int, project_id: int | None, run_id: int | No
         from .pipeline_composer import compose_pipeline
         from .capability_matcher import match_capabilities
         request = {key: value for key, value in args.items() if key != "pipeline_id"}
-        return compose_pipeline(args.get("pipeline_id", ""), capability_registry.catalog(), request)
+        return compose_pipeline(args.get("pipeline_id", ""), capability_registry.catalog(), request, db=db, project_scope=project_id)
     r.register(Tool("compose_model_factory_pipeline", "Compose one of the four core model-factory pipelines into a dependency-ordered DAG using compatible atomic capabilities. Missing stages remain explicit and are never fabricated.", {**OBJ,"properties":{
         "pipeline_id":{"type":"string","enum":["training_optimization","inference_optimization","model_lightening","heterogeneous_migration"]},
+        "graph_document":{"type":"object"}, "model_config":{"type":"object"}, "model_id":{"type":"string"}, "hardware_id":{"type":"integer"}, "project_id":{"type":"integer"},
         "task_type":{"type":"string"}, "hardware":{"type":"object"}, "framework":{"type":"object"},
         "model":{"type":"object"}, "required_evidence":{"type":"array","items":{"type":"string"}},
         "evidence":{"type":"object"}},"required":["pipeline_id"]}, compose_model_factory_pipeline))
@@ -496,11 +497,38 @@ def build_registry(db, session_id: int, project_id: int | None, run_id: int | No
           "dtype":{"type":"string"},"hardware_id":{"type":"integer"},"history":{"type":"array","items":{"type":"object"}},"force_level":{"type":"string","enum":["L1","L2","L3"]}},
           "required":["backend_id","operator"]}, kernel_strategy_tool))
 
+    def inference_search_space_tool(args, _):
+        from ..services.inference_search_space import execute_action
+        if db is None or not project_id: return {"error":"project_scope_required"}
+        try:
+            result=execute_action(db,args,project_scope=project_id); db.commit(); return result
+        except (ValueError,TypeError,OverflowError) as exc:
+            db.rollback(); return {"error":str(exc)}
+    r.register(Tool("inference_search_space", "Inference strategy catalog, extend, history, generate bounded candidates, learn from signed inference jobs. No execution or promotion.", OBJ, inference_search_space_tool))
+
+    def kernel_rsi_action_tool(args, _):
+        from ..services.kernel_rsi import execute_action
+        if db is None: return {"error":"database_required"}
+        try:
+            result = execute_action(db, args, project_scope=project_id)
+            db.commit()
+            return result
+        except (ValueError, TypeError, OverflowError) as exc:
+            db.rollback()
+            return {"error":str(exc)}
+    r.register(Tool("kernel_rsi_action", "Persistent Kernel RSI episode: create/get/propose/submit/advance/dispatch/evaluate/compare/abba/native_bits; real Worker dispatch and signed evidence gates.", OBJ, kernel_rsi_action_tool))
+
     def validation_gate_tool(args, _):
-        return evaluate_validation_state(args.get("evidence", args))
+        if "job_ids" in args:
+            from ..services.kernel_evidence import audit_kernel_evidence
+            pid = args.get("project_id") or project_id
+            if project_id and pid != project_id: return {"error":"project_scope_violation"}
+            if db is None: return {"error":"database_required"}
+            return audit_kernel_evidence(db, pid, args.get("hardware_id"), args["job_ids"])
+        return {**evaluate_validation_state(args.get("evidence", args)), "evidence_mode":"hypothetical_flags", "promotion_authorized":False}
     r.register(Tool("evaluate_kernel_validation_gate",
         "Evaluate the strict real-hardware validation lifecycle. Compile, execution, numerical correctness, profiler attribution, autotune and regression are separate gates; simulated evidence can never be promoted.",
-        {**OBJ,"properties":{"evidence":{"type":"object"}}}, validation_gate_tool))
+        {**OBJ,"properties":{"evidence":{"type":"object"},"job_ids":{"type":"object"},"project_id":{"type":"integer"},"hardware_id":{"type":"integer"}}}, validation_gate_tool))
 
     def kernel_validation_plan_tool(args, _):
         try:
@@ -537,7 +565,61 @@ def build_registry(db, session_id: int, project_id: int | None, run_id: int | No
           "test_manifest_hash":{"type":"string"},"workload_hash":{"type":"string"},"search_space":{"type":"object"}},
           "required":["hardware_id","kernel_key","source_hash","reference_hash","test_manifest_hash","workload_hash"]}, kernel_validation_plan_tool))
 
+    def evolution_read_tool(args,_):
+        from ..services.algorithm_evolution import action
+        try: return action(db,args,project_id,read_only=True)
+        except (ValueError,TypeError,KeyError,IndexError,AttributeError) as exc:
+            return {"error":"evolution_rejected","message":str(exc)}
+    r.register(Tool("algorithm_evolution","Extract graph units, runtime_catalog, synthesize runtime from spec.runtime trace and SLO, plan, list or inspect real-device Pareto experiments, archives and trusted knowledge.",OBJ,evolution_read_tool))
+
+    def algorithm_read_tool(args, _):
+        from ..services.algorithm_atoms import read_action
+        try: return read_action(db,args,project_id)
+        except (ValueError,TypeError,KeyError) as exc: return {"error":"algorithm_action_rejected","message":str(exc)}
+    r.register(Tool("algorithm_atoms", "Read mathematical atom catalogue, scoped joint algorithm/hardware search, history or signed audit. No deployment or dispatch.", OBJ, algorithm_read_tool))
+
+    def algorithm_reference_tool(args, _):
+        from ..services.algorithm_reference import evaluate
+        from ..services.treecode_attention import ReferenceBusy
+        try: return evaluate(args)
+        except (ValueError,TypeError,ReferenceBusy) as exc: return {"error":"algorithm_reference_rejected","message":str(exc)}
+    r.register(Tool("algorithm_reference", "Run a bounded CPU mathematical reference and exact comparison. No model quality or device evidence.", OBJ, algorithm_reference_tool))
+
+    from ..services.treecode_catalog import TREECODE_INPUT_SCHEMA
+    def treecode_reference_tool(args, _):
+        from ..services.treecode_attention import evaluate, ReferenceBusy
+        try:
+            return evaluate(args)
+        except (ValueError, ReferenceBusy) as exc:
+            return {"error":"treecode_reference_rejected", "message":str(exc)}
+    r.register(Tool("treecode_attention_reference",
+        "Compare bounded caller-supplied causal Q/K/V with Treecode P0/P2/P2P and exact attention; explicit per-head error budget, no GPU or deployment proof.",
+        TREECODE_INPUT_SCHEMA, treecode_reference_tool))
+
     # Evidence-backed Model Atom Library and inference-engine knowledge graph.
+    from ..services import execution_atoms as execution_atoms
+
+    def execution_atom_catalog(args, _):
+        return execution_atoms.catalogue(db, args.get("query", ""), args.get("model_atom", ""))
+    r.register(Tool("execution_atom_catalog", "List execution patterns independent of model family; conceptual relationships only.",
+        {**OBJ, "properties":{"query":{"type":"string"}, "model_atom":{"type":"string"}}}, execution_atom_catalog))
+
+    def execution_atom_plan(args, _):
+        try:
+            return execution_atoms.plan(db, args, project_scope=project_id)
+        except ValueError as exc:
+            return {"error": "invalid_execution_plan", "message": str(exc)}
+    r.register(Tool("plan_execution_atoms", "Map explicit unified-IR graph nodes to execution patterns, retrieve real Kernel source candidates and historical evidence; no execution authorization.",
+        {**OBJ, "properties":{"model_id":{"type":"string"}, "model_config":{"type":"object"}, "graph_document":{"type":"object"}, "project_id":{"type":"integer"}, "hardware_id":{"type":"integer"}}}, execution_atom_plan))
+
+    def get_kernel_source_candidate(args, _):
+        try:
+            return execution_atoms.get_source_candidate(db, args.get("kernel_id"), args.get("expected_source_hash"))
+        except ValueError as exc:
+            return {"error":"invalid_source_candidate","message":str(exc)}
+    r.register(Tool("get_kernel_source_candidate", "Retrieve existing source by ID and expected SHA256; not execution permission.",
+        {**OBJ,"properties":{"kernel_id":{"type":"integer"},"expected_source_hash":{"type":"string"}},"required":["kernel_id","expected_source_hash"]},get_kernel_source_candidate))
+
     from ..services import model_intelligence as model_intelligence
 
     def search_model_atoms(args, _):

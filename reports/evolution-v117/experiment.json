@@ -1,0 +1,645 @@
+{
+  "governance": {
+    "actors": "ephemeral protocol test identities",
+    "state": "ROLLED_BACK",
+    "verified_parent": "ca7e2b102f7917d0c33cefd27ca29503affbdcad483bbc2b3b255425d50a4296",
+    "rollback_invalidated": true,
+    "ledger": {
+      "count": 12,
+      "head": "ad490d2be3e937252d2f4b9524db5577e1200ffd914b5d3e25995a6852f20227"
+    }
+  },
+  "dataset": "sklearn load_digits",
+  "train": 1477,
+  "held_out": 320,
+  "model": "ONNX LogisticRegression MatMul+Add",
+  "policy": {
+    "operator": {
+      "max_abs": 20.0,
+      "max_relative_l2": 1.0,
+      "min_cases": 320
+    },
+    "system": {
+      "min_cases": 40,
+      "max_failure_rate": 0.0,
+      "min_slo_hit_rate": 0.99
+    },
+    "model": {
+      "min_samples": 320,
+      "max_accuracy_drop": 0.05,
+      "max_mean_kl": 0.25,
+      "max_relative_ppl_increase": 0.25,
+      "min_top1_agreement": 0.9
+    }
+  },
+  "run": {
+    "run_id": 1,
+    "identity": "0f18ea89176895b58723adf3bafb43d05552753eff328a825fa5b3bcf2319960",
+    "project_id": 1,
+    "rounds": 2,
+    "max_rounds": 2,
+    "waiting": false,
+    "trials": [
+      {
+        "algorithm": "matmul_direct_exact",
+        "base": "1a31985e6a1982dea9b25b1ad48707d51157aebe7427e43b651aec2cdd9f84cb",
+        "campaign_id": 1,
+        "candidate_id": 1,
+        "digest": "ca7e2b102f7917d0c33cefd27ca29503affbdcad483bbc2b3b255425d50a4296",
+        "parent": null,
+        "source_hash": "d4eccdb17f76ccac04347d697b691c686280727af0d87b7e7d3e4e65acc93fa4",
+        "round": 0,
+        "status": "measured",
+        "reason": null
+      },
+      {
+        "algorithm": "matmul_low_rank_approx",
+        "base": "65a45ca155eac2799c6d7470cad1762b8f5aa2329090572304ba005e4e750660",
+        "campaign_id": 2,
+        "candidate_id": 2,
+        "digest": "f6d39569189887d8ed1b1f01b46253efe911350ce60a38abdac9d4bff2001d2b",
+        "parent": null,
+        "source_hash": "f9ecd2921f7354ed87dc0d4d72b0ff604f94dc786abdfa23886db05c79f5a66e",
+        "round": 0,
+        "status": "failed",
+        "reason": "ValueError: model quality gate failed"
+      },
+      {
+        "algorithm": "matmul_splitk_exact",
+        "base": "153c3a8201d1d8d48ede6bf042ec429f194068e0ce9a73502ba533e166d1f87c",
+        "campaign_id": 3,
+        "candidate_id": 3,
+        "digest": "faf39a6ca4d06e94714dfcebdc766b70129c79aff7b7f844c08314bbdc507bf7",
+        "parent": null,
+        "source_hash": "11f91f6bd86b31f0781495704d22319f59071353cb453fbd39c8800f14c8c1c9",
+        "round": 0,
+        "status": "measured",
+        "reason": null
+      },
+      {
+        "algorithm": "matmul_direct_exact",
+        "base": "982af0074740b5d5b2cd629abe8b9cbdfb4579e19aa81b5a2584962ef9cd6ca0",
+        "campaign_id": 4,
+        "candidate_id": 4,
+        "digest": "d018bfc4acf0d3e42bf854fa4c462b528014c92eb00f8d71e80630827dfb123d",
+        "parent": null,
+        "source_hash": "9da105309ffcaffd55429d3b7bc27a08a6c403a5f482368c8bf7d83bfbbf2089",
+        "round": 0,
+        "status": "measured",
+        "reason": null
+      },
+      {
+        "algorithm": "matmul_direct_exact",
+        "base": "c56e8835927dc85c3f4380c56dd440ed9508d8cef67f2f2e6daebf5ed66c800a",
+        "campaign_id": 5,
+        "candidate_id": 5,
+        "digest": "4fb1112ac349fb5b3549bdc876cbda9fd4842be15bb0b0a4f85bf024c21523eb",
+        "parent": "ca7e2b102f7917d0c33cefd27ca29503affbdcad483bbc2b3b255425d50a4296",
+        "source_hash": "a31861c9c1cdf2414aae18c19c63f60e3fe53ccb9f9117d9323920dd29cfd722",
+        "round": 1,
+        "status": "measured",
+        "reason": null
+      },
+      {
+        "algorithm": "matmul_low_rank_approx",
+        "base": "4341bebe700cb124809db3d03ddfa4d7a605fc5b213beefc228dadbc4e2fafc5",
+        "campaign_id": 6,
+        "candidate_id": 6,
+        "digest": "6d560e88cde35e49d97dcdeae1ce41604920e764a31e185a85278a0cb1db932b",
+        "parent": null,
+        "source_hash": "e07258b10aff2023339c02cf93e18d17b82ae5ff05670f8bab043fd78337e13e",
+        "round": 1,
+        "status": "failed",
+        "reason": "ValueError: model quality gate failed"
+      },
+      {
+        "algorithm": "matmul_direct_exact",
+        "base": "cce60b62e2979246ea5e1770773efeb5bfbbd7bfa61cc4f6a8ffa2689107b5cd",
+        "campaign_id": 7,
+        "candidate_id": 7,
+        "digest": "8a3398c39dcfd49aadaaa56281304eb3880c20eacf45f66fdf728e8cb698f7ce",
+        "parent": "ca7e2b102f7917d0c33cefd27ca29503affbdcad483bbc2b3b255425d50a4296",
+        "source_hash": "eeec90b900accfb1aa7d66b7a3fa1ad28d599a8d8fadc718c982ea583b6b46ee",
+        "round": 1,
+        "status": "measured",
+        "reason": null
+      },
+      {
+        "algorithm": "matmul_splitk_exact",
+        "base": "0f65ca9ffdc6371a24699785bc6b08d39ab691925f566adcf1a43852dc2e4602",
+        "campaign_id": 8,
+        "candidate_id": 8,
+        "digest": "9b6f89c67d7849f10c2222ff08d85e3e1ad436c27c3ef7a4528434cadc0d2b35",
+        "parent": null,
+        "source_hash": "95269a258db5d5d4459ae7b2ee427e9ae72493f7daded8840bf9acbc83b50ccb",
+        "round": 1,
+        "status": "measured",
+        "reason": null
+      }
+    ],
+    "measurements": [
+      {
+        "candidate_id": 1,
+        "candidate_digest": "ca7e2b102f7917d0c33cefd27ca29503affbdcad483bbc2b3b255425d50a4296",
+        "job_id": 2,
+        "algorithm": "matmul_direct_exact",
+        "algorithm_config": {},
+        "execution_config": {
+          "backend": "native",
+          "fusion": "none",
+          "pipeline_stages": 1,
+          "tile": 16,
+          "vector_width": 1
+        },
+        "values": {
+          "latency_ratio": 0.6387322574372934,
+          "inverse_throughput_ratio": 0.5873469526960199,
+          "accuracy_loss": 0.0,
+          "mean_kl": 0.0
+        },
+        "baseline": {
+          "output_quality_score": 0.971875,
+          "request_p95_ms": 0.010286,
+          "requests_per_second": 93221.01338062594
+        },
+        "candidate": {
+          "output_quality_score": 0.971875,
+          "request_p95_ms": 0.00657,
+          "requests_per_second": 158715.41165358233
+        },
+        "quality": {
+          "baseline_accuracy": 0.971875,
+          "baseline_ppl": 1.149607091388766,
+          "candidate_accuracy": 0.971875,
+          "candidate_ppl": 1.149607091388766,
+          "mean_kl": 0.0,
+          "raw_hash": "2e14c56381a48ca55e83653a3d40d227ab9be687af3b704a4d68813aeab321ae",
+          "samples": 320,
+          "top1_agreement": 1.0
+        },
+        "evidence": "48063770395e36ff78e79b550b00ac8b4949c49b3fcb1b9fc8cda7c17490e05a",
+        "fingerprint": {
+          "vendor": "HeteroForge CPU",
+          "device_sku": "AMD EPYC 9V74 80-Core Processor",
+          "driver_version": "6.18.64",
+          "runtime_version": "3.12.16",
+          "compiler_version": "14.2.0",
+          "sdk_version": "14.2.0",
+          "framework_version": "numpy-2.2.6/onnx-1.18.0"
+        },
+        "report_hash": "8632ee78b70076b834072cf7f7d70c0e2a152d5f37b8e0043286f9e176bf7d35",
+        "binary_hash": "c11923e6de7e153188dfb15b50bd08955b9131ab86484cfecfad13d5e31b9517",
+        "source_hash": "d4eccdb17f76ccac04347d697b691c686280727af0d87b7e7d3e4e65acc93fa4"
+      },
+      {
+        "candidate_id": 3,
+        "candidate_digest": "faf39a6ca4d06e94714dfcebdc766b70129c79aff7b7f844c08314bbdc507bf7",
+        "job_id": 4,
+        "algorithm": "matmul_splitk_exact",
+        "algorithm_config": {
+          "splits": 2
+        },
+        "execution_config": {
+          "backend": "native",
+          "fusion": "none",
+          "pipeline_stages": 1,
+          "tile": 16,
+          "vector_width": 1
+        },
+        "values": {
+          "latency_ratio": 0.8038404726735597,
+          "inverse_throughput_ratio": 0.8001444500270541,
+          "accuracy_loss": 0.0,
+          "mean_kl": 1.4724755744178146e-14
+        },
+        "baseline": {
+          "output_quality_score": 0.971875,
+          "request_p95_ms": 0.010155,
+          "requests_per_second": 99037.6439669166
+        },
+        "candidate": {
+          "output_quality_score": 0.971875,
+          "request_p95_ms": 0.008163,
+          "requests_per_second": 123774.70588412877
+        },
+        "quality": {
+          "baseline_accuracy": 0.971875,
+          "baseline_ppl": 1.149607091388766,
+          "candidate_accuracy": 0.971875,
+          "candidate_ppl": 1.149607104392267,
+          "mean_kl": 1.4724755744178146e-14,
+          "raw_hash": "3a985b9938adac6acb84efb47373c370fadfa0046d040264977039bdf7f4ef52",
+          "samples": 320,
+          "top1_agreement": 1.0
+        },
+        "evidence": "a78d97d636271dfe9f45aa8afe91117659bef2a34603a49933d9f733b4bdc975",
+        "fingerprint": {
+          "vendor": "HeteroForge CPU",
+          "device_sku": "AMD EPYC 9V74 80-Core Processor",
+          "driver_version": "6.18.64",
+          "runtime_version": "3.12.16",
+          "compiler_version": "14.2.0",
+          "sdk_version": "14.2.0",
+          "framework_version": "numpy-2.2.6/onnx-1.18.0"
+        },
+        "report_hash": "12fcd6b2a5e0fbc0b3a3210d32aaa019281ff75ddcae42568ef64a1272fec6ff",
+        "binary_hash": "ad2486f8b5de57d40f304d56ea1488aef0c8bb418320ad9dda6df7795ea58838",
+        "source_hash": "11f91f6bd86b31f0781495704d22319f59071353cb453fbd39c8800f14c8c1c9"
+      },
+      {
+        "candidate_id": 4,
+        "candidate_digest": "d018bfc4acf0d3e42bf854fa4c462b528014c92eb00f8d71e80630827dfb123d",
+        "job_id": 5,
+        "algorithm": "matmul_direct_exact",
+        "algorithm_config": {},
+        "execution_config": {
+          "backend": "native",
+          "fusion": "none",
+          "pipeline_stages": 1,
+          "tile": 32,
+          "vector_width": 1
+        },
+        "values": {
+          "latency_ratio": 0.7615020560167586,
+          "inverse_throughput_ratio": 0.5767957772714617,
+          "accuracy_loss": 0.0,
+          "mean_kl": 0.0
+        },
+        "baseline": {
+          "output_quality_score": 0.971875,
+          "request_p95_ms": 0.012889,
+          "requests_per_second": 80391.84160062118
+        },
+        "candidate": {
+          "output_quality_score": 0.971875,
+          "request_p95_ms": 0.009815,
+          "requests_per_second": 139376.61260440497
+        },
+        "quality": {
+          "baseline_accuracy": 0.971875,
+          "baseline_ppl": 1.149607091388766,
+          "candidate_accuracy": 0.971875,
+          "candidate_ppl": 1.149607091388766,
+          "mean_kl": 0.0,
+          "raw_hash": "2e14c56381a48ca55e83653a3d40d227ab9be687af3b704a4d68813aeab321ae",
+          "samples": 320,
+          "top1_agreement": 1.0
+        },
+        "evidence": "b7041d9bba7cfb70c57641774759dc25fca784c887bd5cde11cd606074d2c4a7",
+        "fingerprint": {
+          "vendor": "HeteroForge CPU",
+          "device_sku": "AMD EPYC 9V74 80-Core Processor",
+          "driver_version": "6.18.64",
+          "runtime_version": "3.12.16",
+          "compiler_version": "14.2.0",
+          "sdk_version": "14.2.0",
+          "framework_version": "numpy-2.2.6/onnx-1.18.0"
+        },
+        "report_hash": "f33d490e0596b28696f33f825b4dc48b1950d1ac3e196bd8c05ac7e45e66e4c6",
+        "binary_hash": "c11923e6de7e153188dfb15b50bd08955b9131ab86484cfecfad13d5e31b9517",
+        "source_hash": "9da105309ffcaffd55429d3b7bc27a08a6c403a5f482368c8bf7d83bfbbf2089"
+      },
+      {
+        "candidate_id": 5,
+        "candidate_digest": "4fb1112ac349fb5b3549bdc876cbda9fd4842be15bb0b0a4f85bf024c21523eb",
+        "job_id": 6,
+        "algorithm": "matmul_direct_exact",
+        "algorithm_config": {},
+        "execution_config": {
+          "backend": "native",
+          "fusion": "none",
+          "pipeline_stages": 1,
+          "tile": 64,
+          "vector_width": 1
+        },
+        "values": {
+          "latency_ratio": 0.6419495543333965,
+          "inverse_throughput_ratio": 0.6306541490597156,
+          "accuracy_loss": 0.0,
+          "mean_kl": 0.0
+        },
+        "baseline": {
+          "output_quality_score": 0.971875,
+          "request_p95_ms": 0.010546,
+          "requests_per_second": 100030.25305214261
+        },
+        "candidate": {
+          "output_quality_score": 0.971875,
+          "request_p95_ms": 0.00677,
+          "requests_per_second": 158613.4860149329
+        },
+        "quality": {
+          "baseline_accuracy": 0.971875,
+          "baseline_ppl": 1.149607091388766,
+          "candidate_accuracy": 0.971875,
+          "candidate_ppl": 1.149607091388766,
+          "mean_kl": 0.0,
+          "raw_hash": "2e14c56381a48ca55e83653a3d40d227ab9be687af3b704a4d68813aeab321ae",
+          "samples": 320,
+          "top1_agreement": 1.0
+        },
+        "evidence": "cc33330e3ed5fee112c77491c5ffbb9df4e97a5d1031612eafccaf5cfb982009",
+        "fingerprint": {
+          "vendor": "HeteroForge CPU",
+          "device_sku": "AMD EPYC 9V74 80-Core Processor",
+          "driver_version": "6.18.64",
+          "runtime_version": "3.12.16",
+          "compiler_version": "14.2.0",
+          "sdk_version": "14.2.0",
+          "framework_version": "numpy-2.2.6/onnx-1.18.0"
+        },
+        "report_hash": "254ecb758d9121dbf559ae590dc54a58ecb8f67d749dd9bb6ace6f8bbf7f148c",
+        "binary_hash": "c11923e6de7e153188dfb15b50bd08955b9131ab86484cfecfad13d5e31b9517",
+        "source_hash": "a31861c9c1cdf2414aae18c19c63f60e3fe53ccb9f9117d9323920dd29cfd722"
+      },
+      {
+        "candidate_id": 7,
+        "candidate_digest": "8a3398c39dcfd49aadaaa56281304eb3880c20eacf45f66fdf728e8cb698f7ce",
+        "job_id": 8,
+        "algorithm": "matmul_direct_exact",
+        "algorithm_config": {},
+        "execution_config": {
+          "backend": "native",
+          "fusion": "none",
+          "pipeline_stages": 1,
+          "tile": 128,
+          "vector_width": 1
+        },
+        "values": {
+          "latency_ratio": 0.7913513513513514,
+          "inverse_throughput_ratio": 0.7273212588060358,
+          "accuracy_loss": 0.0,
+          "mean_kl": 0.0
+        },
+        "baseline": {
+          "output_quality_score": 0.971875,
+          "request_p95_ms": 0.010175,
+          "requests_per_second": 99943.93389074423
+        },
+        "candidate": {
+          "output_quality_score": 0.971875,
+          "request_p95_ms": 0.008052,
+          "requests_per_second": 137413.73936300352
+        },
+        "quality": {
+          "baseline_accuracy": 0.971875,
+          "baseline_ppl": 1.149607091388766,
+          "candidate_accuracy": 0.971875,
+          "candidate_ppl": 1.149607091388766,
+          "mean_kl": 0.0,
+          "raw_hash": "2e14c56381a48ca55e83653a3d40d227ab9be687af3b704a4d68813aeab321ae",
+          "samples": 320,
+          "top1_agreement": 1.0
+        },
+        "evidence": "eaf90490d81fce82b0903bf77eddf4793c96064f7f53e9702a8534522c27e8dc",
+        "fingerprint": {
+          "vendor": "HeteroForge CPU",
+          "device_sku": "AMD EPYC 9V74 80-Core Processor",
+          "driver_version": "6.18.64",
+          "runtime_version": "3.12.16",
+          "compiler_version": "14.2.0",
+          "sdk_version": "14.2.0",
+          "framework_version": "numpy-2.2.6/onnx-1.18.0"
+        },
+        "report_hash": "d85ce97242725462373a0843b9a6c3c4d6ecdde13925f8cf9f1faa2a6bc79fea",
+        "binary_hash": "4c5cbe07113c568617218afe784c57107337b08afebd161db5ed2f77e8aeefe6",
+        "source_hash": "eeec90b900accfb1aa7d66b7a3fa1ad28d599a8d8fadc718c982ea583b6b46ee"
+      },
+      {
+        "candidate_id": 8,
+        "candidate_digest": "9b6f89c67d7849f10c2222ff08d85e3e1ad436c27c3ef7a4528434cadc0d2b35",
+        "job_id": 9,
+        "algorithm": "matmul_splitk_exact",
+        "algorithm_config": {
+          "splits": 2
+        },
+        "execution_config": {
+          "backend": "native",
+          "fusion": "none",
+          "pipeline_stages": 1,
+          "tile": 32,
+          "vector_width": 1
+        },
+        "values": {
+          "latency_ratio": 0.6536340852130326,
+          "inverse_throughput_ratio": 0.6293064804931385,
+          "accuracy_loss": 0.0,
+          "mean_kl": 1.4724755744178146e-14
+        },
+        "baseline": {
+          "output_quality_score": 0.971875,
+          "request_p95_ms": 0.009975,
+          "requests_per_second": 101540.19134134593
+        },
+        "candidate": {
+          "output_quality_score": 0.971875,
+          "request_p95_ms": 0.00652,
+          "requests_per_second": 161352.52772508678
+        },
+        "quality": {
+          "baseline_accuracy": 0.971875,
+          "baseline_ppl": 1.149607091388766,
+          "candidate_accuracy": 0.971875,
+          "candidate_ppl": 1.149607104392267,
+          "mean_kl": 1.4724755744178146e-14,
+          "raw_hash": "3a985b9938adac6acb84efb47373c370fadfa0046d040264977039bdf7f4ef52",
+          "samples": 320,
+          "top1_agreement": 1.0
+        },
+        "evidence": "0cc7a3722e273a99f4a92d0f606647bed00918a4fbc9998cedb36a5ca01aa8c6",
+        "fingerprint": {
+          "vendor": "HeteroForge CPU",
+          "device_sku": "AMD EPYC 9V74 80-Core Processor",
+          "driver_version": "6.18.64",
+          "runtime_version": "3.12.16",
+          "compiler_version": "14.2.0",
+          "sdk_version": "14.2.0",
+          "framework_version": "numpy-2.2.6/onnx-1.18.0"
+        },
+        "report_hash": "ab8c5b23938a27bad3d2a2e81b6f0b0748dbe35f29a33a141aab0a86a6964690",
+        "binary_hash": "ad2486f8b5de57d40f304d56ea1488aef0c8bb418320ad9dda6df7795ea58838",
+        "source_hash": "95269a258db5d5d4459ae7b2ee427e9ae72493f7daded8840bf9acbc83b50ccb"
+      }
+    ],
+    "frontier": [
+      {
+        "candidate_id": 1,
+        "candidate_digest": "ca7e2b102f7917d0c33cefd27ca29503affbdcad483bbc2b3b255425d50a4296",
+        "job_id": 2,
+        "algorithm": "matmul_direct_exact",
+        "algorithm_config": {},
+        "execution_config": {
+          "backend": "native",
+          "fusion": "none",
+          "pipeline_stages": 1,
+          "tile": 16,
+          "vector_width": 1
+        },
+        "values": {
+          "latency_ratio": 0.6387322574372934,
+          "inverse_throughput_ratio": 0.5873469526960199,
+          "accuracy_loss": 0.0,
+          "mean_kl": 0.0
+        },
+        "baseline": {
+          "output_quality_score": 0.971875,
+          "request_p95_ms": 0.010286,
+          "requests_per_second": 93221.01338062594
+        },
+        "candidate": {
+          "output_quality_score": 0.971875,
+          "request_p95_ms": 0.00657,
+          "requests_per_second": 158715.41165358233
+        },
+        "quality": {
+          "baseline_accuracy": 0.971875,
+          "baseline_ppl": 1.149607091388766,
+          "candidate_accuracy": 0.971875,
+          "candidate_ppl": 1.149607091388766,
+          "mean_kl": 0.0,
+          "raw_hash": "2e14c56381a48ca55e83653a3d40d227ab9be687af3b704a4d68813aeab321ae",
+          "samples": 320,
+          "top1_agreement": 1.0
+        },
+        "evidence": "48063770395e36ff78e79b550b00ac8b4949c49b3fcb1b9fc8cda7c17490e05a",
+        "fingerprint": {
+          "vendor": "HeteroForge CPU",
+          "device_sku": "AMD EPYC 9V74 80-Core Processor",
+          "driver_version": "6.18.64",
+          "runtime_version": "3.12.16",
+          "compiler_version": "14.2.0",
+          "sdk_version": "14.2.0",
+          "framework_version": "numpy-2.2.6/onnx-1.18.0"
+        },
+        "report_hash": "8632ee78b70076b834072cf7f7d70c0e2a152d5f37b8e0043286f9e176bf7d35",
+        "binary_hash": "c11923e6de7e153188dfb15b50bd08955b9131ab86484cfecfad13d5e31b9517",
+        "source_hash": "d4eccdb17f76ccac04347d697b691c686280727af0d87b7e7d3e4e65acc93fa4"
+      },
+      {
+        "candidate_id": 8,
+        "candidate_digest": "9b6f89c67d7849f10c2222ff08d85e3e1ad436c27c3ef7a4528434cadc0d2b35",
+        "job_id": 9,
+        "algorithm": "matmul_splitk_exact",
+        "algorithm_config": {
+          "splits": 2
+        },
+        "execution_config": {
+          "backend": "native",
+          "fusion": "none",
+          "pipeline_stages": 1,
+          "tile": 32,
+          "vector_width": 1
+        },
+        "values": {
+          "latency_ratio": 0.6536340852130326,
+          "inverse_throughput_ratio": 0.6293064804931385,
+          "accuracy_loss": 0.0,
+          "mean_kl": 1.4724755744178146e-14
+        },
+        "baseline": {
+          "output_quality_score": 0.971875,
+          "request_p95_ms": 0.009975,
+          "requests_per_second": 101540.19134134593
+        },
+        "candidate": {
+          "output_quality_score": 0.971875,
+          "request_p95_ms": 0.00652,
+          "requests_per_second": 161352.52772508678
+        },
+        "quality": {
+          "baseline_accuracy": 0.971875,
+          "baseline_ppl": 1.149607091388766,
+          "candidate_accuracy": 0.971875,
+          "candidate_ppl": 1.149607104392267,
+          "mean_kl": 1.4724755744178146e-14,
+          "raw_hash": "3a985b9938adac6acb84efb47373c370fadfa0046d040264977039bdf7f4ef52",
+          "samples": 320,
+          "top1_agreement": 1.0
+        },
+        "evidence": "0cc7a3722e273a99f4a92d0f606647bed00918a4fbc9998cedb36a5ca01aa8c6",
+        "fingerprint": {
+          "vendor": "HeteroForge CPU",
+          "device_sku": "AMD EPYC 9V74 80-Core Processor",
+          "driver_version": "6.18.64",
+          "runtime_version": "3.12.16",
+          "compiler_version": "14.2.0",
+          "sdk_version": "14.2.0",
+          "framework_version": "numpy-2.2.6/onnx-1.18.0"
+        },
+        "report_hash": "ab8c5b23938a27bad3d2a2e81b6f0b0748dbe35f29a33a141aab0a86a6964690",
+        "binary_hash": "ad2486f8b5de57d40f304d56ea1488aef0c8bb418320ad9dda6df7795ea58838",
+        "source_hash": "95269a258db5d5d4459ae7b2ee427e9ae72493f7daded8840bf9acbc83b50ccb"
+      }
+    ],
+    "axes_minimized": [
+      "request_p95_ms",
+      "negative_requests_per_second",
+      "negative_accuracy",
+      "mean_kl"
+    ],
+    "baseline": {
+      "latency_ratio": 1.0,
+      "inverse_throughput_ratio": 1.0,
+      "accuracy_loss": 0.0,
+      "mean_kl": 0.0
+    },
+    "production_authorized": false
+  },
+  "hardware_jobs": [
+    {
+      "job": 2,
+      "status": "completed",
+      "error": ""
+    },
+    {
+      "job": 3,
+      "status": "failed",
+      "error": "ValueError: model quality gate failed"
+    },
+    {
+      "job": 4,
+      "status": "completed",
+      "error": ""
+    },
+    {
+      "job": 5,
+      "status": "completed",
+      "error": ""
+    },
+    {
+      "job": 6,
+      "status": "completed",
+      "error": ""
+    },
+    {
+      "job": 7,
+      "status": "failed",
+      "error": "ValueError: model quality gate failed"
+    },
+    {
+      "job": 8,
+      "status": "completed",
+      "error": ""
+    },
+    {
+      "job": 9,
+      "status": "completed",
+      "error": ""
+    }
+  ],
+  "archives": [
+    {
+      "asset": "algorithm/1/76cff8fc2d7a348a4cea75cd7e984574c85f5c40408a7785d4354d654148101f",
+      "candidate": "1d647fd39341b43ba87eb0fbe0e3e82b0cd432c14e8ce7f2d36ac97939abf3c2",
+      "status": "awaiting_independent_TEC",
+      "deployment_authorized": false
+    },
+    {
+      "asset": "algorithm/1/76cff8fc2d7a348a4cea75cd7e984574c85f5c40408a7785d4354d654148101f",
+      "candidate": "6869d0d76c351c04fa9815f755115a5da53816756bd723b3b0ed96fe2c729688",
+      "status": "awaiting_independent_TEC",
+      "deployment_authorized": false
+    }
+  ],
+  "limitations": "Ephemeral Worker keys. CPU fixed batch 16 vs naive C. No GPU or production activation."
+}

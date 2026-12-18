@@ -1,0 +1,7 @@
+# Core evidence audit v1.0.9
+
+POST /api/profiles/validation-gate accepts project_id, hardware_id and job_ids (object keyed by compile_kernel, run_kernel, capture_profile, autotune_kernel, benchmark_kernel). IDs must refer to completed jobs within the same project/device. The same input is supported by evaluate_kernel_validation_gate and hforge_evaluate_kernel_validation_gate. This is a read-only audit, not an automatic dispatcher or promotion action. Legacy evidence flags remain hypothetical and promotion_authorized=false. Audit stops at the first missing or invalid stage. Final acceptance requires an approved same-project baseline and a measured p95 improvement, not merely no regression. Existing baseline uniqueness is global per device/kernel/workload/fingerprint; another project occupying that key prevents automatic candidate creation until a future schema migration. No new database schema is required.
+
+Worker artifact reuse now requires signed evidence bound to the original job and rehashes files using streaming I/O. Old unsigned artifacts must be regenerated. Compile results must match requested source hash. Numerical tolerances must be finite and nonnegative; autotune search cannot exceed 24 unique configurations.
+
+Validation: 273 automated tests passed in development environment. No GPU, real model inference, DSH Web integration or frontend production build was performed. This release does not implement automatic engine adapters or full DAG execution.

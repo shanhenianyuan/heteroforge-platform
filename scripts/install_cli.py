@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install HeteroForge CLI and the pinned DSH alpha.4 TUI/Web runtime pair."""
+"""Install HeteroForge first-party Shell and the pinned DSH Web Agent runtime."""
 from __future__ import annotations
 
 import argparse
@@ -16,8 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "cli" / "hforge"
 sys.path.insert(0, str(ROOT / "cli"))
 from hforge.dsh_profile import (  # noqa: E402
-    BRAND_PACKAGE, BRAND_VERSION, DSH_CLI_VERSION, TUI_PACKAGE, TUI_VERSION,
-    install_tui_profile, install_web_brand_bundle, verify_tui_profile, verify_web_profile,
+    BRAND_PACKAGE, BRAND_VERSION, DSH_CLI_VERSION,
+    install_web_brand_bundle, verify_web_profile,
 )
 
 PNPM_VERSION = "11.28.5"
@@ -75,7 +75,7 @@ def add_user_path(path: Path) -> None:
                 with profile.open("a", encoding="utf-8") as handle:
                     if existing and not existing.endswith("\n"):
                         handle.write("\n")
-                    handle.write("\n# HeteroForge DSH Shell and Web UI\n" + line + "\n")
+                    handle.write("\n# HeteroForge Shell and integrated Agent Console\n" + line + "\n")
         except OSError:
             continue
 
@@ -122,22 +122,19 @@ def write_mcp_patch(path: Path, python: Path, app_dir: Path, *, private: bool = 
 
 
 def write_npm_runtime_manifest(dsh_root: Path) -> Path:
-    """Create an exact, reproducible npm install manifest.
+    """Create an exact npm manifest for the DSH Web/Agent backend runtime.
 
-    @gblelis/dsh-tui currently declares an rc.5 direct DSH dependency. Its
-    documented compatibility range includes alpha.4; npm overrides ensure the
-    actual dependency tree also resolves to the exact alpha.4 runtime.
-    The launcher independently passes alpha.4's lib/bin.js via --dsh-bin.
+    HeteroForge owns its terminal client; no DSH TUI package is installed or
+    launched. DSH remains the Web surface and Agent Worker runtime only.
     """
     dsh_root.mkdir(parents=True, exist_ok=True)
     manifest = {
         "name": "heteroforge-dsh-runtime",
-        "version": "1.0.7",
+        "version": "1.0.9",
         "private": True,
         "description": "Pinned DeepSeek Harness runtime for HeteroForge",
         "dependencies": {
             "@deepseek-ai/dsh": DSH_CLI_VERSION,
-            TUI_PACKAGE: TUI_VERSION,
             "pnpm": PNPM_VERSION,
         },
         "overrides": {
@@ -153,29 +150,24 @@ def write_npm_runtime_manifest(dsh_root: Path) -> Path:
     return path
 
 
-def _verify_installed_packages(dsh_root: Path) -> tuple[Path, Path]:
+def _verify_installed_packages(dsh_root: Path) -> Path:
     dsh_entry = dsh_root / "node_modules" / "@deepseek-ai" / "dsh" / "lib" / "bin.js"
-    tui_entry = dsh_root / "node_modules" / "@gblelis" / "dsh-tui" / "lib" / "bin.js"
     dsh_package = dsh_entry.parent.parent / "package.json"
-    tui_package = tui_entry.parent.parent / "package.json"
     try:
         dsh_version = json.loads(dsh_package.read_text(encoding="utf-8")).get("version")
-        tui_version = json.loads(tui_package.read_text(encoding="utf-8")).get("version")
     except (OSError, ValueError) as exc:
-        raise SystemExit(f"DSH packages are not installed completely: {exc}") from exc
+        raise SystemExit(f"Pinned DSH runtime is not installed completely: {exc}") from exc
     if dsh_version != DSH_CLI_VERSION:
         raise SystemExit(f"Expected DSH {DSH_CLI_VERSION}, found {dsh_version!r}; refusing to start another runtime.")
-    if tui_version != TUI_VERSION:
-        raise SystemExit(f"Expected {TUI_PACKAGE}@{TUI_VERSION}, found {tui_version!r}.")
-    if not dsh_entry.is_file() or not tui_entry.is_file():
-        raise SystemExit("Pinned DSH/TUI package entrypoints are missing after npm install.")
-    return dsh_entry, tui_entry
+    if not dsh_entry.is_file():
+        raise SystemExit("Pinned DSH Web runtime entrypoint is missing after npm install.")
+    return dsh_entry
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Install HeteroForge with DSH alpha.4, TUI, Web UI and branded experience plugin")
+    parser = argparse.ArgumentParser(description="Install HeteroForge Shell, DSH Web runtime and branded experience plugin")
     parser.add_argument("--scope", choices=["auto", "user", "system"], default="auto")
-    parser.add_argument("--skip-deps", action="store_true", help="Offline staging only; DSH TUI/Web UI are not runnable until pinned packages are installed")
+    parser.add_argument("--skip-deps", action="store_true", help="Offline staging only; DSH Web runtime and integrated Agent Console are not runnable until pinned packages are installed")
     args = parser.parse_args()
     if not SOURCE.is_dir():
         raise SystemExit(f"HeteroForge CLI source not found: {SOURCE}")
@@ -208,7 +200,6 @@ def main() -> int:
     dsh_root = base / "dsh-runtime"
     node_modules = dsh_root / "node_modules"
     dsh_entry = node_modules / "@deepseek-ai" / "dsh" / "lib" / "bin.js"
-    tui_entry = node_modules / "@gblelis" / "dsh-tui" / "lib" / "bin.js"
     if os.name == "nt":
         dsh_home = base / "dsh-home"
     else:
@@ -231,12 +222,12 @@ def main() -> int:
         brand_target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copytree(brand_source, brand_target)
         write_npm_runtime_manifest(dsh_root)
-        print(f"Installing DSH {DSH_CLI_VERSION}, {TUI_PACKAGE}@{TUI_VERSION}, and pnpm {PNPM_VERSION} into {dsh_root}...")
+        print(f"Installing DSH Web/Agent runtime {DSH_CLI_VERSION} and pnpm {PNPM_VERSION} into {dsh_root}...")
         run([npm, "install", "--prefix", str(dsh_root), "--no-audit", "--no-fund", "--no-progress"])
         # Confirm the actual dependency graph, not the requested command line.
-        installed_dsh, installed_tui = _verify_installed_packages(dsh_root)
-        if installed_dsh != dsh_entry or installed_tui != tui_entry:
-            raise SystemExit("Installed package entrypoints differ from the pinned runtime layout.")
+        installed_dsh = _verify_installed_packages(dsh_root)
+        if installed_dsh != dsh_entry:
+            raise SystemExit("Installed DSH entrypoint differs from the pinned runtime layout.")
 
     stage_root = Path(tempfile.mkdtemp(prefix="hforge-cli-stage-", dir=str(base)))
     stage = stage_root / "cli"
@@ -268,9 +259,6 @@ def main() -> int:
         # System-level installation cannot initialize an eventual user's home
         # as root. Both profiles self-validate on first launch/doctor instead.
         if not system:
-            print("Installing and validating the DSH native TUI profile...")
-            install_tui_profile(node, tui_entry, dsh_entry, dsh_home, env=env)
-            verify_tui_profile(node, tui_entry, dsh_entry, dsh_home, env=env)
             print("Installing the HeteroForge branding bundle into the official DSH Web profile...")
             install_web_brand_bundle(node, dsh_entry, dsh_home, brand_target, env=env)
             print("Validating the branded DSH Web profile and shared MCP overlay...")
@@ -282,7 +270,7 @@ def main() -> int:
             f'@echo off\r\nset "PATH={node_modules / ".bin"};{venv_dir / "Scripts"};%PATH%"\r\n'
             f'set "PYTHONPATH={app_dir};%PYTHONPATH%"\r\nset "HFORGE_DSH_HOME={dsh_home}"\r\n'
             f'set "HFORGE_NODE_BIN={node or "node"}"\r\nset "HFORGE_DSH_ENTRY={dsh_entry}"\r\n'
-            f'set "HFORGE_DSH_TUI_ENTRY={tui_entry}"\r\nset "HFORGE_DSH_MCP_PATCH={patch_path}"\r\n'
+            f'set "HFORGE_DSH_MCP_PATCH={patch_path}"\r\n'
             f'set "DSH_HOME={dsh_home}"\r\n"{python}" -m hforge %*\r\n', encoding="utf-8")
         add_user_path(bin_dir)
     else:
@@ -294,7 +282,6 @@ def main() -> int:
             f'export DSH_HOME="$HFORGE_DSH_HOME"\n'
             f'export HFORGE_NODE_BIN="{node or "node"}"\n'
             f'export HFORGE_DSH_ENTRY="{dsh_entry}"\n'
-            f'export HFORGE_DSH_TUI_ENTRY="{tui_entry}"\n'
             f'export HFORGE_DSH_MCP_PATCH="{patch_path}"\n'
             f'exec "{python}" -m hforge "$@"\n', encoding="utf-8")
         launcher.chmod(0o755)
@@ -306,12 +293,12 @@ def main() -> int:
     print(f"Installed hforge {version_match.group(1) if version_match else ''}")
     print(f"Command: {launcher}")
     if skip_deps:
-        print("OFFLINE MODE: DSH alpha.4, native TUI, Web UI and MCP overlay were not installed; UI launch is intentionally unavailable.")
+        print("OFFLINE MODE: DSH Web runtime, branding bundle and MCP overlay were not installed; native Shell is included but requires an available Agent Server and Node.js.")
     else:
-        print("Available entrypoints: hforge (DSH native TUI), hforge web (official DSH Web UI).")
-        print("Both DSH surfaces use the same DSH_HOME, session store, model configuration and HeteroForge persona/MCP overlay.")
+        print("Available entrypoints: hforge (HeteroForge Shell), hforge web (integrated DSH Agent Console under the business portal).")
+        print("HeteroForge Shell and browser Agent Workspace share the HeteroForge Agent Server sessions, runs and execution events. DSH remains a backend runtime and the integrated Web surface.")
         print("The HeteroForge Web branding plugin is installed as an external package and reapplied by this installer on upgrades.")
-        print("The HeteroForge business Web frontend remains separate at http://127.0.0.1:8080.")
+        print("The DSH Web UI is reverse-proxied on the business portal at /dsh/; its standalone origin is retained only for compatibility/debugging.")
     return 0
 
 

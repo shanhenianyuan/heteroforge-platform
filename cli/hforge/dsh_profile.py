@@ -1,9 +1,8 @@
-"""Install and validate the DSH alpha.4 native TUI profile.
+"""Install and validate HeteroForge-owned integration bundles for the Agent Web runtime.
 
-The TUI package is a thin terminal front end over the same DSH runtime and
-$DSH_HOME used by the official DSH Web UI.  Always pass the exact DSH
-lib/bin.js path: the TUI package's own dependency metadata may contain an older
-DSH version, but it must never select that runtime implicitly.
+The terminal Shell is first-party code shipped with HeteroForge and does not
+install or depend on an upstream terminal interface. DSH remains a managed
+Agent Worker and Web runtime behind the HeteroForge business portal.
 """
 from __future__ import annotations
 
@@ -13,13 +12,10 @@ import subprocess
 from pathlib import Path
 
 DSH_CLI_VERSION = "0.2.3-alpha.4"
-TUI_PACKAGE = "@gblelis/dsh-tui"
-TUI_VERSION = "0.2.2"
 BRAND_PACKAGE = "hforge-dsh-web-brand"
-BRAND_VERSION = "1.0.5"
+BRAND_VERSION = "1.0.9"
 IDENTITY_SECTION_NAME = "heteroforge:product-identity"
 IDENTITY_SECTION_ORDER = 20000
-TUI_PROFILE = "tui"
 WEB_PROFILE = "web"
 
 
@@ -31,82 +27,6 @@ def _run(command: list[str], *, env: dict | None = None) -> subprocess.Completed
             result.returncode, command, output=result.stdout, stderr=result.stderr or detail
         )
     return result
-
-
-def install_tui_profile(node: str, tui_entry: Path, dsh_entry: Path, dsh_home: Path,
-                        *, env: dict | None = None) -> None:
-    """Install/repair the embedded DSH TUI bundle in the shared DSH_HOME."""
-    if not Path(node).is_file():
-        raise FileNotFoundError(f"Node.js executable not found: {node}")
-    if not tui_entry.is_file():
-        raise FileNotFoundError(f"DSH TUI launcher not found: {tui_entry}")
-    if not dsh_entry.is_file():
-        raise FileNotFoundError(f"Pinned DSH alpha.4 runtime not found: {dsh_entry}")
-    dsh_home.mkdir(parents=True, exist_ok=True)
-    command = [
-        node, str(tui_entry), "install",
-        "--dsh-bin", str(dsh_entry),
-        "--home", str(dsh_home),
-    ]
-    _run(command, env=env)
-
-
-def embedded_bundle_version(tui_entry: Path) -> str | None:
-    """Read the embedded bundle version; it need not equal the launcher version."""
-    manifest_path = tui_entry.parent.parent / "bundle" / "manifest.json"
-    try:
-        value = json.loads(manifest_path.read_text(encoding="utf-8"))
-        version = value.get("version") if isinstance(value, dict) else None
-        return version if isinstance(version, str) and version else None
-    except (OSError, ValueError):
-        return None
-
-
-def tui_profile_installed(dsh_home: Path, bundle_version: str | None = None) -> bool:
-    """Check the TUI bundle stamp and package manifest, not just the directory."""
-    profile = dsh_home / "profiles" / TUI_PROFILE
-    stamp_path = profile / ".dsh-tui" / "stamp.json"
-    package_path = profile / "node_modules" / "@gblelis" / "dsh-tui-bundle" / "package.json"
-    try:
-        stamp = json.loads(stamp_path.read_text(encoding="utf-8"))
-        package = json.loads(package_path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return False
-    expected = bundle_version or stamp.get("version")
-    return bool(
-        expected
-        and stamp.get("version") == expected
-        and stamp.get("hash")
-        and package.get("version") == expected
-        and package.get("name") == "@gblelis/dsh-tui-bundle"
-    )
-
-
-def verify_tui_profile(node: str, tui_entry: Path, dsh_entry: Path, dsh_home: Path,
-                       *, env: dict | None = None) -> None:
-    """Run upstream dsh-tui doctor against the exact runtime and profile."""
-    command = [
-        node, str(tui_entry), "doctor", "--json",
-        "--dsh-bin", str(dsh_entry), "--home", str(dsh_home),
-    ]
-    result = _run(command, env=env)
-    try:
-        payload = json.loads(result.stdout)
-    except ValueError as exc:
-        raise RuntimeError("dsh-tui doctor did not return valid JSON") from exc
-    # The upstream doctor is intentionally schema-tolerant across patch
-    # releases; any explicit failing row is fatal, and the profile bundle
-    # stamp is independently checked below.
-    if isinstance(payload, list):
-        failures = [row for row in payload if isinstance(row, dict) and row.get("status") == "fail"]
-        if failures:
-            raise RuntimeError(f"DSH TUI doctor reported failures: {failures}")
-    elif isinstance(payload, dict):
-        if payload.get("ready") is False or payload.get("status") == "fail":
-            raise RuntimeError(f"DSH TUI doctor reported not-ready: {payload}")
-    expected_bundle = embedded_bundle_version(tui_entry)
-    if not expected_bundle or not tui_profile_installed(dsh_home, expected_bundle):
-        raise RuntimeError("DSH TUI profile bundle stamp/package is missing or mismatched with the embedded bundle")
 
 
 def _web_profile_manifest(dsh_home: Path) -> tuple[Path, dict]:

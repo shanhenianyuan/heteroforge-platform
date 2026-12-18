@@ -108,13 +108,16 @@ def test_agent_run_api_and_session_snapshot_expose_same_persisted_reply(tmp_path
         engine.dispose()
 
 
-def test_hforge_cli_uses_dsh_tui_not_the_removed_opentui_renderer():
+def test_hforge_cli_uses_first_party_native_shell_and_managed_agent_web_runtime():
     root = Path(__file__).resolve().parents[1]
     source = (root / "cli/hforge/main.py").read_text(encoding="utf-8")
-    assert '"--dsh-bin"' in source
+    shell = (root / "cli/hforge/tui.mjs").read_text(encoding="utf-8")
+    assert 'Path(__file__).with_name("tui.mjs")' in source
     assert '"--profile", "web"' in source
     assert '"--patch", str(patch)' in source
-    assert "@opentui" not in source.lower()
+    assert '"--public-url"' in source and '"--trusted-host"' in source
+    assert "@gblelis/dsh-tui" not in source
+    assert "HETEROFORGE" in shell
     assert not (root / "cli/tui").exists()
 
 

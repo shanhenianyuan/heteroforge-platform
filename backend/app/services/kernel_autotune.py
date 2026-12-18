@@ -10,6 +10,7 @@ ALLOWED_PARAMS={"block_size","num_warps","num_stages","tile_m","tile_n","tile_k"
 def expand_search_space(search_space: dict[str, list[Any]], max_candidates: int=24) -> list[dict[str, Any]]:
     if not isinstance(search_space, dict) or not search_space: raise ValueError("search_space must be a non-empty object")
     if set(search_space)-ALLOWED_PARAMS: raise ValueError("search_space contains unsupported tuning parameter")
+    max_candidates = max(1, min(24, max_candidates))
     keys=sorted(search_space)
     values=[]
     for key in keys:
@@ -19,7 +20,7 @@ def expand_search_space(search_space: dict[str, list[Any]], max_candidates: int=
         for value in options:
             if isinstance(value,bool) or not isinstance(value,int) or value<1 or value>65536:
                 raise ValueError(f"{key} values must be positive bounded integers")
-            clean.append(value)
+            if value not in clean: clean.append(value)
         values.append(clean)
     count=math.prod(len(x) for x in values)
     if count>max_candidates: raise ValueError(f"search space expands to {count} candidates; maximum is {max_candidates}")

@@ -56,6 +56,8 @@ const CONTROL_GROUPS = [
     {id:'model_factory',label:'优化工作台',icon:Gauge,desc:'算子、通信与上下文、推理流程和任务调度优化。'},
     {id:'profiles',label:'模型与硬件画像',icon:Layers,desc:'跨模型、编译器和硬件的可调用能力画像与 Kernel 决策。'},
     {id:'model_atoms',label:'模型原子库',icon:Boxes,desc:'可复用模型结构单元、原子画像、模型解析、相似度去重与来源追溯。'},
+    {id:'algorithm_atoms',label:'计算算法原子库',icon:BrainCircuit,desc:'数学语义、等价与近似算法、联合搜索和签名质量门禁。'},
+    {id:'execution_atoms',label:'执行原子库',icon:Network,desc:'模型结构到执行模式、实际 IR 解析、Kernel 源码候选和实测证据关联。'},
     {id:'engines',label:'推理引擎与算子库',icon:Gauge,desc:'vLLM、SGLang、TensorRT-LLM、DeepInfer 的引擎画像、算子映射和模型硬件知识图谱。'},
     {id:'adaptation',label:'模型适配',icon:GitBranch,desc:'模型迁移、兼容性诊断和研发执行。'},
     {id:'kernels',label:'算子与 Kernel',icon:Code2,desc:'Kernel 资产、正确性、性能基线和验证记录。'},
@@ -206,7 +208,7 @@ function AgentWorkspace({mode,projects,selectedProject,setSelectedProject,setNot
   const [terminalInput,setTerminalInput]=useState('')
   const [terminalHistory,setTerminalHistory]=useState(()=>{try{return JSON.parse(sessionStorage.getItem('hf.terminalHistory')||'[]').slice(0,100)}catch{return []}})
   const [historyIndex,setHistoryIndex]=useState(-1)
-  const [terminalLines,setTerminalLines]=useState(()=>{try{const saved=JSON.parse(sessionStorage.getItem('hf.terminalLines')||'null');return Array.isArray(saved)?saved.slice(-300):[{kind:'system',text:'HeteroForge Agent Shell  v0.8.0\n安全的智能研发终端 · 输入 /help 查看命令'}]}catch{return [{kind:'system',text:'HeteroForge Agent Shell  v0.8.0\n安全的智能研发终端 · 输入 /help 查看命令'}]}})
+  const [terminalLines,setTerminalLines]=useState(()=>{try{const saved=JSON.parse(sessionStorage.getItem('hf.terminalLines')||'null');return Array.isArray(saved)?saved.slice(-300):[{kind:'system',text:'HeteroForge Agent Shell  v1.0.10\n安全的智能研发终端 · 输入 /help 查看命令'}]}catch{return [{kind:'system',text:'HeteroForge Agent Shell  v1.0.10\n安全的智能研发终端 · 输入 /help 查看命令'}]}})
   const [showRightRail,setShowRightRail]=useState(true)
   const terminalEnd=useRef(null),terminalInputRef=useRef(null),chatEnd=useRef(null)
   useEffect(()=>{chatEnd.current?.scrollIntoView({behavior:'smooth',block:'end'})},[agent.messages.length,agent.busy,mode])
@@ -281,7 +283,7 @@ function AgentWorkspace({mode,projects,selectedProject,setSelectedProject,setNot
 
 export default function App() {
   const [surface,setSurface]=useState('desktop')
-  const [desktopMode,setDesktopMode]=useState('agent')
+  const [desktopMode,setDesktopMode]=useState(()=>{try{return new URLSearchParams(window.location.search).get('hforge_view')==='agent_console'?'console':'agent'}catch{return 'agent'}})
   const [page,setPage]=useState('overview')
   const [dashboard,setDashboard]=useState(null),[projects,setProjects]=useState([]),[hardware,setHardware]=useState([]),[tasks,setTasks]=useState([]),[kernels,setKernels]=useState([]),[experiments,setExperiments]=useState([])
   const [selectedProject,setSelectedProject]=useState(()=>{try{return localStorage.getItem('hf.selectedProject')||''}catch{return ''}}),[projectDetail,setProjectDetail]=useState(null),[activeTask,setActiveTask]=useState(null)
@@ -302,11 +304,11 @@ export default function App() {
   const currentTaskCount=tasks.filter(t=>t.status==='running'||t.status==='queued').length
   const startTask=async payload=>{try{const result=await api.createTask(payload);setActiveTask(result);setNotice({type:'success',text:`任务 #${result.id} 已进入执行队列`});await refresh();return result}catch(err){setNotice({type:'error',text:err.message});throw err}}
   const navigate=id=>{setPage(id);setDesktopMode('control')}
-  const switchSurface=next=>{if(next==='desktop'||next==='terminal')setSurface(next);else if(next==='control'){setSurface('desktop');setDesktopMode('control')}else if(next==='agent'){setSurface('desktop');setDesktopMode('agent')}}
+  const switchSurface=next=>{if(next==='desktop'||next==='terminal')setSurface(next);else if(next==='control'){setSurface('desktop');setDesktopMode('control')}else if(next==='console'){setSurface('desktop');setDesktopMode('console')}else if(next==='agent'){setSurface('desktop');setDesktopMode('agent')}}
   const common={projects,hardware,tasks,kernels,experiments,selectedProject,setSelectedProject,selectedProjectObj,projectDetail,setProjectDetail,startTask,refresh,setNotice,setModal,setActiveTask,activeTask,navigate}
   const renderControlPage=()=>{
     switch(page){
-      case 'overview':return <DashboardPage {...common} dashboard={dashboard} navigate={navigate}/>;case 'projects':return <ProjectsPage {...common}/>;case 'models':return <ModelsPage {...common}/>;case 'hardware':return <HardwarePage {...common}/>;case 'compatibility':return <CompatibilityPage {...common}/>;case 'adaptation':return <AdaptationPage {...common}/>;case 'kernels':return <KernelsPage {...common}/>;case 'performance':return <PerformancePage {...common}/>;case 'inference':return <InferencePage {...common}/>;case 'compression':return <CompressionPage {...common}/>;case 'agent_memory':return <AgentMemoryPage {...common}/>;case 'agent_observability':return <AgentObservabilityPage {...common}/>;case 'agent_evolution':return <AgentEvolutionPage {...common}/>;case 'super_agent':return <SuperAgentPage {...common}/>;case 'model_factory':return <ModelFactoryPage {...common}/>;case 'profiles':return <ProfilesIntelligencePage {...common}/>;case 'model_atoms':return <ModelAtomicLibraryPage {...common}/>;case 'engines':return <InferenceEngineLibraryPage {...common}/>;case 'workflows':return <WorkflowsPage {...common}/>;case 'tasks':return <TasksPage {...common}/>;case 'agents':return <AgentsPage {...common}/>;default:return <DashboardPage {...common} dashboard={dashboard} navigate={navigate}/>
+      case 'overview':return <DashboardPage {...common} dashboard={dashboard} navigate={navigate}/>;case 'projects':return <ProjectsPage {...common}/>;case 'models':return <ModelsPage {...common}/>;case 'hardware':return <HardwarePage {...common}/>;case 'compatibility':return <CompatibilityPage {...common}/>;case 'adaptation':return <AdaptationPage {...common}/>;case 'kernels':return <KernelsPage {...common}/>;case 'performance':return <PerformancePage {...common}/>;case 'inference':return <InferencePage {...common}/>;case 'compression':return <CompressionPage {...common}/>;case 'agent_memory':return <AgentMemoryPage {...common}/>;case 'agent_observability':return <AgentObservabilityPage {...common}/>;case 'agent_evolution':return <AgentEvolutionPage {...common}/>;case 'super_agent':return <SuperAgentPage {...common}/>;case 'model_factory':return <ModelFactoryPage {...common}/>;case 'profiles':return <ProfilesIntelligencePage {...common}/>;case 'model_atoms':return <ModelAtomicLibraryPage {...common}/>;case 'algorithm_atoms':return <AlgorithmAtomsPage {...common}/>;case 'execution_atoms':return <ExecutionAtomLibraryPage {...common}/>;case 'engines':return <InferenceEngineLibraryPage {...common}/>;case 'workflows':return <WorkflowsPage {...common}/>;case 'tasks':return <TasksPage {...common}/>;case 'agents':return <AgentsPage {...common}/>;default:return <DashboardPage {...common} dashboard={dashboard} navigate={navigate}/>
     }
   }
   const activeControl=CONTROL_GROUPS.flatMap(g=>g.items).find(x=>x.id===page)||CONTROL_GROUPS[0].items[0]
@@ -314,16 +316,51 @@ export default function App() {
   const openControl=id=>{setPage(id);setDesktopMode('control')}
   useEffect(()=>{const onKeys=e=>{const target=e.target;const editing=target?.matches?.('input,textarea,select,[contenteditable=\"true\"]');if(!editing&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setSurface('desktop');setDesktopMode('agent')}if(!editing&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='j'){e.preventDefault();setSurface('terminal')}if(e.key==='/'&&!editing&&surface==='desktop'&&desktopMode==='control'){e.preventDefault();controlSearchRef.current?.focus()}if(e.key==='Escape'&&modal)setModal(null)};window.addEventListener('keydown',onKeys);return()=>window.removeEventListener('keydown',onKeys)},[modal,surface,desktopMode])
   return <div className="hf-app-v08">
-    <aside className="hf-global-rail"><div className="hf-brand-lockup"><div className="hf-brand-glyph">HF</div><span>HeteroForge</span></div><div className="hf-global-nav"><button aria-label="桌面交互" className={surface==='desktop'?'active':''} onClick={()=>switchSurface('desktop')}><Monitor size={18}/><span>桌面</span></button><button aria-label="Agent Shell 终端" className={surface==='terminal'?'active':''} onClick={()=>switchSurface('terminal')}><Terminal size={18}/><span>终端</span></button></div><div className="hf-global-spacer"/><div className={`hf-rail-health ${apiOnline?'online':'offline'}`} title={apiOnline?'平台 API 已连接':'平台 API 未连接'}><span/><small>{apiOnline?'ONLINE':'OFFLINE'}</small></div><button className="hf-global-settings" onClick={()=>setConnectionOpen(true)} title="连接与身份"><Settings size={18}/></button><div className="hf-global-version">v0.8.0</div></aside>
-    <div className="hf-app-main"><header className="hf-topbar"><div className="hf-topbar-context"><span className="hf-topbar-app">{surface==='terminal'?'AGENT TERMINAL':'DESKTOP WORKSPACE'}</span><span className="hf-topbar-sep">/</span><strong>{surface==='terminal'?'安全研发 Shell':desktopMode==='agent'?'智能体工作区':'平台管控中心'}</strong></div><div className="hf-topbar-actions">{surface==='desktop'&&desktopMode==='control'&&<label className="hf-top-project"><FolderOpen size={14}/><select value={selectedProject||''} onChange={e=>setSelectedProject(e.target.value)} disabled={agentBusy}><option value="">全局工作区</option>{projects.map(p=><option value={p.id} key={p.id}>{p.name}</option>)}</select></label>}<span className={`hf-top-status ${apiOnline?'online':'offline'}`}><i/>{apiOnline?'平台在线':'连接中断'}</span><button title="刷新平台状态" onClick={refresh}><RefreshCw size={15}/></button><button title="连接设置" onClick={()=>setConnectionOpen(true)}><ShieldCheck size={16}/></button></div></header>
+    <aside className="hf-global-rail"><div className="hf-brand-lockup"><div className="hf-brand-glyph">HF</div><span>HeteroForge</span></div><div className="hf-global-nav"><button aria-label="桌面交互" className={surface==='desktop'?'active':''} onClick={()=>switchSurface('desktop')}><Monitor size={18}/><span>桌面</span></button><button aria-label="Agent Shell 终端" className={surface==='terminal'?'active':''} onClick={()=>switchSurface('terminal')}><Terminal size={18}/><span>终端</span></button></div><div className="hf-global-spacer"/><div className={`hf-rail-health ${apiOnline?'online':'offline'}`} title={apiOnline?'平台 API 已连接':'平台 API 未连接'}><span/><small>{apiOnline?'ONLINE':'OFFLINE'}</small></div><button className="hf-global-settings" onClick={()=>setConnectionOpen(true)} title="连接与身份"><Settings size={18}/></button><div className="hf-global-version">v1.0.10</div></aside>
+    <div className="hf-app-main"><header className="hf-topbar"><div className="hf-topbar-context"><span className="hf-topbar-app">{surface==='terminal'?'AGENT TERMINAL':'DESKTOP WORKSPACE'}</span><span className="hf-topbar-sep">/</span><strong>{surface==='terminal'?'安全研发 Shell':desktopMode==='agent'?'智能体工作区':desktopMode==='console'?'Agent 控制台':'平台管控中心'}</strong></div><div className="hf-topbar-actions">{surface==='desktop'&&desktopMode==='control'&&<label className="hf-top-project"><FolderOpen size={14}/><select value={selectedProject||''} onChange={e=>setSelectedProject(e.target.value)} disabled={agentBusy}><option value="">全局工作区</option>{projects.map(p=><option value={p.id} key={p.id}>{p.name}</option>)}</select></label>}<span className={`hf-top-status ${apiOnline?'online':'offline'}`}><i/>{apiOnline?'平台在线':'连接中断'}</span><button title="刷新平台状态" onClick={refresh}><RefreshCw size={15}/></button><button title="连接设置" onClick={()=>setConnectionOpen(true)}><ShieldCheck size={16}/></button></div></header>
       {surface==='terminal'?<AgentWorkspace ready={!loading} onBusyChange={setAgentBusy} mode="terminal" projects={projects} selectedProject={selectedProject} setSelectedProject={setSelectedProject} setNotice={setNotice} refresh={refresh} onSwitch={switchSurface}/>:<>
-        <div className="hf-desktop-tabs"><button className={desktopMode==='agent'?'active':''} onClick={()=>setDesktopMode('agent')}><Sparkles size={15}/> Agent 工作区 <span>目标驱动</span></button><button className={desktopMode==='control'?'active':''} onClick={()=>setDesktopMode('control')}><PanelTop size={15}/> 管控中心 <span>系统可视化</span></button><div className="hf-tabs-spacer"/><button className="hf-open-terminal" onClick={()=>setSurface('terminal')}><Terminal size={14}/> 打开终端 <kbd>Ctrl/⌘ J</kbd></button></div>
-        {desktopMode==='agent'?<AgentWorkspace ready={!loading} onBusyChange={setAgentBusy} mode="desktop" projects={projects} selectedProject={selectedProject} setSelectedProject={setSelectedProject} setNotice={setNotice} refresh={refresh} onSwitch={switchSurface}/>:<div className="hf-control-layout"><aside className="hf-control-nav"><div className="hf-control-nav-head"><div><small>CONTROL CENTER</small><strong>平台管控</strong></div><span>{currentTaskCount} 活跃</span></div><label className="hf-control-search"><Search size={14}/><input ref={controlSearchRef} value={controlQuery} onChange={e=>setControlQuery(e.target.value)} placeholder="搜索管控功能…"/><kbd>/</kbd></label><div className="hf-control-groups">{filteredGroups.map(group=><section key={group.id}><div className="hf-control-group-label">{group.title}</div>{group.items.map(item=><button key={item.id} className={page===item.id?'active':''} onClick={()=>openControl(item.id)}><item.icon size={15}/><span>{item.label}</span>{item.id==='tasks'&&currentTaskCount>0&&<b>{currentTaskCount}</b>}</button>)}</section>)}{!filteredGroups.length&&<div className="hf-control-no-results">没有匹配的管控功能</div>}</div><div className="hf-control-nav-foot"><span className={apiOnline?'online':''}/><div><strong>{apiOnline?'平台服务正常':'服务连接异常'}</strong><small>HeteroForge Control Plane</small></div></div></aside><main className="hf-control-main"><div className="hf-control-heading"><div><div className="hf-kicker">{CONTROL_GROUPS.find(g=>g.items.some(i=>i.id===page))?.title||'CONTROL CENTER'}</div><h1>{activeControl.label}</h1><p>{activeControl.desc}</p></div><div className="hf-control-heading-actions"><button onClick={()=>setDesktopMode('agent')}><Sparkles size={14}/> 返回智能体</button><button onClick={refresh}><RefreshCw size={14}/> 刷新</button></div></div>{renderControlPage()}</main></div>}
+        <div className="hf-desktop-tabs"><button className={desktopMode==='agent'?'active':''} onClick={()=>setDesktopMode('agent')}><Sparkles size={15}/> Agent 工作区 <span>目标驱动</span></button><button className={desktopMode==='control'?'active':''} onClick={()=>setDesktopMode('control')}><PanelTop size={15}/> 管控中心 <span>系统可视化</span></button><button className={desktopMode==='console'?'active':''} onClick={()=>setDesktopMode('console')}><Bot size={15}/> Agent 控制台 <span>Runtime UI</span></button><div className="hf-tabs-spacer"/><button className="hf-open-terminal" onClick={()=>setSurface('terminal')}><Terminal size={14}/> 打开终端 <kbd>Ctrl/⌘ J</kbd></button></div>
+        {desktopMode==='agent'?<AgentWorkspace ready={!loading} onBusyChange={setAgentBusy} mode="desktop" projects={projects} selectedProject={selectedProject} setSelectedProject={setSelectedProject} setNotice={setNotice} refresh={refresh} onSwitch={switchSurface}/>:desktopMode==='console'?<AgentConsolePage/>:<div className="hf-control-layout"><aside className="hf-control-nav"><div className="hf-control-nav-head"><div><small>CONTROL CENTER</small><strong>平台管控</strong></div><span>{currentTaskCount} 活跃</span></div><label className="hf-control-search"><Search size={14}/><input ref={controlSearchRef} value={controlQuery} onChange={e=>setControlQuery(e.target.value)} placeholder="搜索管控功能…"/><kbd>/</kbd></label><div className="hf-control-groups">{filteredGroups.map(group=><section key={group.id}><div className="hf-control-group-label">{group.title}</div>{group.items.map(item=><button key={item.id} className={page===item.id?'active':''} onClick={()=>openControl(item.id)}><item.icon size={15}/><span>{item.label}</span>{item.id==='tasks'&&currentTaskCount>0&&<b>{currentTaskCount}</b>}</button>)}</section>)}{!filteredGroups.length&&<div className="hf-control-no-results">没有匹配的管控功能</div>}</div><div className="hf-control-nav-foot"><span className={apiOnline?'online':''}/><div><strong>{apiOnline?'平台服务正常':'服务连接异常'}</strong><small>HeteroForge Control Plane</small></div></div></aside><main className="hf-control-main"><div className="hf-control-heading"><div><div className="hf-kicker">{CONTROL_GROUPS.find(g=>g.items.some(i=>i.id===page))?.title||'CONTROL CENTER'}</div><h1>{activeControl.label}</h1><p>{activeControl.desc}</p></div><div className="hf-control-heading-actions"><button onClick={()=>setDesktopMode('agent')}><Sparkles size={14}/> 返回智能体</button><button onClick={refresh}><RefreshCw size={14}/> 刷新</button></div></div>{renderControlPage()}</main></div>}
       </>}
     </div>
     {notice&&<div className={`hf-toast toast-${notice.type}`}><span>{notice.type==='error'?<AlertTriangle size={16}/>:notice.type==='success'?<CheckCircle2 size={16}/>:<CircleHelp size={16}/>}</span>{notice.text}<button onClick={()=>setNotice(null)}><X size={14}/></button></div>}
     {connectionOpen&&<ConnectionModal initial={connection} onClose={()=>setConnectionOpen(false)} onSaved={async next=>{setConnection(next);setConnectionOpen(false);await refresh();setNotice({type:'success',text:'平台连接配置已更新'})}}/>}
     {modal==='project'&&<CreateProjectModal hardware={hardware} onClose={()=>setModal(null)} onCreate={async data=>{const project=await api.createProject(data);setSelectedProject(String(project.id));await refresh();setModal(null);setNotice({type:'success',text:'研发上下文已创建'})}}/>}
+  </div>
+}
+
+
+function AgentConsolePage() {
+  const [launchToken] = useState(() => {
+    try { return new URLSearchParams(window.location.search).get('hforge_dsh_token') || '' } catch { return '' }
+  })
+  const [frameLoaded,setFrameLoaded]=useState(false)
+  const [frameError,setFrameError]=useState(false)
+  const [reloadKey,setReloadKey]=useState(0)
+  const source = launchToken ? `/dsh/?token=${encodeURIComponent(launchToken)}` : '/dsh/'
+  const handleLoad = () => {
+    setFrameLoaded(true); setFrameError(false)
+    try {
+      const url = new URL(window.location.href)
+      if (url.searchParams.has('hforge_dsh_token') || url.searchParams.has('hforge_view')) {
+        url.searchParams.delete('hforge_dsh_token'); url.searchParams.delete('hforge_view')
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash)
+      }
+    } catch { /* Browser URL cleanup must never block the embedded workspace. */ }
+  }
+  return <div className="hf-dsh-console-page">
+    <div className="hf-dsh-console-head">
+      <div className="hf-dsh-console-emblem"><Bot size={23}/></div>
+      <div className="hf-dsh-console-title"><div className="hf-kicker">HETEROFORGE · AGENT RUNTIME SURFACE</div><h1>智能体控制台</h1><p>统一门户中的 Agent 工作界面。会话由 HeteroForge Agent Server 管理，底层运行时作为可替换执行组件。</p></div>
+      <div className="hf-dsh-console-meta"><span className={frameLoaded&&!frameError?'ready':''}><i/>{frameError?'连接异常':frameLoaded?'同源工作区已加载':'正在连接'}</span><button onClick={()=>{setFrameLoaded(false);setFrameError(false);setReloadKey(x=>x+1)}}><RefreshCw size={14}/> 重新连接</button></div>
+    </div>
+    <div className="hf-dsh-console-frame-shell">
+      <div className="hf-dsh-console-framebar"><span><i/><i/><i/></span><b>AGENT WORKSPACE <small>INTEGRATED SURFACE</small></b><em>SECURE SAME-ORIGIN BRIDGE</em></div>
+      <iframe key={reloadKey} title="HeteroForge Agent Console" src={`${source}${source.includes('?')?'&':'?'}hforge_embed=1`} onLoad={handleLoad} onError={()=>{setFrameError(true);setFrameLoaded(false)}} referrerPolicy="same-origin" allow="clipboard-read; clipboard-write; fullscreen" />
+      {!frameLoaded&&<div className="hf-dsh-console-loading"><span className="hf-console-pulse"/><strong>正在建立 Agent 工作区连接</strong><small>通过同源反向代理连接 /dsh/，请确认 Agent Web Runtime 已由 hforge web 启动。</small></div>}
+      {frameError&&<div className="hf-dsh-console-error"><AlertTriangle size={20}/><strong>Agent 工作区暂时不可用</strong><p>请检查 Agent Web Runtime、HeteroForge 反向代理和监听端口，然后重试。</p></div>}
+    </div>
+    <div className="hf-dsh-console-foot"><span><ShieldCheck size={13}/> Same-origin · WebSocket · Cookie Path Isolation</span><span>Runtime 由 HeteroForge 部署层托管，更新不修改平台业务前端</span></div>
   </div>
 }
 
@@ -501,6 +538,26 @@ function ProjectsPage({projects,hardware,selectedProject,setSelectedProject,setN
     <div className="side-column"><Panel title="项目工作区" subtitle="选中项目的详细操作">{selected?<div className="project-workspace"><div className="workspace-project-head"><div className="large-model-icon"><Layers size={21}/></div><div><strong>{selected.name}</strong><small>{selected.model_name}</small></div></div><div className="detail-kv"><span>参考环境</span><strong>{selected.reference_hardware}</strong></div><div className="detail-kv"><span>目标设备</span><strong>{hardware.find(h=>h.id===selected.target_hardware_id)?.name||'尚未指定'}</strong></div><div className="detail-kv"><span>源码状态</span><strong>{selected.source_type&&selected.source_type!=='none'?'已上传':'待上传'}</strong></div><div className="detail-kv"><span>诊断发现</span><strong>{projectDetail?.findings?.length??0} 项</strong></div><div className="divider-line"/><label className="upload-zone"><input type="file" accept=".zip,.py" onChange={e=>e.target.files?.[0]&&upload(e.target.files[0])} hidden/><Upload size={20}/><strong>{uploading?'正在上传…':'导入模型源码'}</strong><small>上传 .zip 源码包或单个 .py 文件，最大 100 MB</small></label><Button block icon={diagnosing?LoaderCircle:Scan} disabled={diagnosing||!selected.source_type||selected.source_type==='none'} onClick={diagnose}>{diagnosing?'诊断中…':'执行兼容性诊断'}</Button><Button block variant="secondary" icon={FileText} onClick={()=>navigate('compatibility')}>查看诊断中心</Button><div className="small-safe-note"><ShieldCheck size={14}/> 上传源码仅做静态分析，不会在 API 服务中执行。</div></div>:<Empty icon={Boxes} title="请选择一个项目" desc="选择左侧项目以查看详情并上传源码。"/>}</Panel></div></div>
 }
 
+function TreecodeReferencePanel({profile}) {
+  const [input,setInput]=useState(''),[result,setResult]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false)
+  const run=async()=>{setBusy(true);setError('');setResult(null);try{
+    if(input.length>4*1024*1024)throw new Error('Web 输入超过 4 MiB，请缩小输入或使用 API')
+    setResult(await api.treecodeReference(JSON.parse(input)))
+  }catch(e){setError(e.message)}finally{setBusy(false)}}
+  const ev=profile.research_evidence
+  return <div className="hf-review-form"><h4>论文证据 · {ev.paper_id}</h4><p>{ev.evidence_scope}</p>
+    <div className="hf-tag-list">{profile.evaluated_models.map(x=><span key={x}>{x}</span>)}</div>
+    <div className="hf-atom-list">{ev.observations.map(x=><div className="hf-atom-row" key={x.workload}><div><strong>{x.workload}</strong><small>{Object.entries(x).filter(([k])=>k!=='workload').map(([k,v])=>k+': '+v).join(' · ')}</small></div></div>)}</div>
+    <h4>CPU 数值验证</h4><p>提交真实 Q/K/V JSON；单 KV head，最多 1024 token / 128 维 / 32 query heads。未提供质量预算或超预算时返回精确结果。不代表 GPU 支持或部署验收。</p>
+    <Field label="输入 JSON"><textarea className="hf-code-textarea" rows={6} value={input} onChange={e=>{setInput(e.target.value);setResult(null);setError('')}} placeholder='{"q": [...], "k": [...], "v": [...], "parameters": {...}, "quality_budget": {"max_abs": ..., "max_relative_l2": ...}}'/></Field>
+    <Button disabled={busy||!input.trim()} onClick={run}>{busy?'计算验证中…':'执行真实数值对照'}</Button>
+    {error&&<p role="alert">{error}</p>}
+    {result&&<div><h4>本次 CPU 参考结果</h4><div className="hf-tag-list"><span>{result.output_kind}</span><span>预算：{result.quality_status}</span><span>未授权部署</span></div>
+    <div className="metric-grid">{Object.entries(result.tier_tokens).map(([key,value])=><Metric key={key} label={key+' tokens'} value={value} icon={Layers}/>)}</div>
+    <pre>{JSON.stringify({errors:result.errors,read_vector_estimate:result.read_vector_estimate,output:result.output},null,2)}</pre></div>}
+  </div>
+}
+
 function ModelAtomicLibraryPage({setNotice}) {
   const [overview,setOverview]=useState(null),[atoms,setAtoms]=useState([]),[query,setQuery]=useState(''),[category,setCategory]=useState('')
   const [selected,setSelected]=useState('csa'),[detail,setDetail]=useState(null),[busy,setBusy]=useState(false),[showCandidates,setShowCandidates]=useState(false),[reviewKey,setReviewKey]=useState(''),[reviewName,setReviewName]=useState(''),[reviewCategory,setReviewCategory]=useState('model_component'),[reviewSummary,setReviewSummary]=useState(''),[reviewMechanism,setReviewMechanism]=useState(''),[reviewing,setReviewing]=useState(false)
@@ -521,7 +578,7 @@ function ModelAtomicLibraryPage({setNotice}) {
         <div className="toolbar-row"><input className="hf-search-input" value={query} onChange={e=>setQuery(e.target.value)} placeholder="搜索 MLA / CSA / HCA / mHC / CED…"/><select className="hf-select" value={category} onChange={e=>setCategory(e.target.value)}><option value="">全部类别</option>{[...new Set(atoms.map(x=>x.category))].map(x=><option key={x} value={x}>{x}</option>)}</select></div>
         <div className="hf-atom-list">{atoms.map(atom=><button key={atom.key} className={`hf-atom-row ${selected===atom.key?'active':''}`} onClick={()=>choose(atom.key)}><div><strong>{atom.name}</strong><small>{atom.key} · {atom.category} · {atom.status}</small></div><Status status={atom.status==='candidate'?'warning':atom.verification_status==='publisher_model_card'||atom.verification_status==='publisher_architecture_documentation'?'success':'warning'}>{atom.status==='candidate'?'待审核候选':atom.verification_status}</Status><ChevronRight size={15}/></button>)}{!atoms.length&&<Empty icon={Boxes} title="没有匹配的原子" desc="调整搜索词或类别过滤。"/>}</div>
       </Panel>
-    </div><div className="side-column"><Panel title={detail?.name||'原子画像'} subtitle={detail?.key||'选择左侧原子查看画像'}>{detail?<div className="hf-intelligence-detail"><div className="detail-kv"><span>原子类别</span><strong>{detail.category}</strong></div><div className="detail-kv"><span>证据状态</span><strong>{detail.verification_status}</strong></div><h4>功能定位</h4><p>{prof.summary||'—'}</p><h4>核心机制</h4><p>{prof.mechanism||'—'}</p><h4>输入 / 输出</h4><div className="hf-tag-list">{(prof.inputs||[]).map(x=><span key={`i-${x}`}>IN · {x}</span>)}{(prof.outputs||[]).map(x=><span key={`o-${x}`}>OUT · {x}</span>)}</div><h4>状态与缓存契约</h4><pre>{toolPayload(prof.state_contract||{},3000)}</pre><h4>正确性与适用约束</h4><ul>{(prof.constraints||[]).map(x=><li key={x}>{x}</li>)}</ul><h4>调优参数</h4><div className="hf-tag-list">{(prof.tuning_knobs||[]).map(x=><span key={x}>{x}</span>)}</div><h4>来源与模型谱系</h4><div className="hf-source-links">{(detail.sources||[]).map(url=><a key={url} href={url} target="_blank" rel="noreferrer">{url}</a>)}</div><small>模型关联：{(prof.model_lineage||[]).join('、')||'尚无已关联条目'}</small>{detail.status==='candidate'&&<div className="hf-review-form"><h4>候选原子人工审核</h4><p>系统只识别出层类型名称，未推断其执行语义。正式入库前需补充可核验的机制描述；否则应拒绝或继续保留候选。</p><Field label="规范 Atom Key"><input className="hf-text-input" value={reviewKey} onChange={e=>setReviewKey(e.target.value)} placeholder="canonical_atom_key"/></Field><Field label="规范名称"><input className="hf-text-input" value={reviewName} onChange={e=>setReviewName(e.target.value)} placeholder="Canonical Atom Name"/></Field><Field label="类别"><input className="hf-text-input" value={reviewCategory} onChange={e=>setReviewCategory(e.target.value)} placeholder="attention_kv / moe_routing / ..."/></Field><Field label="功能摘要"><textarea className="hf-code-textarea" rows={2} value={reviewSummary} onChange={e=>setReviewSummary(e.target.value)}/></Field><Field label="核心机制（必须有证据支撑）"><textarea className="hf-code-textarea" rows={4} value={reviewMechanism} onChange={e=>setReviewMechanism(e.target.value)}/></Field><div className="panel-footer-actions"><Button disabled={reviewing||!reviewKey||!reviewName||!reviewSummary||!reviewMechanism} onClick={reviewCandidate}>{reviewing?'提交审核中…':'确认审核并正式入库'}</Button><Button variant="secondary" disabled={reviewing} onClick={rejectCandidate}>拒绝候选</Button></div></div>}</div>:<Empty icon={Boxes} title="选择一个原子" desc="查看完整画像和来源证据。"/>}</Panel></div></div>
+    </div><div className="side-column"><Panel title={detail?.name||'原子画像'} subtitle={detail?.key||'选择左侧原子查看画像'}>{detail?<div className="hf-intelligence-detail"><div className="detail-kv"><span>原子类别</span><strong>{detail.category}</strong></div><div className="detail-kv"><span>证据状态</span><strong>{detail.verification_status}</strong></div><h4>功能定位</h4><p>{prof.summary||'—'}</p><h4>核心机制</h4><p>{prof.mechanism||'—'}</p><h4>关联计算算法（需语义验证）</h4><div className="hf-tag-list">{(detail.algorithm_atom_associations||[]).map(x=><span key={x.algorithm_atom}>{x.algorithm_atom} · {x.numeric_semantics}</span>)}</div>{detail.atom_role==='legacy_algorithm_reference'&&<p>兼容历史条目；规范算法：{detail.canonical_algorithm}</p>}<h4>关联执行原子（历史概念映射）</h4><div className="hf-tag-list">{(detail.execution_atom_associations||[]).map(x=><span key={x.execution_atom}>{x.execution_atom}</span>)}</div><h4>原子机制链路</h4><div className="hf-atom-mechanism-flow"><div><small>INPUT</small>{(prof.inputs||[]).slice(0,3).map(x=><span key={`i-${x}`}>{x}</span>)}{!(prof.inputs||[]).length&&<span>输入定义待补全</span>}</div><b>›</b><div className="core"><small>MECHANISM</small><span>{prof.summary||detail.name}</span></div><b>›</b><div><small>OUTPUT</small>{(prof.outputs||[]).slice(0,3).map(x=><span key={`o-${x}`}>{x}</span>)}{!(prof.outputs||[]).length&&<span>输出定义待补全</span>}</div></div><h4>输入 / 输出契约</h4><div className="hf-tag-list">{(prof.inputs||[]).map(x=><span key={`i-${x}`}>IN · {x}</span>)}{(prof.outputs||[]).map(x=><span key={`o-${x}`}>OUT · {x}</span>)}</div><h4>状态与缓存契约</h4><pre>{toolPayload(prof.state_contract||{},3000)}</pre><h4>正确性与适用约束</h4><ul>{(prof.constraints||[]).map(x=><li key={x}>{x}</li>)}</ul><h4>调优参数</h4><div className="hf-tag-list">{(prof.tuning_knobs||[]).map(x=><span key={x}>{x}</span>)}</div>{detail.key==='treecode_attention'&&prof.research_evidence&&<TreecodeReferencePanel key={detail.key} profile={prof}/>}<h4>来源与模型谱系</h4><div className="hf-source-links">{(detail.sources||[]).map(url=><a key={url} href={url} target="_blank" rel="noreferrer">{url}</a>)}</div><small>模型关联：{(prof.model_lineage||[]).join('、')||'尚无已关联条目'}</small>{detail.status==='candidate'&&<div className="hf-review-form"><h4>候选原子人工审核</h4><p>系统只识别出层类型名称，未推断其执行语义。正式入库前需补充可核验的机制描述；否则应拒绝或继续保留候选。</p><Field label="规范 Atom Key"><input className="hf-text-input" value={reviewKey} onChange={e=>setReviewKey(e.target.value)} placeholder="canonical_atom_key"/></Field><Field label="规范名称"><input className="hf-text-input" value={reviewName} onChange={e=>setReviewName(e.target.value)} placeholder="Canonical Atom Name"/></Field><Field label="类别"><input className="hf-text-input" value={reviewCategory} onChange={e=>setReviewCategory(e.target.value)} placeholder="attention_kv / moe_routing / ..."/></Field><Field label="功能摘要"><textarea className="hf-code-textarea" rows={2} value={reviewSummary} onChange={e=>setReviewSummary(e.target.value)}/></Field><Field label="核心机制（必须有证据支撑）"><textarea className="hf-code-textarea" rows={4} value={reviewMechanism} onChange={e=>setReviewMechanism(e.target.value)}/></Field><div className="panel-footer-actions"><Button disabled={reviewing||!reviewKey||!reviewName||!reviewSummary||!reviewMechanism} onClick={reviewCandidate}>{reviewing?'提交审核中…':'确认审核并正式入库'}</Button><Button variant="secondary" disabled={reviewing} onClick={rejectCandidate}>拒绝候选</Button></div></div>}</div>:<Empty icon={Boxes} title="选择一个原子" desc="查看完整画像和来源证据。"/>}</Panel></div></div>
     <Panel title="新模型自动解析与沉淀" subtitle="固定 commit 下读取 config.json，并对受限的架构 Python 文件执行 AST 静态符号扫描；不 import/执行远程代码，不下载权重。">
       <div className="form-grid"><Field label="模型仓库 ID"><input className="hf-text-input" value={repository} onChange={e=>setRepository(e.target.value)} placeholder="owner/model-repository"/></Field><Field label="不可变 revision（Commit SHA）"><input className="hf-text-input" value={revision} onChange={e=>setRevision(e.target.value)} placeholder="7–64 位十六进制 commit"/></Field><Field label="模型 ID（可选）"><input className="hf-text-input" value={modelId} onChange={e=>setModelId(e.target.value)} placeholder="canonical-model-id"/></Field><Field label="模型名称（可选）"><input className="hf-text-input" value={modelName} onChange={e=>setModelName(e.target.value)} placeholder="模型显示名称"/></Field></div>
       <Field label="config.json（JSON）"><textarea className="hf-code-textarea" rows={8} value={config} onChange={e=>setConfig(e.target.value)} placeholder={'粘贴真实模型仓库对应 revision 的 config.json 内容'} /></Field>
@@ -532,6 +589,209 @@ function ModelAtomicLibraryPage({setNotice}) {
   </div>
 }
 
+
+function RuntimePlan({space}){
+  const w=space.workload
+  return <div className="hf-intelligence-detail"><strong>运行时组合 · {space.choices.length} 个待验证方案</strong>
+    <p>{w.count} 个请求 · 最长上下文 {w.max_context} · {w.prefix_repeats} 次前缀重复 · {space.repetitions} 轮配对回放</p>
+    {Object.entries(space.blocked).map(([k,v])=><p key={k}>{k} 已排除 · {v}</p>)}
+    <details><summary>组件与引擎参数</summary>{space.choices.map((c,i)=><div key={i} className="hf-atom-row"><div><strong>{c.engine} {c.version} · {c.backend} · Batch {c.batch}</strong><small>{c.components.join(' · ')}</small><pre>{JSON.stringify(c.args,null,2)}</pre></div></div>)}</details>
+  </div>
+}
+function EvolutionPanel({projects,selectedProject,hardware,serving=false}) {
+  const [project,setProject]=useState(String(selectedProject||'')),[device,setDevice]=useState('')
+  const [graph,setGraph]=useState(null),[units,setUnits]=useState(null),[target,setTarget]=useState('')
+  const [options,setOptions]=useState(''),[state,setState]=useState(null),[runs,setRuns]=useState([])
+  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[detail,setDetail]=useState(null)
+  const execute=async fn=>{if(busy)return;setBusy(true);setError('');try{await fn()}catch(e){setError(e.message)}finally{setBusy(false)}}
+  const call=(action,params={})=>api.algorithmEvolution({action,project_id:Number(project),...params})
+  const inspect=async id=>{setDetail(null);setState(await call('inspect',{run_id:id}))}
+  const refresh=async()=>{setRuns(await call('list'));if(state)await inspect(state.run_id)}
+  async function upload(file) {
+    setUnits(null);setTarget('');setGraph(null);setDetail(null)
+    if(!file)return
+    if(file.size>4194304)throw Error('图文件超过 4 MiB')
+    const doc=JSON.parse(await file.text())
+    const result=await call('extract',{graph_document:doc})
+    setGraph(doc);setUnits(result);setTarget(result.units[0]?.unit_id||'')
+  }
+  function specification(){
+    const spec={...JSON.parse(options),hardware_id:Number(device),graph_document:graph,unit_id:target}
+    if(serving&&!spec.runtime)throw Error('请提供 runtime.trace 和 runtime.slo')
+    return spec
+  }
+  async function create(){
+    const spec=specification()
+    const x=await call('create',{spec})
+    setRuns(await call('list'));await inspect(x.run_id)
+  }
+  return <Panel title={serving?"推理引擎自主合成":"算法实施与自主进化"} subtitle="导入 ONNX 转换出的带类型计算图，选择可替换单元。实验使用同一模型、基线与评测集。">
+    <div className="form-grid">
+      <Field label="项目"><select className="hf-select" disabled={busy} value={project} onChange={e=>{setProject(e.target.value);setDevice('');setRuns([]);setState(null);setDetail(null)}}><option value="">选择项目</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+      <Field label="目标硬件"><select className="hf-select" disabled={busy} value={device} onChange={e=>{setDevice(e.target.value);setDetail(null)}}><option value="">选择设备</option>{hardware.filter(h=>!h.is_demo).map(h=><option key={h.id} value={h.id}>{h.name} · {h.status}</option>)}</select></Field>
+    </div>
+    <details className="hf-tool-call"><summary>新建子图实验</summary>
+      <Field label="计算图 JSON"><input disabled={busy} type="file" accept=".json" onChange={e=>execute(()=>upload(e.target.files[0]))}/></Field>
+      {units&&<><Field label={'可替换单元 · '+units.units.length}><select className="hf-select" value={target} onChange={e=>{setTarget(e.target.value);setDetail(null)}}>{units.units.map(u=><option key={u.unit_id} value={u.unit_id}>{u.nodes.join(' → ')} · {u.model_atom} · {u.workload.dtype}</option>)}</select></Field>
+      <pre>{JSON.stringify(units.units.find(u=>u.unit_id===target)?.workload,null,2)}</pre>
+      <details><summary>未匹配或受限节点 · {units.blocked.length}</summary><pre>{JSON.stringify(units.blocked,null,2)}</pre></details></>}
+      <Field label="评测制品、数值政策与搜索预算 JSON"><textarea className="hf-code-textarea" rows={6} value={options} onChange={e=>{setOptions(e.target.value);setDetail(null)}} placeholder="artifacts、numeric_mode、quality_policy、generator、round_size、max_rounds"/></Field>
+      {serving&&<p>使用 scripts/runtime_trace.py 在本地从评测集生成 runtime 字段。只提交脱敏元数据和 SLO。组合预览不会启动硬件任务。</p>}
+      <Button variant="secondary" disabled={busy||!project||!device||!target||!options.trim()} onClick={()=>execute(async()=>setDetail({preview:await call('synthesize',{spec:specification()})}))}>预览引擎组合</Button>
+      <Button disabled={busy||!project||!device||!target||!options.trim()} onClick={()=>execute(create)}>创建实验</Button>
+    </details>
+    <div className="panel-footer-actions"><Button disabled={!project||busy} onClick={()=>execute(refresh)} variant="secondary">刷新实验</Button>
+      <select className="hf-select" disabled={busy||!runs.length} value={state?.run_id||''} onChange={e=>execute(()=>inspect(Number(e.target.value)))}><option value="" disabled>选择已保存实验</option>{runs.map(r=><option key={r.run_id} value={r.run_id}>#{r.run_id} · {r.unit.join(' → ')}</option>)}</select></div>
+    {error&&<p role="alert">{error}</p>}
+    {detail?.preview&&<RuntimePlan space={detail.preview}/>}
+    {state?.runtime_space&&<RuntimePlan space={state.runtime_space}/>}
+    {state&&<div className="hf-intelligence-detail"><strong>实验 #{state.run_id} · {state.rounds} 轮 · {state.measurements.length} 个通过验证</strong>
+      <pre>{state.identity}</pre>
+      <Button disabled={busy||state.waiting||state.rounds>=state.max_rounds} onClick={()=>execute(async()=>{await call('advance',{run_id:state.run_id,expected_round:state.rounds});await refresh()})}>生成下一轮 Kernel</Button>
+      {state.trials.map(t=><details className="hf-tool-call" key={t.candidate_id}><summary>第 {t.round+1} 轮 · #{t.candidate_id} {t.algorithm} · {t.status}</summary>
+        <p>{t.reason||t.source_hash}</p>
+        <Button disabled={busy} variant="secondary" onClick={()=>execute(async()=>setDetail(await api.algorithmAudit(Number(project),t.candidate_id)))}>审查源码与证据</Button>
+        {t.status==='proposed'&&detail?.id===t.candidate_id&&<Button disabled={busy} onClick={()=>execute(async()=>{await api.dispatchModelFactoryJob(t.campaign_id,{approved:true,approval_note:'已审查候选 '+t.digest});await refresh()})}>批准并派发设备验证</Button>}
+      </details>)}
+      {state.runtime_space&&state.measurements.map(({candidate:c,baseline:b,candidate_id:id,runtime:r})=><div key={id} className="hf-atom-row"><div><strong>#{id} · {r.engine} · Batch {r.batch}</strong><small>基线 → 候选 · P95 毫秒</small>
+        <p>{[['排队','queue_p95_ms'],['首 Token','ttft_p95_ms'],['TPOT','tpot_p95_ms'],['端到端','request_p95_ms']].map(([l,k])=>l+' '+b[k].toFixed(2)+' → '+c[k].toFixed(2)).join(' · ')}</p>
+        <small>达标请求/秒 {b.goodput_rps.toFixed(1)} → {c.goodput_rps.toFixed(1)} · SLO {(c.slo_hit_rate*100).toFixed(2)}% · {r.components.join(' / ')}</small></div></div>)}
+      <h4>Pareto 前沿 · 相对同批基线</h4>
+      {state.frontier.length===0&&<p>暂无优于基线且通过质量验证的非支配候选。</p>}
+      {state.frontier.map(p=><div key={p.candidate_id} className="hf-atom-row"><div><strong>#{p.candidate_id} {p.algorithm}</strong><small>P95 ×{p.values.latency_ratio.toFixed(3)} · 吞吐 ×{(1/p.values.inverse_throughput_ratio).toFixed(3)} · 准确率 {(100*p.quality.candidate_accuracy).toFixed(2)}% · KL {p.quality.mean_kl.toPrecision(3)}</small></div><Button disabled={busy||state.waiting} onClick={()=>execute(async()=>setDetail(await call('archive',{run_id:state.run_id,candidate_id:p.candidate_id})))}>归档待审</Button></div>)}
+      <Button disabled={busy} variant="secondary" onClick={()=>execute(async()=>setDetail(await call('archives',{run_id:state.run_id})))}>查询知识版本</Button>
+      {detail&&!detail.preview&&<pre>{JSON.stringify(detail,null,2)}</pre>}
+    </div>}
+  </Panel>
+}
+
+function AlgorithmAtomsPage({setNotice, projects=[], hardware=[], selectedProject, navigate}) {
+  const [rows,setRows]=useState([]),[query,setQuery]=useState(''),[selected,setSelected]=useState(''),[catalogError,setCatalogError]=useState('')
+  const [searchText,setSearchText]=useState(''),[lastSearch,setLastSearch]=useState(null),[result,setResult]=useState(null),[referenceText,setReferenceText]=useState(''),[reference,setReference]=useState(null)
+  const [historyProject,setHistoryProject]=useState(String(selectedProject||'')),[historyRows,setHistoryRows]=useState([]),[audit,setAudit]=useState(null),[busy,setBusy]=useState(''),[error,setError]=useState('')
+  useEffect(()=>{let active=true;api.algorithmCatalog(query).then(x=>{if(active){setRows(x.profiles||[]);setCatalogError('')}}).catch(e=>{if(active)setCatalogError(e.message)});return()=>{active=false}},[query])
+  const atom=rows.find(x=>x.key===selected)||rows[0]
+  const run=async(kind,action)=>{setBusy(kind);setError('');try{await action()}catch(e){setError(e.message);setNotice({type:'error',text:e.message})}finally{setBusy('')}}
+  const findCandidates=()=>run('search',async()=>{setResult(null);setLastSearch(null);const body=JSON.parse(searchText);const r=await api.algorithmSearch(body);setResult(r);setLastSearch(body)})
+  const prepare=c=>run('prepare',async()=>{const r=await api.algorithmPrepare({search:lastSearch,candidate_digest:c.candidate_digest});setNotice({type:'success',text:'已创建或复用验证 Campaign #'+r.campaign_id+'，尚未执行'});setHistoryProject(String(r.project_id));setHistoryRows((await api.algorithmHistory(r.project_id)).candidates);setAudit(null)})
+  const load=()=>run('history',async()=>{setAudit(null);setHistoryRows((await api.algorithmHistory(Number(historyProject))).candidates)})
+  const inspect=c=>run('audit',async()=>{setAudit(null);setAudit(await api.algorithmAudit(c.project_id,c.id))})
+  const validate=()=>run('reference',async()=>{setReference(null);if(referenceText.length>4*1024*1024)throw new Error('Web 输入超过 4 MiB');setReference(await api.algorithmReference(JSON.parse(referenceText)))})
+  return <div className="content-stack">
+    <div className="agent-hero-strip"><div className="agent-mark"><BrainCircuit size={25}/></div><div><div className="hero-kicker">COMPUTATIONAL ALGORITHM ATOMS</div><h2>计算算法原子库</h2><p>模型语义 → 数学算法 → 硬件执行。等价变换与近似替换独立验证，候选不自动部署。</p></div></div>
+    <div className="two-column-layout"><div className="main-column"><Panel title="算法目录" subtitle={rows.length+' 个算法 · 版本化语义'}>
+      <input className="hf-search-input" value={query} onChange={e=>setQuery(e.target.value)} placeholder="搜索 Attention、Treecode、MatMul"/>
+      {catalogError&&<p role="alert">{catalogError}</p>}
+      <div className="hf-atom-list">{rows.map(x=><button key={x.key} className={`hf-atom-row ${atom?.key===x.key?'active':''}`} onClick={()=>setSelected(x.key)}><div><strong>{x.name}</strong><small>{x.key} · {x.semantic_family}</small></div><Status status={x.numeric_semantics==='approximate_replacement'?'warning':'success'}>{x.numeric_semantics==='approximate_replacement'?'近似替换':'数学等价'}</Status><ChevronRight size={15}/></button>)}</div>
+    </Panel></div><div className="side-column"><Panel title={atom?.name||'算法画像'}>{atom?<div className="hf-intelligence-detail"><p>{atom.method}</p><h4>模型语义原子</h4><div className="hf-tag-list">{atom.model_atoms.map(x=><span key={x}>{x}</span>)}</div><h4>算法步骤</h4><div className="hf-tag-list">{atom.algorithm_steps.map((x,i)=><span key={x+i}>{x}</span>)}</div><h4>执行原子</h4><div className="hf-tag-list">{atom.execution_atoms.map(x=><span key={x}>{x}</span>)}</div><h4>约束</h4><ul>{atom.applicability.map(x=><li key={x}>{x}</li>)}</ul><h4>数学参数及执行参数候选</h4><pre>{JSON.stringify({algorithm:atom.algorithm_axes,execution:atom.execution_axes},null,2)}</pre><p>CPU 参考可用；设备 Kernel 未验证。</p></div>:<Empty title="暂无算法" desc="检查目录接口或查询条件。"/>}</Panel></div></div>
+    {error&&<p role="alert">{error}</p>}
+    <EvolutionPanel projects={projects} hardware={hardware} selectedProject={selectedProject}/>
+    <Panel title="算法 × 执行联合搜索" subtitle="提交真实项目和目标设备，以及明确的参数能力交集、工作负载哈希、显式质量预算。">
+      <div className="hf-tag-list">{projects.map(p=><span key={p.id}>项目 #{p.id} · {p.name}</span>)}</div>
+      <div className="hf-tag-list">{hardware.filter(h=>!h.is_demo).map(h=><span key={h.id}>设备 #{h.id} · {h.name}</span>)}</div>
+      <Field label="搜索契约 JSON" hint="详见 docs-computational-algorithm-atoms-v1.0.16.md；不自动把目录参数当作硬件支持。"><textarea disabled={!!busy} className="hf-code-textarea" rows={9} value={searchText} placeholder="project_id, hardware_id, model_atom, workload, numeric_mode, quality_policy, supported" onChange={e=>{setSearchText(e.target.value);setResult(null);setLastSearch(null)}}/></Field>
+      <Button disabled={!!busy||!searchText.trim()} onClick={findCandidates}>{busy==='search'?'正在搜索…':'生成联合研究候选'}</Button>
+      {result&&<div className="hf-intelligence-detail"><p>{result.candidate_count} 个候选 · {result.selection} · 非设备实测</p>{result.rejected.map(x=><p key={x.algorithm}>{x.algorithm}：{x.reason}</p>)}{result.candidates.map(x=><details className="hf-tool-call" key={x.candidate_digest}><summary>{x.contract.algorithm} · {x.contract.numeric_semantics} · {x.candidate_digest.slice(0,12)}</summary><pre>{JSON.stringify({algorithm:x.contract.algorithm_config,execution:x.contract.execution_config,gates:x.required_gates},null,2)}</pre><Button variant="secondary" disabled={!!busy} onClick={()=>prepare(x)}>创建验证 Campaign（不执行）</Button></details>)}</div>}
+    </Panel>
+    <Panel title="CPU 数学参考" subtitle="输入实际矩阵 JSON；返回候选、精确参照及误差。算子通过不代表模型质量通过。">
+      <Field label="参考计算 JSON"><textarea disabled={!!busy} className="hf-code-textarea" rows={6} value={referenceText} placeholder='{"algorithm":"matmul_direct_exact","inputs":{"a":[...],"b":[...]},"parameters":{},"operator_budget":{"max_abs":...,"max_relative_l2":...}}' onChange={e=>{setReferenceText(e.target.value);setReference(null)}}/></Field>
+      <Button disabled={!!busy||!referenceText.trim()} onClick={validate}>{busy==='reference'?'正在计算…':'运行数值对照'}</Button>
+      {reference&&<div className="hf-intelligence-detail"><h4>{reference.status} · 非模型/设备证据</h4><pre>{toolPayload(reference,18000)}</pre></div>}
+    </Panel>
+    <Panel title="验证候选与签名证据" subtitle="验证 Campaign 仍需在优化工作台批准并调度真实 Worker；审计只读，不批准部署。">
+      <div className="toolbar-row"><select className="hf-select" value={historyProject} disabled={!!busy} onChange={e=>{setHistoryProject(e.target.value);setHistoryRows([]);setAudit(null)}}><option value="">选择项目</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name} · #{p.id}</option>)}</select><Button disabled={!historyProject||!!busy} onClick={load}>加载候选</Button><Button variant="secondary" onClick={()=>navigate('model_factory')}>优化工作台</Button></div>
+      {historyRows.map(x=><div className="hf-atom-row" key={x.id}><div><strong>{x.contract.algorithm}</strong><small>候选 #{x.id} · Campaign #{x.campaign_id}</small></div><Button size="sm" variant="secondary" disabled={!!busy} onClick={()=>inspect(x)}>核验签名证据</Button></div>)}
+      {audit&&<pre>{toolPayload(audit,18000)}</pre>}
+    </Panel>
+  </div>
+}
+
+function ExecutionAtomLibraryPage({setNotice, hardware=[], projects=[]}) {
+  const [rows,setRows]=useState([]),[query,setQuery]=useState(''),[modelAtom,setModelAtom]=useState(''),[selected,setSelected]=useState(''),[showCandidates,setShowCandidates]=useState(false),[loading,setLoading]=useState(false)
+  const [graph,setGraph]=useState(''),[projectId,setProjectId]=useState(''),[hardwareId,setHardwareId]=useState(''),[result,setResult]=useState(null),[planning,setPlanning]=useState(false)
+  const [proposal,setProposal]=useState(''),[note,setNote]=useState(''),[saving,setSaving]=useState(false),[evidenceInput,setEvidenceInput]=useState('')
+  const load=useCallback(async()=>{setLoading(true);try{const r=await api.executionAtoms(query,modelAtom,showCandidates);setRows(r.profiles||[]);setSelected(old=>(r.profiles||[]).some(x=>x.key===old)?old:(r.profiles||[])[0]?.key||'')}catch(e){setNotice({type:'error',text:e.message})}finally{setLoading(false)}},[query,modelAtom,showCandidates,setNotice])
+  useEffect(()=>{let ignore=false;const run=async()=>{setLoading(true);try{const r=await api.executionAtoms(query,modelAtom,showCandidates);if(!ignore){setRows(r.profiles||[]);setSelected(old=>(r.profiles||[]).some(x=>x.key===old)?old:(r.profiles||[])[0]?.key||'')}}catch(e){if(!ignore)setNotice({type:'error',text:e.message})}finally{if(!ignore)setLoading(false)}};run();return()=>{ignore=true}},[query,modelAtom,showCandidates,setNotice])
+  const atom=rows.find(x=>x.key===selected)
+  const analyze=async()=>{setPlanning(true);setResult(null);try{const parsed=JSON.parse(graph);const payload=parsed.graph_document?parsed:{graph_document:parsed};if(projectId)payload.project_id=Number(projectId);if(hardwareId)payload.hardware_id=Number(hardwareId);setResult(await api.executionAtomPlan(payload))}catch(e){setNotice({type:'error',text:`执行图解析失败：${e.message}`})}finally{setPlanning(false)}}
+  const submit=async(kind)=>{setSaving(true);try{let r;if(kind==='propose')r=await api.proposeExecutionAtom(JSON.parse(proposal));else if(kind==='learn')r=await api.learnExecutionAtom(JSON.parse(evidenceInput));else r=await api.reviewExecutionAtom(atom.proposal_id,{decision:kind,note});setNotice({type:'success',text:`操作完成：${r.status||'证据已关联'}`});await load()}catch(e){setNotice({type:'error',text:e.message})}finally{setSaving(false)}}
+  const activeCount=rows.filter(x=>x.status==='active').length
+  return <div className="content-stack">
+    <div className="agent-hero-strip"><div className="agent-mark"><Network size={25}/></div><div><div className="hero-kicker">EXECUTION ATOM LIBRARY</div><h2>执行原子库 · Day 0 适配</h2><p>结构知识与执行模式解耦。以实际算子图识别可复用模式、检索 Kernel 资产、保留未覆盖算子并生成验证任务依据。</p></div></div>
+    <div className="two-column-layout"><div className="main-column"><Panel title="执行模式目录" subtitle={`${activeCount} 个当前筛选中的正式执行原子`} action={<Button variant="secondary" size="sm" onClick={()=>setShowCandidates(v=>!v)}>{showCandidates?'仅正式目录':'包括审核记录'}</Button>}>
+      <div className="toolbar-row"><input className="hf-search-input" placeholder="按执行原子、算子或模式搜索" value={query} onChange={e=>setQuery(e.target.value)}/><input className="hf-text-input" placeholder="模型原子 Key，如 mla" value={modelAtom} onChange={e=>setModelAtom(e.target.value)}/></div>
+      {loading?<p>正在加载…</p>:<div className="hf-atom-list">{rows.map(row=><button key={row.key} className={`hf-atom-row ${selected===row.key?'active':''}`} onClick={()=>setSelected(row.key)}><div><strong>{row.name}</strong><small>{row.key} · {row.category}</small></div><Status status={row.status==='active'?'success':'warning'}>{row.status}</Status><ChevronRight size={15}/></button>)}{!rows.length&&<Empty title="没有匹配原子" desc="调整搜索或模型原子 Key。"/>}</div>}
+    </Panel></div><div className="side-column"><Panel title={atom?.name||'执行原子画像'}>{atom?<div className="hf-intelligence-detail">
+      <h4>关联模型原子（概念映射）</h4><div className="hf-tag-list">{atom.model_atoms.length?atom.model_atoms.map(x=><span key={x}>{x}</span>):<small>暂无关联</small>}</div>
+      {atom.alias_for&&<p>复用规范执行原子：{atom.alias_for}</p>}<h4>精确识别选择器</h4><div className="hf-tag-list">{atom.selectors.map(x=><span key={x.domain+':'+x.op_type}>{x.domain}::{x.op_type}</span>)}{!atom.selectors.length&&<small>需显式算子语义或自定义选择器审核，不能仅按模型名称识别。</small>}</div>
+      <h4>执行方式</h4><ul>{atom.implementation_patterns.map(x=><li key={x}>{x}</li>)}</ul><h4>调优维度</h4><div className="hf-tag-list">{atom.tuning_axes.map(x=><span key={x}>{x}</span>)}</div>
+      <h4>数值与执行约束</h4><ul>{atom.correctness_checks.map(x=><li key={x}>{x}</li>)}</ul><h4>来源与定义指纹</h4><pre>{toolPayload({provenance:atom.provenance,digest:atom.definition_digest})}</pre>
+      {atom.proposal_id&&['candidate','active'].includes(atom.status)&&<><Field label="审核依据"><textarea className="hf-code-textarea" rows={3} value={note} onChange={e=>setNote(e.target.value)}/></Field><div className="panel-footer-actions">{atom.status==='candidate'?<><Button disabled={saving||!note.trim()} onClick={()=>submit('approve')}>审核发布</Button><Button variant="secondary" disabled={saving||!note.trim()} onClick={()=>submit('reject')}>拒绝</Button></>:<Button variant="secondary" disabled={saving||!note.trim()} onClick={()=>submit('retire')}>停用</Button>}</div></>}
+    </div>:<Empty title="请选择执行原子" desc="查看语义选择器与验证边界。"/>}</Panel></div></div>
+    <Panel title="新模型执行图分析" subtitle="导入真实 ONNX/FX/框架导出后归一化的 graph_document JSON；仅 config 不会产生算子。">
+      <div className="form-grid"><Field label="项目（可选）"><select className="hf-select" value={projectId} onChange={e=>setProjectId(e.target.value)}><option value="">未指定</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></Field><Field label="目标硬件（可选）"><select className="hf-select" value={hardwareId} onChange={e=>setHardwareId(e.target.value)}><option value="">未指定 / 项目默认</option>{hardware.filter(h=>!h.is_demo).map(h=><option key={h.id} value={h.id}>{h.name}</option>)}</select></Field></div>
+      <Field label="实际图文档"><textarea className="hf-code-textarea" rows={8} placeholder="粘贴真实 nodes / edges / control_flow JSON（node 包含 id、domain、op_type、shape、dtype 等）" value={graph} onChange={e=>{setGraph(e.target.value);setResult(null)}}/></Field>
+      <Button disabled={planning||!graph.trim()} onClick={analyze}>{planning?'分析中…':'分析执行模式与资产'}</Button>
+      {result&&<div className="hf-result-panel"><div className="metric-grid"><Metric label="图节点" value={result.coverage.total_nodes} icon={Network}/><Metric label="模式已匹配" value={result.coverage.mapped_nodes} icon={CheckCircle2}/><Metric label="待建模" value={result.coverage.unmapped_nodes} icon={Scan}/><Metric label="匹配率（非兼容率）" value={result.coverage.ratio==null?'—':`${(result.coverage.ratio*100).toFixed(1)}%`} icon={Gauge}/></div>
+      <h4>节点依赖与匹配</h4><div className="hf-atom-list">{result.node_matches.map(n=><div className="hf-atom-row" key={n.node_id}><div><strong>{n.node_id}</strong><small>{n.execution_atom||'未知算子，待评审'}</small></div><small>{n.status}</small></div>)}</div>
+      <details><summary>原始依赖边与控制流 ({result.edges.length})</summary><pre>{toolPayload({edges:result.edges,control_flow:result.control_flow},20000)}</pre></details>
+      <h4>执行契约与 Kernel 资产</h4>{result.execution_groups.map(g=><details key={g.contract_digest} className="hf-tool-call"><summary><strong>{g.execution_atom} · {g.contract.op_type}</strong><small>{g.node_count} 节点 · {g.kernel_candidates.length} 源码候选 · {g.historical_evidence.length} 历史证据</small></summary><div className="hf-tool-call-payload"><p>下一步：{g.next_step} · {g.tensor_contract_complete?'静态契约完整':'ABI / Shape / 精度待补全'}</p><pre>{toolPayload({contract:g.contract,workload_hash:g.contract_digest,kernel_candidates:g.kernel_candidates,historical_evidence:g.historical_evidence,correctness_checks:g.correctness_checks},20000)}</pre><Button variant="secondary" size="sm" onClick={()=>{setEvidenceInput(JSON.stringify({contract:g.contract,kernel_id:null,trial_id:null},null,2));}}>使用该契约准备证据关联</Button></div></details>)}
+      {!!result.unmatched.length&&<><h4>待建模算子</h4><pre>{toolPayload(result.unmatched,20000)}</pre></>}
+      <div className="small-safe-note"><ShieldCheck size={14}/> 模式匹配不等于运行兼容；真实设备编译、数值探针、模型与系统级回归仍必需。</div></div>}
+    </Panel>
+    <Panel title="执行知识沉淀" subtitle="将新语义提交审核，或将已接受 RSI 实验与同一契约及 Kernel 源码关联。">
+      <Field label="新原子定义 JSON"><textarea className="hf-code-textarea" rows={6} value={proposal} onChange={e=>setProposal(e.target.value)} placeholder="新模式：key, name, category, domain, op_type, source, implementation_patterns, tuning_axes, correctness_checks, kernel_operator_labels；或复用既有模式：key, name, domain, op_type, source, alias_for"/></Field>
+      <Button disabled={saving||!proposal.trim()} onClick={()=>submit('propose')}>提交新原子候选</Button>
+      <Field label="证据关联 JSON（管理员）"><textarea className="hf-code-textarea" rows={5} value={evidenceInput} onChange={e=>setEvidenceInput(e.target.value)} placeholder="contract, kernel_id, trial_id；需要已通过的签名 Worker 证据链"/></Field>
+      <Button disabled={saving||!evidenceInput.trim()} onClick={()=>submit('learn')}>核验并沉淀实测关联</Button>
+    </Panel>
+  </div>
+}
+
+function KnowledgeGraphCanvas({graph}) {
+  const [filter,setFilter]=useState('')
+  const [selectedId,setSelectedId]=useState('')
+  const columns=[
+    {key:'models',label:'MODEL / RESEARCH',x:22,types:['model','model_version','research_paper','semantic_contract']},
+    {key:'atoms',label:'MODEL ATOMS',x:258,types:['atom']},
+    {key:'algorithm',label:'ALGORITHM ATOMS',x:494,types:['algorithm_atom']},
+    {key:'execution',label:'EXECUTION ATOMS',x:730,types:['execution_atom']},
+    {key:'operators',label:'OPERATORS',x:966,types:['operator']},
+    {key:'engines',label:'INFERENCE ENGINES',x:1202,types:['engine']},
+    {key:'hardware',label:'HARDWARE BACKENDS',x:1438,types:['hardware_backend']}
+  ]
+  const palette={model:'#62c6eb',model_version:'#62c6eb',research_paper:'#f3c678',atom:'#a58bff',algorithm_atom:'#4ee5d0',semantic_contract:'#9baec6',execution_atom:'#29b6f6',operator:'#57d4b3',engine:'#7da8ff',hardware_backend:'#e5b66e'}
+  const layout=useMemo(()=>{
+    const sourceNodes=(graph?.nodes||[]).filter(n=>!filter||`${n.label} ${n.key} ${n.type}`.toLowerCase().includes(filter.toLowerCase()))
+    const selected=new Set(sourceNodes.map(n=>n.id))
+    const positions=new Map(); let height=560
+    const counts=columns.map(c=>sourceNodes.filter(n=>c.types.includes(n.type)).length)
+    const maxCount=Math.max(1,...counts); height=Math.max(560,maxCount*48+115)
+    columns.forEach((column,index)=>{
+      const list=sourceNodes.filter(n=>column.types.includes(n.type))
+      list.forEach((node,i)=>positions.set(node.id,{x:column.x,y:83+i*((height-122)/Math.max(1,list.length-1)),node,column:index}))
+    })
+    const edgeList=(graph?.edges||[]).filter(e=>selected.has(e.source)&&selected.has(e.target))
+    return {sourceNodes,positions,edgeList,height}
+  },[graph,filter])
+  const selectedNode=layout.sourceNodes.find(n=>n.id===selectedId)
+  const related=(graph?.edges||[]).filter(e=>e.source===selectedId||e.target===selectedId).slice(0,12)
+  return <div className="hf-graph-explorer">
+    <div className="hf-graph-toolbar"><label><Search size={14}/><input value={filter} onChange={e=>setFilter(e.target.value)} placeholder="按模型、原子、算子、引擎或硬件过滤节点"/></label><div><span>{layout.sourceNodes.length} 节点</span><span>{layout.edgeList.length} 关系</span></div></div>
+    <div className="hf-graph-canvas-scroll"><svg className="hf-graph-svg" viewBox={`0 0 1640 ${layout.height}`} role="img" aria-label="模型、研究来源、模型原子、计算算法原子、执行原子、算子、推理引擎和硬件后端关联图">
+      <defs><linearGradient id="hf-edge-gradient" x1="0" x2="1"><stop offset="0%" stopColor="#3c8bb8" stopOpacity=".25"/><stop offset="100%" stopColor="#67d8c2" stopOpacity=".7"/></linearGradient></defs>
+      {columns.map(c=><g key={c.key}><text x={c.x} y="27" className="hf-graph-column-title">{c.label}</text><line x1={c.x} y1="39" x2={c.x+180} y2="39" className="hf-graph-column-rule"/></g>)}
+      {layout.edgeList.map((edge,i)=>{const a=layout.positions.get(edge.source),b=layout.positions.get(edge.target);if(!a||!b)return null;const forward=b.x>=a.x,x1=a.x+(forward?180:0),y1=a.y+15,x2=b.x+(forward?0:180),y2=b.y+15,mid=(x1+x2)/2;return <path key={`${edge.source}-${edge.relation}-${edge.target}-${i}`} d={`M ${x1} ${y1} C ${mid} ${y1}, ${mid} ${y2}, ${x2} ${y2}`} className="hf-graph-edge-line" opacity={Math.max(.12,Math.min(.62,Number(edge.confidence)||.3))}><title>{`${a.node.label} — ${edge.relation} → ${b.node.label} · confidence ${edge.confidence ?? 'n/a'}`}</title></path>})}
+      {layout.sourceNodes.map(node=>{const p=layout.positions.get(node.id);if(!p)return null;const fill=palette[node.type]||'#7d9ab4';return <g key={node.id} className={`hf-graph-node ${selectedId===node.id?'selected':''}`} transform={`translate(${p.x},${p.y})`} onClick={()=>setSelectedId(node.id)} role="button" tabIndex="0" onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelectedId(node.id)}}}>
+        <rect width="180" height="31" rx="7" fill="#0c2034" stroke={fill} strokeOpacity={selectedId===node.id?'.95':'.36'}/><circle cx="12" cy="15.5" r="4" fill={fill}/><text x="24" y="19.5">{String(node.label||node.key).length>23?`${String(node.label||node.key).slice(0,22)}…`:node.label||node.key}</text><title>{`${node.label} · ${node.type} · ${node.key}`}</title>
+      </g>})}
+      {!layout.sourceNodes.length&&<text x="584" y="140" textAnchor="middle" className="hf-graph-empty-label">没有匹配的节点</text>}
+    </svg></div>
+    <div className="hf-graph-legend">{columns.map(c=><span key={c.key}><i style={{background:palette[c.types[0]]}}/>{c.label}</span>)}</div>
+    {selectedNode&&<div className="hf-graph-selection"><div><strong>{selectedNode.label}</strong><small>{selectedNode.type} · {selectedNode.key}</small></div><span>关联关系 {related.length}</span><div className="hf-graph-selected-edges">{related.map((edge,i)=><div key={`${edge.source}-${edge.relation}-${edge.target}-${i}`}><code>{edge.source===selectedId?'当前节点':edge.source}</code><b>{edge.relation}</b><code>{edge.target===selectedId?'当前节点':edge.target}</code></div>)}</div></div>}
+  </div>
+}
+
 function InferenceEngineLibraryPage({setNotice}) {
   const [overview,setOverview]=useState(null),[engines,setEngines]=useState([]),[operators,setOperators]=useState([]),[graph,setGraph]=useState({nodes:[],edges:[]}),[backendProfiles,setBackendProfiles]=useState([])
   const [selected,setSelected]=useState('vllm'),[detail,setDetail]=useState(null),[query,setQuery]=useState(''),[modelId,setModelId]=useState('deepseek-v4-pro'),[backend,setBackend]=useState('nvidia'),[plan,setPlan]=useState(null),[busy,setBusy]=useState(false)
@@ -539,17 +799,19 @@ function InferenceEngineLibraryPage({setNotice}) {
   useEffect(()=>{load()},[load])
   const choose=async key=>{setSelected(key);try{setDetail(await api.inferenceEngine(key));setOperators((await api.inferenceOperators('',key,250)).profiles||[])}catch(e){setNotice({type:'error',text:e.message})}}
   const analyze=async()=>{try{setPlan(await api.modelEngineHardwarePlan({model_id:modelId,backend_id:backend}))}catch(e){setNotice({type:'error',text:`引擎路径分析失败：${e.message}`})}}
-  const nodeGroups=['model','atom','operator','engine','hardware_backend'];const grouped=nodeGroups.map(type=>({type,nodes:(graph.nodes||[]).filter(n=>n.type===type)})).filter(x=>x.nodes.length)
   return <div className="content-stack">
     <div className="agent-hero-strip"><div className="agent-mark"><Gauge size={25}/></div><div><div className="hero-kicker">INFERENCE ENGINE · OPERATOR · KNOWLEDGE GRAPH</div><h2>推理引擎与算子知识库</h2><p>沉淀上游开源引擎能力、具体算子映射和硬件路径，再与模型画像、模型原子库连接。版本、设备安装和性能实测分开管理。</p></div><div className="agent-live"><span className="pulse-dot"/> ENGINE INTELLIGENCE</div></div>
     <div className="metric-grid"><Metric label="推理引擎" value={overview?.engines??'—'} icon={Gauge}/><Metric label="标准算子" value={overview?.operators??'—'} icon={Code2}/><Metric label="知识关系" value={overview?.relations??'—'} icon={Network}/><Metric label="已解析模型版本" value={overview?.model_snapshots??'—'} icon={History}/></div>
+    {detail?.runtime&&<Panel title={detail.name+" · Runtime 组件"} subtitle="蓝色为可生成参数的组件，原生适配器按契约提供。实际可用性由目标设备和签名回放确定。">
+      <div className="hf-operator-grid">{Object.entries(detail.runtime.families).map(([f,parts])=><div key={f} className="hf-operator-card"><strong>{f}</strong><p>{parts.map(p=><span key={p} style={{color:detail.runtime.lowering!=='vendor_contract'&&detail.runtime.configurable.includes(p)?'#005EFF':'inherit'}}>{p} </span>)}</p></div>)}</div>
+    </Panel>}
     <div className="two-column-layout"><div className="main-column"><Panel title="推理引擎目录" subtitle="上游项目能力索引，不等同于当前环境已安装或可运行" action={<Button size="sm" variant="secondary" icon={RefreshCw} onClick={load}>刷新</Button>}>
       <input className="hf-search-input" value={query} onChange={e=>setQuery(e.target.value)} placeholder="搜索 vLLM / SGLang / TensorRT-LLM / DeepInfer / LMDeploy / llama.cpp…"/>
       <div className="hf-engine-list">{engines.map(engine=><button key={engine.key} className={`hf-engine-row ${selected===engine.key?'active':''}`} onClick={()=>choose(engine.key)}><div><strong>{engine.name}</strong><small>{engine.key} · {engine.profile?.kind}</small></div><Status status={engine.profile?.lifecycle_status==='maintenance_mode'?'maintenance_mode':'warning'}>{engine.profile?.lifecycle_status==='maintenance_mode'?'维护模式':(engine.profile?.install_status||'not_probed')}</Status><ChevronRight size={15}/></button>)}</div>
       </Panel><Panel title="推理算子与运行时原语" subtitle={`${operators.length} 个算子画像 · 通过知识关系关联模型原子与引擎`}>{operators.length?<div className="hf-operator-grid">{operators.map(op=><div className="hf-operator-card" key={op.key}><strong>{op.name}</strong><small>{op.key} · {op.category}</small><p>{op.profile?.summary}</p><small>来源：{(op.sources||[]).length} 条</small></div>)}</div>:<Empty icon={Code2} title="暂无算子"/>}</Panel></div>
       <div className="side-column"><Panel title={detail?.name||'引擎画像'} subtitle={detail?.key||'选择引擎查看能力'}>{detail?<div className="hf-intelligence-detail"><div className="detail-kv"><span>仓库许可</span><strong>{detail.license}</strong></div><div className="detail-kv"><span>上游生命周期</span><strong>{detail.profile?.lifecycle_status==='maintenance_mode'?'维护模式':(detail.profile?.lifecycle_status||'活跃状态未判定')}</strong></div><div className="detail-kv"><span>本机安装</span><strong>{detail.profile?.install_status||'not_probed'}</strong></div><div className="detail-kv"><span>本机性能证据</span><strong>{detail.profile?.benchmark_status||'none'}</strong></div><h4>能力特征</h4><div className="hf-tag-list">{(detail.profile?.features||[]).map(x=><span key={x}>{x}</span>)}</div><h4>官方文档描述的平台</h4><div className="hf-tag-list">{(detail.profile?.hardware_documentation||[]).map(x=><span key={x}>{x}</span>)}</div><h4>支持算子映射</h4>{(detail.operators||[]).map(op=><div className="detail-kv" key={op.key}><span>{op.name}</span><strong>{op.support_status}</strong></div>)}<h4>适用边界</h4><p>{detail.profile?.caveat}</p><div className="hf-source-links"><a href={detail.repository_url} target="_blank" rel="noreferrer">源代码仓库</a><a href={detail.documentation_url} target="_blank" rel="noreferrer">官方文档</a></div></div>:<Empty icon={Gauge} title="选择一个引擎"/>}</Panel></div></div>
     <Panel title="模型 × 原子 × 引擎 × 硬件知识图谱" subtitle={`${graph.total_nodes||0} 个节点 · ${graph.total_edges||0} 条有证据关系。关系不是基准成绩或真实适配认证。`}>
-      <div className="hf-knowledge-graph">{grouped.map(group=><div className="hf-graph-column" key={group.type}><label>{group.type.toUpperCase()}</label>{group.nodes.slice(0,12).map(node=><span key={node.id} title={node.key}>{node.label}</span>)}</div>)}</div>
+      <KnowledgeGraphCanvas graph={graph}/>
       <details className="hf-graph-edges"><summary>查看关系明细（{graph.total_edges||0}）</summary><div>{(graph.edges||[]).slice(0,100).map((edge,i)=><div key={`${edge.source}-${edge.relation}-${edge.target}-${i}`}><code>{edge.source}</code> — <b>{edge.relation}</b> → <code>{edge.target}</code></div>)}</div></details>
     </Panel>
     <Panel title="模型—引擎—硬件路径分析" subtitle="根据模型原子需要、引擎已记录的算子映射及公开硬件路径进行候选排序，不代表本地部署成功。">
@@ -558,6 +820,24 @@ function InferenceEngineLibraryPage({setNotice}) {
       {plan&&<div className="hf-plan-results"><div className="detail-kv"><span>决策状态</span><strong>{plan.decision||plan.status}</strong></div><div className="detail-kv"><span>模型所需原子</span><strong>{(plan.required_atoms||[]).join('、')||'无可用画像'}</strong></div>{(plan.engines||[]).map(item=><div className="hf-plan-card" key={item.engine}><div className="detail-kv"><strong>{item.name}</strong><Status status="warning">{item.status}</Status></div><div className="progress-track"><i style={{width:`${Math.round(item.atom_coverage*100)}%`}}/></div><small>文档算子覆盖 {Math.round(item.atom_coverage*100)}% · 本机安装未探测 · 实测性能无证据</small><small>缺少映射：{item.missing_atoms.join('、')||'无'}</small></div>)}<p className="small-safe-note">{plan.warning}</p></div>}
     </Panel>
   </div>
+}
+
+
+function CapabilityDimensionMap({rows=[]}) {
+  const grouped=rows.reduce((acc,row)=>{(acc[row.group]||(acc[row.group]=[])).push(row);return acc},{})
+  const labels={documented:'文档证据',documented_backend:'后端目录',requires_device_probe:'待实机探测',no_measurements:'暂无实测',not_listed:'未列出',unknown:'未知'}
+  return <div className="hf-capability-map">{Object.entries(grouped).map(([group,items])=><section key={group}><header><strong>{group}</strong><small>{items.length} DIMENSIONS</small></header><div>{items.map(item=><article key={`${group}-${item.name}`}><span className={`evidence-dot evidence-${item.status||'unknown'}`}/><div><strong>{item.name}</strong><small>{labels[item.status]||item.status||'未知'}</small></div><p>{item.value===null||item.value===undefined?'—':typeof item.value==='object'?JSON.stringify(item.value):String(item.value)}</p></article>)}</div></section>)}</div>
+}
+function ModelStructureMap({profile}) {
+  const rows=[
+    ['架构标识',profile?.architectures?.join(' · ')||profile?.architecture||'未识别'],
+    ['层数',profile?.num_hidden_layers??'未提供'],
+    ['隐藏维度',profile?.hidden_size??'未提供'],
+    ['注意力头',profile?.num_attention_heads??'未提供'],
+    ['KV 头',profile?.num_key_value_heads??'未提供'],
+    ['上下文长度',profile?.context_tokens??profile?.max_position_embeddings??'未提供']
+  ]
+  return <div className="hf-model-structure-map"><div className="hf-model-structure-head"><span>MODEL STRUCTURE</span><strong>基于当前画像记录的结构维度</strong></div><div className="hf-model-structure-grid">{rows.map(([label,value],index)=><div key={label}><small>{String(index+1).padStart(2,'0')} · {label}</small><strong>{value}</strong></div>)}</div></div>
 }
 
 function ProfilesIntelligencePage({setNotice,hardware=[]}) {
@@ -609,14 +889,14 @@ function ProfilesIntelligencePage({setNotice,hardware=[]}) {
     {tab==='hardware'?<div className="dashboard-grid">
       <Panel title="FlagTree 后端目录" subtitle="覆盖已发布的硬件后端及编译目标变体；TileIR 单独标记为编译目标而非独立芯片。"><div className="table-wrap"><table><thead><tr><th>后端</th><th>类型</th><th>FlagTree 分支</th><th>Compiler / DSL</th><th>设备状态</th></tr></thead><tbody>{hardwareProfiles.map(x=><tr key={x.id} className={cx('clickable-row',selectedBackend===x.id&&'selected')} onClick={()=>selectHardware(x.id)}><td><strong>{x.name}</strong><small className="cell-sub">{x.id}</small></td><td>{x.kind||'Compiler Variant'}</td><td>{x.support?.branch||x.parent_backend||'—'}</td><td>{(x.toolchains||[]).join(' · ')||'—'}</td><td><Status status={x.runtime_adapter?.probe_status==='passed'?'success':'unverified'}>{x.runtime_adapter?.probe_status==='passed'?'已探测':'待设备探测'}</Status></td></tr>)}</tbody></table>{!hardwareProfiles.length&&<Empty icon={Cpu} title="没有匹配的硬件后端"/>}</div></Panel>
       <Panel title={hardwareDetail?.name||'硬件画像详情'} subtitle={`${hardwareDetail?.id||''} · ${hardwareDetail?.support?.status||''}`}>
-        <div className="capability-table">{dimensionRows.map(row=><div key={`${row.group}-${row.name}`}><span>{row.group} / {row.name}</span><strong>{row.value===null||row.value===undefined?'—':typeof row.value==='object'?JSON.stringify(row.value):String(row.value)}</strong><small>{evidenceLabel[row.status]||row.status}</small></div>)}</div>
+        <div className="capability-table">{dimensionRows.map(row=><div key={`${row.group}-${row.name}`}><span>{row.group} / {row.name}</span><strong>{row.value===null||row.value===undefined?'—':typeof row.value==='object'?JSON.stringify(row.value):String(row.value)}</strong><small>{evidenceLabel[row.status]||row.status}</small></div>)}</div><CapabilityDimensionMap rows={dimensionRows}/>
         <div className="small-safe-note">{hardwareDetail?.runtime_adapter?.note||'芯片 SKU、HBM、Cache、Warp/Wave、指令集、P2P 与 Profiler 能力必须由目标设备和软件栈实测补全。'}{hardwareDetail?.runtime_adapter?.probe_status==='passed'&&<span> · 已核验设备探测</span>}</div>
       </Panel>
     </div>:<div className="dashboard-grid">
       <Panel title="主流模型画像目录" subtitle="区分模型公开权重、托管 API、上下文、多模态和许可证状态。"><div className="table-wrap"><table><thead><tr><th>模型</th><th>架构</th><th>参数量</th><th>上下文</th><th>权重状态</th></tr></thead><tbody>{modelProfiles.map(x=><tr key={x.id} className={cx('clickable-row',selectedModel===x.id&&'selected')} onClick={()=>selectModel(x.id)}><td><strong>{x.name}</strong><small className="cell-sub">{x.publisher}</small></td><td>{x.architecture||'待解析'}</td><td>{x.parameters?.total||'—'} / {x.parameters?.active||'—'}</td><td>{x.context_tokens?`${(x.context_tokens/1000000).toFixed(1)}M`:'—'}</td><td><Status status={x.weights?.status==='public'?'success':'unverified'}>{modelWeightLabel[x.weights?.status]||x.weights?.status}</Status></td></tr>)}</tbody></table>{!modelProfiles.length&&<Empty icon={Layers} title="没有匹配的模型画像"/>}</div></Panel>
       <Panel title={modelDetail?.name||'模型画像详情'} subtitle={`${modelDetail?.publisher||''} · ${modelDetail?.profile_status||''}`}>
         <div className="capability-table"><div><span>Model Family</span><strong>{modelDetail?.family||'—'}</strong></div><div><span>Architecture</span><strong>{modelDetail?.architecture||'待解析'}</strong></div><div><span>Parameters</span><strong>{modelDetail?.parameters?.total||'—'} / Active {modelDetail?.parameters?.active||'—'}</strong></div><div><span>Context</span><strong>{modelDetail?.context_tokens?`${modelDetail.context_tokens.toLocaleString()} tokens`:'—'}</strong></div><div><span>Modalities</span><strong>{(modelDetail?.modalities||[]).join(' · ')||'—'}</strong></div><div><span>Weights / License</span><strong>{modelWeightLabel[modelDetail?.weights?.status]||modelDetail?.weights?.status||'—'} · {modelDetail?.weights?.license||'待核验'}</strong></div><div><span>Serving</span><strong>{(modelDetail?.serving||[]).join(' · ')||'—'}</strong></div></div>
-        {(modelDetail?.architecture_notes||[]).map(note=><div key={note} className="small-safe-note">{note}</div>)}
+        <ModelStructureMap profile={modelDetail}/>{(modelDetail?.architecture_notes||[]).map(note=><div key={note} className="small-safe-note">{note}</div>)}
         {modelDetail?.source&&<a className="text-action" href={modelDetail.source} target="_blank" rel="noreferrer">查看模型来源 <ArrowRight size={13}/></a>}
       </Panel>
     </div>}
@@ -695,7 +975,7 @@ function InferencePage({projects,hardware,selectedProject,setSelectedProject,sta
   const [profile,setProfile]=useState('RAG');const [prompt,setPrompt]=useState(8192);const [output,setOutput]=useState(512);const [concurrency,setConcurrency]=useState(16);const [tp,setTp]=useState(1);const [constraints,setConstraints]=useState(true)
   const submit=()=>{const p=projects.find(p=>String(p.id)===String(selectedProject));startTask({task_type:'inference_tune',title:`${profile} 工作负载推理参数优化`,project_id:p?.id,hardware_id:p?.target_hardware_id,inputs:{workload_profile:{type:profile,input_tokens_p95:Number(prompt),output_tokens_p95:Number(output),concurrency:Number(concurrency)},tensor_parallel_size:Number(tp),slo_constraints:constraints}})}
   const tuneTasks=tasks.filter(t=>t.task_type==='inference_tune')
-  return <div className="content-stack"><div className="inference-hero"><div><div className="hero-kicker">WORKLOAD-AWARE SERVING OPTIMIZATION</div><h2>最优部署参数，<br/><em>应该由请求分布决定。</em></h2><p>以工作负载画像和 SLO 约束为输入，构建推理引擎与调度参数的搜索计划。</p></div><div className="inference-icon"><Gauge size={53}/><span>OPTIMIZE</span></div></div><div className="dashboard-grid"><Panel title="推理工作负载画像" subtitle="定义真实业务请求特征"><div className="form-stack"><Field label="适配项目"><select value={selectedProject} onChange={e=>setSelectedProject(e.target.value)}>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></Field><Field label="请求类型"><div className="workload-options">{[['Chat','简单聊天'],['RAG','RAG 问答'],['Long Context','长上下文'],['Agent','Agent 多轮'],['Batch','离线批量']].map(([v,l])=><button key={v} className={profile===v?'active':''} onClick={()=>setProfile(v)}>{l}</button>)}</div></Field><div className="form-grid"><Field label="输入 Token P95"><input type="number" value={prompt} onChange={e=>setPrompt(e.target.value)}/></Field><Field label="输出 Token P95"><input type="number" value={output} onChange={e=>setOutput(e.target.value)}/></Field></div><div className="form-grid"><Field label="目标并发"><input type="number" min="1" value={concurrency} onChange={e=>setConcurrency(e.target.value)}/></Field><Field label="Tensor Parallel"><input type="number" min="1" value={tp} onChange={e=>setTp(e.target.value)}/></Field></div><label className="toggle-row"><div><strong>启用 SLO 约束</strong><small>以 TTFT / TPOT / P99 和质量门槛筛选候选配置</small></div><input type="checkbox" checked={constraints} onChange={e=>setConstraints(e.target.checked)}/></label><Button block icon={SlidersHorizontal} onClick={submit}>生成参数搜索任务</Button></div></Panel><Panel title="优化目标与搜索策略" subtitle="多目标约束优化而非单一吞吐最大化"><div className="objective-list"><div><span className="objective-icon blue"><Zap size={16}/></span><div><strong>最大化 SLO Goodput</strong><small>只统计满足时延和质量约束的有效请求吞吐</small></div></div><div><span className="objective-icon purple"><Clock3 size={16}/></span><div><strong>约束 TTFT / TPOT / P99</strong><small>按业务服务等级设置延迟门槛</small></div></div><div><span className="objective-icon green"><HardDrive size={16}/></span><div><strong>限制显存与资源成本</strong><small>减少碎片、空闲资源和不必要的数据搬运</small></div></div></div><div className="search-algo"><span>SEARCH ENGINE</span><strong>Optuna / Bayesian Optimization / ASHA</strong><small>基础版本生成搜索计划；连接推理执行器后才能获得真实搜索结果。</small></div></Panel></div><Panel title="推理调优任务" subtitle="候选部署配置及搜索执行状态"><TaskTable tasks={tuneTasks} setActiveTask={()=>{}}/></Panel></div>
+  return <div className="content-stack"><div className="inference-hero"><div><div className="hero-kicker">WORKLOAD-AWARE SERVING OPTIMIZATION</div><h2>最优部署参数，<br/><em>应该由请求分布决定。</em></h2><p>以工作负载画像和 SLO 约束为输入，构建推理引擎与调度参数的搜索计划。</p></div><div className="inference-icon"><Gauge size={53}/><span>OPTIMIZE</span></div></div><div className="dashboard-grid"><Panel title="推理工作负载画像" subtitle="定义真实业务请求特征"><div className="form-stack"><Field label="适配项目"><select value={selectedProject} onChange={e=>setSelectedProject(e.target.value)}>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></Field><Field label="请求类型"><div className="workload-options">{[['Chat','简单聊天'],['RAG','RAG 问答'],['Long Context','长上下文'],['Agent','Agent 多轮'],['Batch','离线批量']].map(([v,l])=><button key={v} className={profile===v?'active':''} onClick={()=>setProfile(v)}>{l}</button>)}</div></Field><div className="form-grid"><Field label="输入 Token P95"><input type="number" value={prompt} onChange={e=>setPrompt(e.target.value)}/></Field><Field label="输出 Token P95"><input type="number" value={output} onChange={e=>setOutput(e.target.value)}/></Field></div><div className="form-grid"><Field label="目标并发"><input type="number" min="1" value={concurrency} onChange={e=>setConcurrency(e.target.value)}/></Field><Field label="Tensor Parallel"><input type="number" min="1" value={tp} onChange={e=>setTp(e.target.value)}/></Field></div><label className="toggle-row"><div><strong>启用 SLO 约束</strong><small>以 TTFT / TPOT / P99 和质量门槛筛选候选配置</small></div><input type="checkbox" checked={constraints} onChange={e=>setConstraints(e.target.checked)}/></label><Button block icon={SlidersHorizontal} onClick={submit}>生成参数搜索任务</Button></div></Panel><Panel title="优化目标与搜索策略" subtitle="多目标约束优化而非单一吞吐最大化"><div className="objective-list"><div><span className="objective-icon blue"><Zap size={16}/></span><div><strong>最大化 SLO Goodput</strong><small>只统计满足时延和质量约束的有效请求吞吐</small></div></div><div><span className="objective-icon purple"><Clock3 size={16}/></span><div><strong>约束 TTFT / TPOT / P99</strong><small>按业务服务等级设置延迟门槛</small></div></div><div><span className="objective-icon green"><HardDrive size={16}/></span><div><strong>限制显存与资源成本</strong><small>减少碎片、空闲资源和不必要的数据搬运</small></div></div></div><div className="search-algo"><span>SEARCH ENGINE</span><strong>Optuna / Bayesian Optimization / ASHA</strong><small>基础版本生成搜索计划；连接推理执行器后才能获得真实搜索结果。</small></div></Panel></div><EvolutionPanel serving projects={projects} hardware={hardware} selectedProject={selectedProject}/><Panel title="推理调优任务" subtitle="候选部署配置及搜索执行状态"><TaskTable tasks={tuneTasks} setActiveTask={()=>{}}/></Panel></div>
 }
 
 function CompressionPage({projects,hardware,startTask,tasks,setNotice,defaultMode}) {

@@ -69,7 +69,7 @@ def validate_correctness_evidence(result: Any) -> dict[str, Any]:
             raise EvidenceContractError(f"{field} must be a finite non-negative number")
     abs_tol = result.get("absolute_tolerance")
     rel_tol = result.get("relative_tolerance")
-    if not isinstance(abs_tol, (int, float)) or not isinstance(rel_tol, (int, float)):
+    if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0 for v in (abs_tol, rel_tol)):
         raise EvidenceContractError("correctness evidence must include explicit absolute and relative tolerances")
     if float(result["max_abs_error"]) > float(abs_tol) or float(result["max_rel_error"]) > float(rel_tol):
         raise EvidenceContractError("observed numeric error exceeds declared tolerance")

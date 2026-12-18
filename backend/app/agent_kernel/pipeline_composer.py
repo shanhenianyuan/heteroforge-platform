@@ -48,7 +48,7 @@ PIPELINES: dict[str, dict[str, Any]] = {
 }
 
 
-def compose_pipeline(pipeline_id: str, catalog: list[dict[str, Any]], request: dict[str, Any]) -> dict[str, Any]:
+def compose_pipeline(pipeline_id: str, catalog: list[dict[str, Any]], request: dict[str, Any], *, db=None, project_scope=None) -> dict[str, Any]:
     template = PIPELINES.get(pipeline_id)
     if template is None:
         raise ValueError(f"unsupported pipeline: {pipeline_id}")
@@ -74,7 +74,20 @@ def compose_pipeline(pipeline_id: str, catalog: list[dict[str, Any]], request: d
         if not selected:
             unresolved.append({"stage": stage_id, "domain": domain, "required_action": action,
                                "reason": "no compatible registered capability; native implementation must be bound"})
+    atom_plan = None
+    if pipeline_id in {"inference_optimization", "heterogeneous_migration"}:
+        if "graph_document" in request and db is not None:
+            from ..services.execution_atoms import plan as plan_execution_atoms
+            atom_plan = plan_execution_atoms(db, {k: request[k] for k in ("graph_document", "model_config", "model_id", "project_id", "hardware_id") if k in request}, project_scope=project_scope)
+        else:
+            atom_plan = {"status": "requires_explicit_graph", "execution_authorized": False,
+                         "next_step": "export_model_graph_and_call_plan_execution_atoms"}
+        for node in nodes:
+            if node["id"] == "kernel":
+                node["execution_atom_input"] = {"source": "execution_atom_plan", "status": atom_plan["status"],
+                    "required_validation": ["abi", "target_compile", "numerical_probes", "model_regression"]}
     return {"api_version": "heteroforge.io/v1", "pipeline_id": pipeline_id,
+            **({"execution_atom_plan": atom_plan} if atom_plan is not None else {}),
             "name": template["name"], "description": template["description"],
             "request_context": {k: request.get(k) for k in ("task_type", "hardware", "framework", "model") if request.get(k) is not None},
             "nodes": nodes, "unresolved_stages": unresolved,

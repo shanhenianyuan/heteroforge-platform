@@ -74,6 +74,9 @@ def get_adapter(vendor: str, *, load_external: bool | None = None, operation: st
     if load_external is None:
         load_external = _truthy(os.getenv("HETEROFORGE_LOAD_VENDOR_PLUGINS"))
     load_plugins(force=bool(load_external))
+    if vendor=="HeteroForge CPU" and operation=="optimize_inference":
+        from .evolution_cpu import EvolutionCPU
+        return EvolutionCPU()
     canonical = str(vendor or "").strip().lower()
     aliases = {
         "metax": ("MetaX", "沐曦", "MXMACA"),
@@ -157,6 +160,9 @@ def list_adapters():
 def get_device_probe_adapter(vendor: str):
     """Resolve the actual device probe plugin for common vendor aliases."""
     load_plugins(force=_truthy(os.getenv("HETEROFORGE_LOAD_VENDOR_PLUGINS")))
+    if vendor=="HeteroForge CPU":
+        from .evolution_cpu import EvolutionCPU
+        return EvolutionCPU()
     key = str(vendor or "").strip().lower()
     aliases = {
         "metax": ("MetaX", "沐曦", "MXMACA"),

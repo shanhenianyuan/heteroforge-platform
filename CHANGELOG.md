@@ -1,4 +1,41 @@
+## v1.0.18 推理引擎自主合成
+
+- 复用引擎画像、三层原子、推理优化 Campaign 和 TEC，增加十类 Runtime 组件、能力约束、引擎配置生成与实时版本检查。
+- 新增令牌轨迹导入、CPU 自回归调度器、可信设备插件流式回放、逐请求计时复算、七维 Pareto 和已晋级知识检索。
+- 增加推理服务与引擎目录交互、CLI 准备脚本、离线验签及回归。未提供 runtime 的旧实验继续使用原有计时方式。数据库模式沿用 1.0.17。
+- 设备接入和实验边界见 docs-runtime-synthesis-v1.0.18.md。
+
+## v1.0.17 算法实施与自主进化引擎
+
+- 新增类型化 ONNX 导入、静态语义子图提取、内置 Kernel 源码生成器及项目模型路由。
+- 新增可恢复原生计划执行器、签名模型质量与计时验证、Pareto 前沿选择、知识版本和独立 TEC 桥接。
+- 支持 CPU 运行实验、离线证据检查和业务工作台。迁移新增实验、知识两张表。
+- 真实运行范围、限制和接入命令见 docs-algorithm-evolution-v1.0.17.md。
+
+## v1.0.16 — 计算算法原子库与联合优化
+
+- 9 个版本化算法，5 个条件数学等价、4 个近似替换；新增 Attention/MatMul 结构语义画像与 5 个硬件调度执行模式，保留历史 Treecode ID。
+- 模型结构—计算算法—执行模式图谱关联，联合搜索基于显式语义、实际项目/设备和候选域约束，确定性有界采样。
+- 新增不可变候选数据库迁移、幂等 Model Factory 审批任务、Worker 制品及签名报告绑定；近似强制模型质量与系统回归，禁止通用 RSI 绕过。
+- 新增 CPU 数学参考、REST 和 Agent/MCP 工具、业务 Web 算法工作台、推理 Skill 与计划入口。
+- 不声明新 GPU 内核实测或自动生产晋级；详见 docs-computational-algorithm-atoms-v1.0.16.md。
+
+# v1.0.9
+
+- Persisted Worker evidence audit, artifact signature binding, project scope checks, bounded tuning and finite tolerance validation.
+
 # Changelog
+
+## v1.0.8 — 统一门户、原生 Shell 与可视化工作台
+
+- 将 HeteroForge 业务 Web 定为唯一浏览器入口，在桌面工作台中增加 Agent 控制台视图，通过同源 `/dsh/` 反向代理嵌入托管 Agent Web 界面；用户无需独立访问 Runtime 端口。
+- 增加 Nginx/Vite `/dsh/` 代理规则：前缀剥离、Host 保留、WebSocket Upgrade 转发、Cookie Path 重写与同源 iframe 安全响应头；Compose 为代理添加 `host.docker.internal:host-gateway`。
+- `hforge` 切换为 HeteroForge 第一方 Native Shell，随 CLI wheel 发布 `tui.mjs`，通过 Agent Server Session/Run/Trace Event API 交互，不再安装或启动第三方 DSH TUI 包。
+- Native Shell 使用 HeteroForge 自有标识、中文状态、终端配色和命令提示；不以 ANSI 输出字符串替换上游 TUI 品牌，避免布局/按键破坏。
+- 继续将 Web 品牌与身份作为独立 Profile Bundle 安装，不修改上游源码或 `node_modules`；安装、doctor 和 Web 启动时验证 Bundle 版本与资源，发现升级漂移时自动重装。
+- `hforge web` 集成模式使用 `--public-url` 和 `--trusted-host`，统一跳转至门户 Agent 控制台；限制 portal URL 为 origin 根路径，拒绝通配监听，并增加 Docker bridge gateway / `HFORGE_DSH_BIND_HOST` 地址选择与覆盖。
+- 业务工作台保留并明确可视化入口：模型与硬件画像、模型原子库、推理引擎/算子库、模型知识图谱与模型—引擎—硬件路径分析。知识图谱使用 API 的持久化节点和关系边，不在前端补造连接。
+- 修正文档和 Agent capability architecture 描述，区分 Agent Server Shell 会话与内嵌 Web Runtime 会话，不再声称两者是同一底层 Session 记录。
 
 ## v1.0.7 — Model Atom Library + Inference Engine Knowledge Graph
 
@@ -169,7 +206,6 @@
 - Preserved the existing Agent Runtime, memory, oversight/RSI/co-evolution lanes, hardware workers and existing API surface.
 - Validation: 158 Python regression tests pass, including Agent Server snapshot, desktop/ForgeShell contract and Agent Kernel → Model Factory linkage tests; TSX syntax transpilation passes. Native Bun runtime/typecheck and cross-platform PTY acceptance remain pending where Bun is unavailable in the build environment.
 
-# Changelog
 
 ## v0.9.0 — OpenTUI-native ForgeShell and single Agent Runtime boundary
 
@@ -231,3 +267,27 @@
 ## Previous
 
 See `BUILD_STATUS.md` and the versioned design documents for inherited v0.7.6 platform architecture, four SuperAgent lanes, Model Factory optimization domains and non-blocking UCB learning.
+
+## 1.0.10
+- Persistent Kernel RSI episode/trial ledger, bounded deduplication, signed-stage dispatch, offline numerical comparator and additive migration.
+
+## 1.0.11
+Managed candidate reconciliation, optional CPU reconciler and offline ABBA/native-bit metrics. See docs-kernel-rsi-v1.0.11.md.
+
+## 1.0.12
+- Independent TEC reference control plane; see docs-trusted-evolution-v1.0.12.md for deployment limits.
+
+## 1.0.13
+- Add versioned inference strategy search space, bounded candidate sampling and signed evidence learning interface.
+
+## 1.0.14
+- Execution Atom Library: versioned 21-pattern vocabulary, reviewed custom selectors and aliases, explicit IR matching and Kernel source references.
+- Add signed RSI history association, optional accepted-trial learning, additive schema migration, project-scoped REST/MCP/legacy Agent planning and frontend catalogue/graph.
+- No automatic deployment or compatibility claims; real target hardware verification required.
+
+## 1.0.15
+
+- Add evidence-scoped Treecode Attention model atom based on arXiv:2612.18616v1, linked to the paper and five conceptual execution patterns; evaluated models are not claimed native users.
+- Add bounded NumPy CPU implementation: causal KV partition, optional query-weighted greedy reference clustering, P2M, EVT-MAC group routing, P0/P2/P2P merge, per-head exact differential and quality-budget fallback.
+- Add explicit Treecode inference research search space, Web reference panel and REST/legacy Agent/DSH MCP tool. Generic exact-equivalence bindings and generic inference strategy learning remain blocked for this approximation.
+- No database migration; schema stays 1.0.14. No target GPU, external repository import or engine adapter validation claimed.

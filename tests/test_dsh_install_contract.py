@@ -1,4 +1,4 @@
-"""Install-time contract tests for DSH alpha.4 TUI and official Web UI."""
+"""Install-time contract tests for the pinned Agent Runtime and integrated Web Console."""
 from __future__ import annotations
 
 import importlib.util
@@ -16,13 +16,11 @@ spec.loader.exec_module(installer)
 from hforge.dsh_profile import BRAND_PACKAGE, BRAND_VERSION
 
 
-def test_installer_pins_alpha4_runtime_and_compatible_tui():
-    from hforge.dsh_profile import BRAND_PACKAGE, BRAND_VERSION, DSH_CLI_VERSION, TUI_PACKAGE, TUI_VERSION
+def test_installer_pins_agent_runtime_and_external_brand_bundle():
+    from hforge.dsh_profile import BRAND_PACKAGE, BRAND_VERSION, DSH_CLI_VERSION
     assert installer.DSH_CLI_VERSION == DSH_CLI_VERSION == "0.2.3-alpha.4"
-    assert TUI_PACKAGE == "@gblelis/dsh-tui"
-    assert installer.TUI_VERSION == TUI_VERSION == "0.2.2"
     assert BRAND_PACKAGE == "hforge-dsh-web-brand"
-    assert BRAND_VERSION == "1.0.5"
+    assert BRAND_VERSION == "1.0.9"
     assert installer.PNPM_VERSION == "11.28.5"
     assert installer.NODE_MINIMUM == (24, 22, 3)
     assert installer.NODE_ALTERNATIVE_MINIMUM == (26, 13, 1)
@@ -39,11 +37,11 @@ def test_node_semver_matches_alpha4_engine_range():
     assert not installer.node_supported(None)
 
 
-def test_npm_runtime_manifest_overrides_tui_transitive_rc_to_alpha4(tmp_path):
+def test_npm_runtime_manifest_installs_only_agent_runtime_and_pnpm(tmp_path):
     path = installer.write_npm_runtime_manifest(tmp_path / "dsh-runtime")
     manifest = json.loads(path.read_text(encoding="utf-8"))
     assert manifest["dependencies"]["@deepseek-ai/dsh"] == "0.2.3-alpha.4"
-    assert manifest["dependencies"]["@gblelis/dsh-tui"] == "0.2.2"
+    assert "@gblelis/dsh-tui" not in manifest["dependencies"]
     assert BRAND_PACKAGE not in manifest["dependencies"]
     assert manifest["dependencies"]["pnpm"] == "11.28.5"
     assert manifest["overrides"]["@deepseek-ai/dsh"] == "$@deepseek-ai/dsh"
@@ -142,7 +140,7 @@ def test_package_verification_rejects_wrong_runtime_version(tmp_path):
     (tui / "package.json").write_text('{"name":"@gblelis/dsh-tui","version":"0.2.2"}')
     (dsh / "lib/bin.js").write_text("")
     (tui / "lib/bin.js").write_text("")
-    assert installer._verify_installed_packages(root) == (dsh / "lib/bin.js", tui / "lib/bin.js")
+    assert installer._verify_installed_packages(root) == (dsh / "lib/bin.js")
     (dsh / "package.json").write_text('{"name":"@deepseek-ai/dsh","version":"0.2.2-rc.5"}')
     try:
         installer._verify_installed_packages(root)
@@ -177,46 +175,6 @@ def test_generated_user_mcp_overlay_is_private(tmp_path):
     installer.write_mcp_patch(path, Path("/opt/hforge/python"), Path("/opt/hforge/cli"), private=True)
     if os.name != "nt":
         assert path.stat().st_mode & 0o777 == 0o600
-
-
-def test_install_tui_profile_uses_exact_alpha4_runtime_and_shared_home(tmp_path, monkeypatch):
-    from hforge.dsh_profile import install_tui_profile
-    node = tmp_path / "node"
-    dsh = tmp_path / "dsh/lib/bin.js"
-    tui = tmp_path / "tui/lib/bin.js"
-    for path in (node, dsh, tui):
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("")
-    captured = {}
-
-    def fake_run(command, **kwargs):
-        captured["command"] = command
-        captured["env"] = kwargs["env"]
-        return subprocess.CompletedProcess(command, 0, "installed", "")
-
-    monkeypatch.setattr("hforge.dsh_profile.subprocess.run", fake_run)
-    home = tmp_path / "dsh-home"
-    install_tui_profile(str(node), tui, dsh, home, env={"DSH_HOME": str(home)})
-    assert captured["command"] == [
-        str(node), str(tui), "install", "--dsh-bin", str(dsh), "--home", str(home)
-    ]
-    assert captured["env"]["DSH_HOME"] == str(home)
-    assert home.is_dir()
-
-
-def test_tui_profile_installed_requires_bundle_stamp_and_package(tmp_path):
-    from hforge.dsh_profile import TUI_VERSION, tui_profile_installed
-    profile = tmp_path / "profiles/tui"
-    stamp = profile / ".dsh-tui/stamp.json"
-    package = profile / "node_modules/@gblelis/dsh-tui-bundle/package.json"
-    stamp.parent.mkdir(parents=True)
-    package.parent.mkdir(parents=True)
-    stamp.write_text(json.dumps({"version": TUI_VERSION, "hash": "deadbeef"}))
-    package.write_text(json.dumps({"name": "@gblelis/dsh-tui-bundle", "version": TUI_VERSION}))
-    assert tui_profile_installed(tmp_path, TUI_VERSION)
-    assert not tui_profile_installed(tmp_path, "0.2.3")
-    package.write_text(json.dumps({"name": "@gblelis/dsh-tui-bundle", "version": "0.2.1"}))
-    assert not tui_profile_installed(tmp_path, TUI_VERSION)
 
 
 def test_web_profile_validator_requires_profile_bundle_and_same_dsh_home(tmp_path, monkeypatch):

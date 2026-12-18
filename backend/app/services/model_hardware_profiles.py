@@ -292,6 +292,7 @@ def build_unified_model_ir(model_config: dict[str, Any], graph_document: dict[st
                 raise ValueError(f"nodes[{i}].inputs and outputs must be arrays")
             node = {"id": node_id, "op_type": op_type, "domain": raw.get("domain", "ai.onnx"),
                     "inputs": inputs, "outputs": outputs, "attributes": raw.get("attributes", {}),
+                    "opset_version": raw.get("opset_version"),
                     "shape": raw.get("shape"), "dtype": dtype,
                     "precision_constraints": raw.get("precision_constraints", {}),
                     "dynamic": bool(raw.get("dynamic", False)), "source_location": raw.get("source_location")}

@@ -19,6 +19,7 @@ class Principal:
 
 _ROLE_ORDER = {"viewer": 10, "operator": 20, "admin": 30}
 _ADMIN_ONLY = (
+    re.compile(r"^/api/model-intelligence/execution-atoms/(?:proposals/\d+/review|evidence)$"),
     re.compile(r"^/api/agent/(?:memory/.+/forget|memory/.+/decision|skills/.+/promote|skills/deployments/.+/(?:promote|rollback)|experiences/.+/promote|approvals/.+/decision|rsi-proposals/.+/decision)$"),
     re.compile(r"^/api/plugins(?:/.*)?$"),
     re.compile(r"^/api/platform/(?:settings|secrets|maintenance)(?:/.*)?$"),

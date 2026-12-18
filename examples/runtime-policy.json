@@ -1,0 +1,26 @@
+{
+  "quality_policy": {
+    "operator": {
+      "max_abs": 0.001,
+      "max_relative_l2": 0.001,
+      "min_cases": 32
+    },
+    "system": {
+      "min_cases": 5,
+      "max_failure_rate": 0.0,
+      "min_slo_hit_rate": 0.99
+    },
+    "model": {
+      "min_samples": 32,
+      "max_accuracy_drop": 0.0,
+      "max_mean_kl": 0.0001,
+      "max_relative_ppl_increase": 0.001,
+      "min_top1_agreement": 1.0
+    }
+  },
+  "slo": {
+    "ttft_ms": 120,
+    "tpot_ms": 40,
+    "e2e_ms": 250
+  }
+}

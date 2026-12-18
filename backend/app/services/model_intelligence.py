@@ -60,7 +60,12 @@ SRC = {
     "tgi_docs": "https://huggingface.co/docs/text-generation-inference/index",
 }
 
+from .treecode_catalog import TREECODE_ATOM
+from .algorithm_catalog import STRUCTURAL_ATOMS
+
 ATOM_SEEDS: list[dict[str, Any]] = [
+    TREECODE_ATOM,
+    *STRUCTURAL_ATOMS,
     {"key":"mla","name":"Multi-head Latent Attention (MLA)","category":"attention_kv",
      "aliases":["multi-head latent attention","latent attention","multi-head latent attention"],
      "summary":"通过联合低秩 KV 潜变量压缩键值表示，并将 RoPE 位置编码路径解耦，减少长上下文 KV Cache 常驻量。",
@@ -525,6 +530,13 @@ def seed_model_intelligence_catalog(db: Session) -> dict[str, int]:
                 db.add(EngineOperatorBinding(engine_key=engine_key, operator_key=op_key, support_status=state,
                     constraints_json=_dump({"version_scope":"upstream documentation; exact release must be pinned"}),
                     evidence_json=_dump({"source":source,"local_runtime_verified":False}))); counts["bindings"] += 1
+    _add_relation(db, "atom", "treecode_attention", "described_in", "research_paper",
+                  "arxiv:2612.18616v1", {"source": TREECODE_ATOM["sources"][0],
+                  "evidence_scope": "preprint_not_runtime_support"})
+    _add_relation(db, "atom", "attention_semantics", "semantic_definition", "semantic_contract", "scaled_dot_product_attention",
+                  {"source":"platform_structural_definition"})
+    _add_relation(db, "atom", "matmul_semantics", "semantic_definition", "semantic_contract", "matrix_multiplication",
+                  {"source":"platform_structural_definition"})
     # Model -> atom, atom -> implementing operator and engine -> operator edges.
     for model_id, atoms in MODEL_ATOMS.items():
         for atom_key in atoms:
@@ -684,7 +696,7 @@ def list_atoms(db: Session, query: str = "", category: str = "", limit: int = 10
         q = q.filter_by(status="active")
     if category: q = q.filter(ModelAtomProfile.category == category)
     rows = q.order_by(ModelAtomProfile.category,ModelAtomProfile.atom_key).limit(max(1,min(limit,300))).all()
-    data = [atom_to_dict(x) for x in rows]
+    data = [{**atom_to_dict(x), **({"atom_role":"legacy_algorithm_reference","canonical_algorithm":"attention_treecode_approx"} if x.atom_key=="treecode_attention" else {"atom_role":"model_semantics"})} for x in rows]
     if query:
         needle = _normal(query)
         data = [x for x in data if needle in _normal(x["key"]+x["name"]+" ".join(x["aliases"])+x["category"]+_dump(x["profile"] ))]
@@ -693,11 +705,19 @@ def list_atoms(db: Session, query: str = "", category: str = "", limit: int = 10
 
 def get_atom(db: Session, key: str) -> dict[str, Any] | None:
     row = db.query(ModelAtomProfile).filter_by(atom_key=key).first()
-    if row: return atom_to_dict(row)
+    from .execution_atoms import model_associations
+    from .algorithm_atoms import model_algorithms
+    def detail(r):
+        data = atom_to_dict(r)
+        return {**data, "execution_atom_associations": model_associations(db, [r.atom_key]),
+                "algorithm_atom_associations": model_algorithms(r.atom_key),
+                **({"atom_role":"legacy_algorithm_reference", "canonical_algorithm":"attention_treecode_approx"}
+                   if r.atom_key=="treecode_attention" else {"atom_role":"model_semantics"})}
+    if row: return detail(row)
     needle = _normal(key)
     for row in db.query(ModelAtomProfile).filter_by(status="active").all():
         if needle in {_normal(row.atom_key),_normal(row.canonical_name),*[_normal(x) for x in json.loads(row.aliases_json or "[]")]}:
-            return atom_to_dict(row)
+            return detail(row)
     return None
 
 
@@ -713,6 +733,8 @@ def get_engine(db: Session, key: str) -> dict[str, Any] | None:
     row = db.query(InferenceEngineProfile).filter_by(engine_key=key).first()
     if not row: return None
     data = engine_to_dict(row)
+    from .engine_synthesis import catalogue
+    data["runtime"] = catalogue(key)
     bindings = db.query(EngineOperatorBinding).filter_by(engine_key=key).all()
     data["operators"] = []
     for binding in bindings:
@@ -756,6 +778,18 @@ def model_graph(db: Session, model_id: str = "", limit: int = 300) -> dict[str, 
                 nodes[nid]={"id":nid,"type":typ,"key":key,"label":title}
         links.append({"source":f"{e.source_type}:{e.source_key}","target":f"{e.target_type}:{e.target_key}","relation":e.relation,
                       "confidence":e.confidence,"evidence":json.loads(e.evidence_json or "{}")})
+    # Project conceptual associations from the same versioned execution catalogue.
+    from .execution_atoms import model_associations
+    atom_keys = [n["key"] for n in nodes.values() if n["type"] == "atom"]
+    from .algorithm_atoms import graph_links
+    graph_links(db, atom_keys, nodes, links, min(limit,1000))
+    for relation in model_associations(db, atom_keys):
+        if len(links) >= min(limit, 1000):
+            break
+        target = "execution_atom:" + relation["execution_atom"]
+        nodes.setdefault(target, {"id":target, "type":"execution_atom", "key":relation["execution_atom"], "label":relation["execution_atom"]})
+        links.append({"source":"atom:"+relation["model_atom"], "target":target,
+                      "relation":relation["relation"], "confidence":None, "evidence":relation})
     return {"nodes":list(nodes.values()),"edges":links,"total_nodes":len(nodes),"total_edges":len(links),"filters":{"model_id":model_id}}
 
 
@@ -802,7 +836,7 @@ def fetch_public_hub_config(repository_id: str, revision: str, timeout: float = 
         raise ValueError("GLM-5.4 is excluded from this model intelligence catalogue")
     owner, repo = repository_id.strip().split("/", 1)
     url = f"https://huggingface.co/{urllib.parse.quote(owner)}/{urllib.parse.quote(repo)}/resolve/{revision.lower()}/config.json"
-    request = urllib.request.Request(url, headers={"Accept":"application/json", "User-Agent":"HeteroForge-Model-Intelligence/1.0.7"})
+    request = urllib.request.Request(url, headers={"Accept":"application/json", "User-Agent":"HeteroForge-Model-Intelligence/1.0.11"})
     opener = urllib.request.build_opener(_HubRedirectHandler())
     try:
         with opener.open(request, timeout=timeout) as response:
@@ -874,6 +908,11 @@ def _extract_atoms(config: dict[str, Any], source_symbols: list[str] | None = No
     if "num_key_value_heads" in config and config.get("num_attention_heads") and config.get("num_key_value_heads") != config.get("num_attention_heads"):
         matches.add("gqa")
     if "num_local_experts" in config or "num_experts" in config or "moe" in model_type or "moe" in architectures: matches.add("moe_routing")
+    declared_treecode = {"treecode_attention", "treecode attention", "birch-tc"}
+    declared_types = config.get("layer_types", [])
+    if (str(config.get("attention_type", "")).casefold() in declared_treecode
+            or isinstance(declared_types, list) and any(isinstance(x, str) and x.casefold() in declared_treecode for x in declared_types)):
+        matches.add("treecode_attention")
     candidates=[]
     # Known but unmodelled layer names are not promoted into the reviewed atom corpus.
     layer_types = config.get("layer_types")
@@ -1059,7 +1098,7 @@ def _fetch_hf_response(url: str, timeout: float, max_bytes: int, expected_host: 
     host = (parsed.hostname or "").casefold()
     if parsed.scheme != "https" or not (host == expected_host or host.endswith("." + expected_host)):
         raise ValueError("Hugging Face metadata URL must use the HTTPS Hugging Face domain")
-    request = urllib.request.Request(url, headers={"Accept":"application/json, text/plain;q=0.9", "User-Agent":"HeteroForge-Model-Intelligence/1.0.7"})
+    request = urllib.request.Request(url, headers={"Accept":"application/json, text/plain;q=0.9", "User-Agent":"HeteroForge-Model-Intelligence/1.0.11"})
     opener = urllib.request.build_opener(_HubRedirectHandler())
     try:
         with opener.open(request, timeout=timeout) as response:
@@ -1208,5 +1247,7 @@ def model_engine_hardware_plan(db: Session, model_id: str, backend_id: str) -> d
             "model_specific_integration": documented_model_engines.get(engine.engine_key),
             "local_installation":"not_probed","performance_evidence":"none","status":"candidate_requires_exact_release_and_runtime_validation" if score else "insufficient_operator_coverage"})
     results.sort(key=lambda x:(x["atom_coverage"],x["engine"]),reverse=True)
+    from .execution_atoms import model_associations
     return {"model_id":model_id,"backend_id":backend_id,"required_atoms":atoms,"engines":results,
+            "execution_atom_associations":model_associations(db, atoms),
             "decision":"candidate_ranking_only","warning":"Upstream documentation links are not proof of local engine installation, model acceptance, device support or measured performance."}

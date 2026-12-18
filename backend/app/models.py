@@ -969,3 +969,107 @@ class ModelKnowledgeRelation(Base):
     confidence: Mapped[float] = mapped_column(Float, default=1.0)
     evidence_json: Mapped[str] = mapped_column(Text, default="{}")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+class KernelRSIEpisode(Base):
+    __tablename__ = 'kernel_rsi_episodes'
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey('projects.id'), index=True)
+    hardware_id: Mapped[int] = mapped_column(ForeignKey('hardware.id'))
+    contract_json: Mapped[str] = mapped_column(Text)
+    budget: Mapped[int] = mapped_column(Integer)
+    revision: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+class KernelRSITrial(Base):
+    __tablename__ = 'kernel_rsi_trials'
+    __table_args__ = (UniqueConstraint('episode_id','fingerprint'), UniqueConstraint('episode_id','ordinal'))
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    episode_id: Mapped[int] = mapped_column(ForeignKey('kernel_rsi_episodes.id'), index=True)
+    ordinal: Mapped[int] = mapped_column(Integer)
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    hypothesis_json: Mapped[str] = mapped_column(Text)
+    jobs_json: Mapped[str] = mapped_column(Text, default='{}')
+    status: Mapped[str] = mapped_column(String(24), default='proposed')
+    report_json: Mapped[str] = mapped_column(Text, default='{}')
+
+class InferenceStrategyRevision(Base):
+    __tablename__ = 'inference_strategy_revisions'
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey('projects.id', ondelete='CASCADE'), index=True)
+    object_name: Mapped[str] = mapped_column(String(64))
+    domain_json: Mapped[str] = mapped_column(Text)
+    digest: Mapped[str] = mapped_column(String(64))
+    parent_id: Mapped[int | None] = mapped_column(ForeignKey('inference_strategy_revisions.id'), nullable=True)
+    evidence_job_id: Mapped[int | None] = mapped_column(ForeignKey('hardware_execution_jobs.id'), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    __table_args__ = (UniqueConstraint('project_id','digest',name='uq_inference_strategy_revision'),)
+
+
+class ExecutionAtomProposal(Base):
+    """Durable custom semantic selectors; published definitions are immutable."""
+    __tablename__ = "execution_atom_proposals"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    atom_key: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
+    selector_key: Mapped[str] = mapped_column(String(260), unique=True, nullable=False)
+    definition_json: Mapped[str] = mapped_column(Text, nullable=False)
+    digest: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="candidate", index=True)
+    review_note: Mapped[str] = mapped_column(Text, default="")
+    reviewed_by: Mapped[str] = mapped_column(String(120), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class ExecutionAtomEvidence(Base):
+    """Link an existing source asset to a previously accepted, scoped RSI trial."""
+    __tablename__ = "execution_atom_evidence"
+    __table_args__ = (
+        UniqueConstraint("trial_id", "kernel_id", "contract_digest", name="uq_execution_atom_evidence"),
+        Index("ix_execution_atom_evidence_lookup", "contract_digest", "hardware_id"),
+    )
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    atom_key: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
+    atom_digest: Mapped[str] = mapped_column(String(64), nullable=False)
+    kernel_id: Mapped[int] = mapped_column(ForeignKey("kernels.id"), nullable=False)
+    trial_id: Mapped[int] = mapped_column(ForeignKey("kernel_rsi_trials.id"), nullable=False)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id"), nullable=False)
+    hardware_id: Mapped[int] = mapped_column(ForeignKey("hardware.id"), nullable=False)
+    contract_digest: Mapped[str] = mapped_column(String(64), nullable=False)
+    source_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    evidence_json: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class AlgorithmCandidate(Base):
+    """Immutable selected joint-search contract and its scoped validation campaign."""
+    __tablename__ = "algorithm_candidates"
+    __table_args__ = (UniqueConstraint("project_id", "digest", name="uq_algorithm_candidate_identity"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    hardware_id: Mapped[int] = mapped_column(ForeignKey("hardware.id"), nullable=False, index=True)
+    digest: Mapped[str] = mapped_column(String(64), nullable=False)
+    contract_json: Mapped[str] = mapped_column(Text, nullable=False)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("model_factory_optimization_jobs.id"), nullable=False, unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class AlgorithmEvolutionRun(Base):
+    __tablename__ = "algorithm_evolution_runs"
+    __table_args__ = (UniqueConstraint("project_id","identity",name="uq_evolution_plan"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id"), index=True)
+    identity: Mapped[str] = mapped_column(String(64))
+    plan_json: Mapped[str] = mapped_column(Text)
+    rounds_json: Mapped[str] = mapped_column(Text, default="[]")
+    revision: Mapped[int] = mapped_column(default=1)
+    __mapper_args__ = {"version_id_col":revision}
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class AlgorithmKnowledge(Base):
+    __tablename__ = "algorithm_knowledge"
+    digest: Mapped[str] = mapped_column(String(64),primary_key=True)
+    run_id: Mapped[int] = mapped_column(ForeignKey("algorithm_evolution_runs.id"),index=True)
+    candidate_id: Mapped[int] = mapped_column(ForeignKey("algorithm_candidates.id"))
+    manifest_json: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=now_utc)

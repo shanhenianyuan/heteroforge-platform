@@ -108,6 +108,7 @@ def build_plan(module_type: str, workload: dict, constraints: dict, objective: s
         "constraints_hash": canonical_hash(constraints),
         "workflow": spec["workflow"],
         "optimization_dimensions": spec["dimensions"],
+        **({"search_space": {"action_endpoint":"/api/inference/search-space/action", "agent_tool":"inference_search_space", "status":"research_only"}, "evolution_endpoint":"/api/algorithm-evolution/action","algorithm_search":{"catalog_endpoint":"/api/model-intelligence/algorithms","search_endpoint":"/api/model-intelligence/algorithms/search","prepare_endpoint":"/api/model-intelligence/algorithms/prepare","agent_tool":"algorithm_atoms","status":"requires_signed_model_quality_for_approximation"}} if module_type=="inference_flow" else {}),
         "candidate_strategies": spec["strategies"],
         "metrics": spec["metrics"],
         "supported_objectives": {k: {"metric": v[0], "direction": v[1]} for k, v in OBJECTIVE_METRICS[module_type].items()},
@@ -175,12 +176,22 @@ def validate_trial_result(job: ModelFactoryOptimizationJob, result: dict) -> dic
     base_value=float(baseline[metric_key]); candidate_value=float(candidate[metric_key])
     delta=(base_value-candidate_value) if direction == "lower" else (candidate_value-base_value)
     constraints=json.loads(job.constraints_json or "{}")
+    if {"algorithm_validation_contract","algorithm_candidate_digest"} & set(constraints):
+        from .algorithm_atoms import validate_report
+        contract=constraints.get("algorithm_validation_contract")
+        if not isinstance(contract,dict): raise ValueError("algorithm candidate contract required")
+        gate=validate_report(contract,constraints.get("algorithm_candidate_digest"),result)
+        if result.get("validated_algorithm_evidence")!=gate:
+            raise ValueError("algorithm-specific Worker validation required")
     tolerance=float(constraints.get("objective_regression_tolerance_pct", 0.0))
     if not math.isfinite(tolerance) or tolerance < 0 or tolerance > 25:
         raise ValueError("objective_regression_tolerance_pct must be between 0 and 25")
     improvement_pct=(delta/abs(base_value)*100.0) if abs(base_value) > 1e-12 else None
     allowed_regression=(abs(base_value)*tolerance/100.0) if abs(base_value) > 1e-12 else 0.0
-    if delta < -allowed_regression:
+    # Multi-objective experiments compare each axis to their paired baseline
+    # in the frontier. A slower but higher-quality observation must stay visible.
+    joint = bool(constraints.get("algorithm_validation_contract",{}).get("evolution"))
+    if not joint and delta < -allowed_regression:
         raise ValueError(f"candidate regresses objective metric {metric_key}: baseline={base_value}, candidate={candidate_value}, direction={direction}")
     if int(result.get("repetitions",0)) < 5:
         raise ValueError("optimization evidence requires at least five clean repetitions")

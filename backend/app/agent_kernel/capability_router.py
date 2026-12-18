@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
+from sqlalchemy.orm import Session
+from ..db import get_db
 
 from .atomic_capabilities import ATOMIC_DOMAINS, get_atomic_capability_registry
 from .capability_matcher import match_capabilities
@@ -51,11 +53,11 @@ def pipeline_catalog():
 
 
 @router.post("/pipelines/{pipeline_id}/compose")
-def compose_atomic_pipeline(pipeline_id: str, body: dict):
+def compose_atomic_pipeline(pipeline_id: str, body: dict, db: Session = Depends(get_db)):
     """Build a deterministic DAG composition from matching atomic capability implementations."""
     if not isinstance(body, dict):
         raise HTTPException(422, "request body must be an object")
     try:
-        return compose_pipeline(pipeline_id, _catalog(), body)
+        return compose_pipeline(pipeline_id, _catalog(), body, db=db)
     except ValueError as exc:
         raise HTTPException(404, str(exc))

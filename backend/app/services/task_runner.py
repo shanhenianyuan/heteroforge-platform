@@ -216,6 +216,13 @@ def build_result(task_type: str, task: Task, inputs: dict, db: Session):
             json.loads(project.source_manifest_json or "{}") if project else {},
             json.loads(project.model_profile_json or "{}") if project else {},
         )
+        if project and "graph_document" in inputs:
+            from .execution_atoms import plan as execution_plan
+            plan["execution_atom_plan"] = execution_plan(db, {
+                "project_id": project.id, "hardware_id": hardware.id if hardware else project.target_hardware_id,
+                "model_id": project.model_name, "model_config": inputs.get("model_config", {}),
+                "graph_document": inputs["graph_document"],
+            }, project_scope=project.id)
         return {**common, **plan}
 
     if task_type == "profile":
@@ -240,7 +247,15 @@ def build_result(task_type: str, task: Task, inputs: dict, db: Session):
                 "workload_profile": workload, "matrix": {"input_length_buckets": [512, 2048, 8192, 32768], "output_length_buckets": [128, 512, 1024], "concurrency": [1, 4, 8, 16, 32], "warmup_requests": 20, "measurement_repetitions": 5}, "metrics_schema": ["TTFT", "TPOT", "P50/P95/P99", "goodput", "output_tokens_per_second", "peak_memory", "energy_per_token"], "measurements": None, "status_note": "尚未完成可信硬件 Worker 任务前，measurement 保持 null。"}
 
     if task_type == "inference_tune":
-        return {**common, "status": "search_plan_ready", "recommended_search": _recommend_inference(inputs, hardware), "measured_trials": [], "measurement_status": "not_run"}
+        result = {**common, "status": "search_plan_ready", "recommended_search": _recommend_inference(inputs, hardware), "measured_trials": [], "measurement_status": "not_run"}
+        if project and "graph_document" in inputs:
+            from .execution_atoms import plan as execution_plan
+            result["execution_atom_plan"] = execution_plan(db, {
+                "project_id": project.id, "hardware_id": hardware.id if hardware else project.target_hardware_id,
+                "model_id": project.model_name, "model_config": inputs.get("model_config", {}),
+                "graph_document": inputs["graph_document"],
+            }, project_scope=project.id)
+        return result
 
     if task_type == "quantize":
         method = inputs.get("method", "AWQ")

@@ -25,8 +25,18 @@ def _text_result(value: Any) -> dict[str, Any]:
 
 
 def _tool_specs() -> list[dict[str, Any]]:
+    from ..services.treecode_catalog import TREECODE_INPUT_SCHEMA
     obj = {"type": "object", "properties": {}, "additionalProperties": True}
     return [
+        {"name":"hforge_algorithm_evolution","description":"Read-only graph extraction, runtime_catalog, synthesize from spec.runtime, plan, list, inspect measured Pareto frontier, archives or TEC knowledge. Requires scoped project.","inputSchema":obj},
+        {"name":"hforge_algorithm_atoms","description":"Read algorithm catalogue, scoped joint candidate search, candidate history or signed evidence audit. No campaign dispatch or deployment.","inputSchema":obj},
+        {"name":"hforge_algorithm_reference","description":"Bounded CPU algorithm reference comparison, never model quality or GPU evidence.","inputSchema":obj},
+        {"name":"hforge_treecode_reference","description":"Bounded CPU Treecode Attention comparison on caller-supplied causal Q/K/V tensors; no GPU, model, or deployment evidence.","inputSchema":TREECODE_INPUT_SCHEMA},
+        {"name":"hforge_list_atom_patterns","description":"List execution pattern definitions and conceptual model-atom relations; no hardware compatibility claims.","inputSchema":{"type":"object","properties":{"query":{"type":"string"},"model_atom":{"type":"string"}},"additionalProperties":False}},
+        {"name":"hforge_get_kernel_source_candidate","description":"Retrieve exact existing Kernel source by ID and expected SHA256 from execution plan. Never executes source.","inputSchema":{"type":"object","properties":{"kernel_id":{"type":"integer"},"expected_source_hash":{"type":"string"}},"required":["kernel_id","expected_source_hash"],"additionalProperties":False}},
+        {"name":"hforge_plan_atom_patterns","description":"Classify actual explicit model graph nodes, preserve dependencies and retrieve existing Kernel source references and re-audited historical RSI evidence. Unknown ops remain unmapped. Read-only.","inputSchema":obj},
+        {"name":"hforge_inference_search_space","description":"Inference strategy catalog, extend, history, generate, learn; project scoped, research only.","inputSchema":obj},
+        {"name":"hforge_kernel_rsi_action","description":"Persistent Kernel RSI episode: create, get, propose, submit, advance, dispatch, evaluate or offline compare/abba/native_bits. Requires project scope; dispatch queues real Worker jobs.","inputSchema":obj},
         {
             "name": "hforge_get_project_context",
             "description": "Read the current HeteroForge project and model-factory context. Does not modify resources.",
@@ -99,7 +109,7 @@ def _tool_specs() -> list[dict[str, Any]]:
         {
             "name": "hforge_evaluate_kernel_validation_gate",
             "description": "Evaluate distinct compile, real execution, numerical correctness, profiler, autotune and regression gates; simulated evidence is never promoted.",
-            "inputSchema": {"type":"object","properties":{"evidence":{"type":"object"}},"additionalProperties":True},
+            "inputSchema": {"type":"object","properties":{"evidence":{"type":"object"},"job_ids":{"type":"object"},"project_id":{"type":"integer"},"hardware_id":{"type":"integer"}},"additionalProperties":True},
         },
         {
             "name": "hforge_build_kernel_validation_plan",
@@ -181,6 +191,33 @@ def _call_tool(name: str, arguments: dict[str, Any], *, project_id_override: int
             }
         finally:
             db.close()
+
+    if name == "hforge_algorithm_evolution":
+        from ..db import SessionLocal
+        from ..services.algorithm_evolution import action
+        with SessionLocal() as db:
+            return action(db,arguments,project_id or None,read_only=True)
+    if name == "hforge_algorithm_atoms":
+        from ..db import SessionLocal
+        from ..services.algorithm_atoms import read_action
+        with SessionLocal() as db:
+            return read_action(db,arguments,project_id or None)
+    if name == "hforge_algorithm_reference":
+        from ..services.algorithm_reference import evaluate
+        return evaluate(arguments)
+    if name == "hforge_treecode_reference":
+        from ..services.treecode_attention import evaluate
+        return evaluate(arguments)
+
+    if name in {"hforge_list_atom_patterns", "hforge_plan_atom_patterns", "hforge_get_kernel_source_candidate"}:
+        from ..db import SessionLocal
+        from ..services import execution_atoms as ea
+        with SessionLocal() as db:
+            if name == "hforge_list_atom_patterns":
+                return ea.catalogue(db, arguments.get("query", ""), arguments.get("model_atom", ""))
+            if name == "hforge_get_kernel_source_candidate":
+                return ea.get_source_candidate(db, arguments.get("kernel_id"), arguments.get("expected_source_hash"))
+            return ea.plan(db, arguments, project_scope=project_id or None)
 
     intelligence_tools = {"hforge_search_model_atoms", "hforge_get_model_atom_profile", "hforge_search_inference_engines",
         "hforge_get_inference_engine_profile", "hforge_search_inference_operators", "hforge_get_model_knowledge_graph",
@@ -278,8 +315,28 @@ def _call_tool(name: str, arguments: dict[str, Any], *, project_id_override: int
             if not hardware: return {"error":"hardware_profile_not_found"}
             return recommend_kernel_level(arguments.get("operator", ""), arguments.get("shape", {}),
                 arguments.get("dtype", "unknown"), hardware, arguments.get("history", []))
+        if name == "hforge_inference_search_space":
+            from ..services.inference_search_space import execute_action
+            from ..db import SessionLocal
+            if not project_id: raise ValueError("project_scope_required")
+            with SessionLocal() as db:
+                result=execute_action(db,arguments,project_scope=project_id); db.commit(); return result
+        if name == "hforge_kernel_rsi_action":
+            from ..services.kernel_rsi import execute_action
+            from ..db import SessionLocal
+            with SessionLocal() as db:
+                result = execute_action(db, arguments, project_scope=project_id)
+                db.commit()
+                return result
         if name == "hforge_evaluate_kernel_validation_gate":
-            return evaluate_validation_state(arguments.get("evidence", arguments))
+            if "job_ids" in arguments:
+                from ..services.kernel_evidence import audit_kernel_evidence
+                from ..db import SessionLocal
+                pid = arguments.get("project_id") or project_id
+                if project_id and pid != project_id: raise ValueError("project_scope_violation")
+                with SessionLocal() as db:
+                    return audit_kernel_evidence(db, pid, arguments.get("hardware_id"), arguments["job_ids"])
+            return {**evaluate_validation_state(arguments.get("evidence", arguments)), "evidence_mode":"hypothetical_flags", "promotion_authorized":False}
         if name == "hforge_build_kernel_validation_plan":
             pid = int(arguments.get("project_id") or project_id or 0)
             if not pid: raise ValueError("project_id is required; bind the HeteroForge session to a project")
@@ -323,7 +380,9 @@ def _call_tool(name: str, arguments: dict[str, Any], *, project_id_override: int
         from ..agent_kernel.pipeline_composer import compose_pipeline
         request = dict(arguments)
         pipeline_id = str(request.pop("pipeline_id"))
-        return compose_pipeline(pipeline_id, catalog, request)
+        from ..db import SessionLocal
+        with SessionLocal() as db:
+            return compose_pipeline(pipeline_id, catalog, request, db=db, project_scope=project_id or None)
     raise ValueError(f"Unknown HeteroForge MCP tool: {name}")
 
 
@@ -342,7 +401,7 @@ def _dispatch(message: dict[str, Any]) -> dict[str, Any] | None:
         return {"jsonrpc": "2.0", "id": request_id, "result": {
             "protocolVersion": selected,
             "capabilities": {"tools": {"listChanged": False}},
-            "serverInfo": {"name": "heteroforge-model-factory", "version": "1.0.7"},
+            "serverInfo": {"name": "heteroforge-model-factory", "version": "1.0.18"},
         }}
     if method == "ping":
         return {"jsonrpc": "2.0", "id": request_id, "result": {}}

@@ -290,6 +290,13 @@ class TestV073:
         digest=hashlib.sha256(artifact.read_bytes()).hexdigest()
         job.result_json=json.dumps({"artifact_id":"compile-1","artifact_hash":digest,"source_hash":"b"*64,
             "verified_artifacts":[{"path":"kernel.o","sha256":digest}]})
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from cryptography.hazmat.primitives.serialization import Encoding, PrivateFormat, PublicFormat, NoEncryption
+        import base64
+        key = Ed25519PrivateKey.generate()
+        monkeypatch.setenv("HETEROFORGE_WORKER_ATTESTATION_PRIVATE_KEY_B64", base64.b64encode(key.private_bytes(Encoding.Raw, PrivateFormat.Raw, NoEncryption())).decode())
+        monkeypatch.setenv("HETEROFORGE_WORKER_ATTESTATION_PUBLIC_KEY_B64", base64.b64encode(key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)).decode())
+        job.result_json = json.dumps(hardware_jobs._worker_attest(json.loads(job.result_json), job))
         self.db.commit();monkeypatch.setattr(hardware_jobs,"ARTIFACT_DIR",tmp_path)
         found=hardware_jobs._resolve_job_artifact(self.db,project_id=project.id,hardware_id=hw.id,artifact_id="compile-1")
         assert found and found["sha256"]==digest and found["source_hash"]=="b"*64

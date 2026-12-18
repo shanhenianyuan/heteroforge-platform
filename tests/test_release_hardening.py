@@ -126,7 +126,9 @@ def test_migration_revision_is_versioned_and_checksums_its_plan():
 def test_production_frontend_csp_blocks_arbitrary_plain_http_origins():
     nginx = (ROOT / "frontend" / "nginx.conf").read_text(encoding="utf-8")
     policy_line = next(line for line in nginx.splitlines() if "Content-Security-Policy" in line)
-    assert "connect-src 'self' https: tauri:" in policy_line
+    assert "connect-src 'self'" in policy_line
+    assert "https:" in policy_line and "wss:" in policy_line and "ws:" in policy_line
+    assert "tauri:" in policy_line
     assert "http://127.0.0.1:*" in policy_line
     assert "http://localhost:*" in policy_line
     assert "connect-src 'self' http: https:" not in policy_line

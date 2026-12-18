@@ -1,0 +1,3 @@
+-r requirements-dev.txt
+onnx==1.18.0
+scikit-learn==1.10.0

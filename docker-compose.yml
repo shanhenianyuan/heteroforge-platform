@@ -343,6 +343,8 @@ services:
   frontend:
     build: ./frontend
     container_name: heteroforge-web
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       backend:
         condition: service_healthy

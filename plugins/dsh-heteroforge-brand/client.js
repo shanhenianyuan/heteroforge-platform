@@ -120,8 +120,8 @@ window.__ModuleLoader__.load({
 
     function cleanProductTitle(value) {
       return text(value)
-        .replace(/^\s*(?:DeepSeek\s+Harness|DSH(?:\s+Web\s+UI)?)\s*(?:[|·—–-]\s*)?/i, '')
-        .replace(/\s*(?:[|·—–-]\s*)?(?:DeepSeek\s+Harness|DSH(?:\s+Web\s+UI)?)\s*$/i, '')
+        .replace(/^\s*(?:深度求索|DeepSeek\s+Harness|DSH(?:\s+Web\s+UI)?)\s*(?:[|·—–-]\s*)?/i, '')
+        .replace(/\s*(?:[|·—–-]\s*)?(?:深度求索|DeepSeek\s+Harness|DSH(?:\s+Web\s+UI)?)\s*$/i, '')
         .trim()
     }
 
@@ -144,10 +144,9 @@ window.__ModuleLoader__.load({
 
         const apply = () => {
           const current = document.title
-          if (!current.includes('HeteroForge')) {
-            const base = cleanProductTitle(current)
-            document.title = base ? `${base} · HeteroForge` : browserTitle
-          }
+          const base = cleanProductTitle(current)
+          const nextTitle = /HeteroForge/i.test(base) ? base : (base ? `${base} · HeteroForge` : browserTitle)
+          if (current !== nextTitle) document.title = nextTitle
           if (icon.getAttribute('href') !== iconUrl) icon.setAttribute('href', iconUrl)
           if (!icon.isConnected) document.head.appendChild(icon)
         }

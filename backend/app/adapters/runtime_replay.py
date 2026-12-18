@@ -1,0 +1,121 @@
+"""Batched greedy autoregressive reference with explicit bounded rolling state."""
+
+import time
+import numpy as np
+from ..services.execution_atoms import digest
+from ..services.runtime_trace import describe, summarize, SIDES
+from ..services.engine_synthesis import CPU, REVISION
+
+
+def replay(requests, config, forward, shape, candidate, clock=time.perf_counter_ns):
+    m, k, vocab = shape
+    if k % vocab or not 1 <= k // vocab <= 256 or any(max(r["prompt"]) >= vocab for r in requests):
+        raise ValueError("runtime requires context × vocab one-hot inputs")
+    width = k // vocab
+    parts = set(config["components"]) if candidate else {"fcfs", "single"}
+    batch = config["batch"] if candidate else 1
+    chunk = config["chunk"] if candidate else 0
+    if not 1 <= batch <= m or parts - CPU - {"cpu"}:
+        raise ValueError("unsupported CPU recipe")
+    rows = [dict(id=i, r=r, pos=0, state=(), output=[], stamps=[]) for i, r in enumerate(requests)]
+    pending = []
+    live = []
+    cache = {}
+    cursor = 0
+    finished = 0
+    calls = 0
+    skipped = 0
+    retries = 0
+    epoch = clock()
+
+    def now():
+        return (clock() - epoch) / 1e6
+
+    while finished < len(rows):
+        instant = now()
+        while cursor < len(rows) and rows[cursor]["r"]["arrival_ms"] <= instant:
+            pending.append(rows[cursor])
+            cursor += 1
+        if not (pending or live):
+            time.sleep(max(0, rows[cursor]["r"]["arrival_ms"] - now()) / 1000)
+            continue
+        if "priority" in parts:
+            pending.sort(key=lambda a: a["r"]["priority"])
+        while pending and len(live) < batch:
+            a = pending.pop(0)
+            a["start"] = now()
+            r = a["r"]
+            p = r["prompt"]
+            size = min(16, len(p) - 1)
+            if "prefix" in parts and size:
+                key = (r["tenant"], tuple(p[:size]))
+                a["cache_key"] = key
+                if key in cache:
+                    a["state"] = cache[key]
+                    a["pos"] = size
+                    skipped += size
+            live.append(a)
+        # Each turn consumes at most a prefill chunk or one decode step per row.
+        todo = list(live)
+        for _ in range(chunk or max(1, max(len(a["r"]["prompt"]) - a["pos"] for a in todo))):
+            z = np.zeros((m, k), np.float32)
+            for i, a in enumerate(todo):
+                p = a["r"]["prompt"]
+                if a["pos"] < len(p):
+                    token = p[a["pos"]]
+                    a["pos"] += 1
+                else:
+                    token = a["output"][-1]
+                state = a["state"] = (a["state"] + (token,))[-width:]
+                if "cache_key" in a and a["pos"] == len(a["cache_key"][1]):
+                    cache[a["cache_key"]] = state
+                for offset, t in enumerate(state, width - len(state)):
+                    z[i, offset * vocab + t] = 1.0
+            try:
+                logits = forward(z, candidate)
+            except InterruptedError:
+                if "retry" not in parts:
+                    raise
+                retries += 1
+                logits = forward(z, candidate)
+            calls += 1
+            if not np.isfinite(logits).all():
+                raise ValueError("invalid decode logits")
+            next_turn = []
+            for i, a in enumerate(todo):
+                r = a["r"]
+                if a["pos"] < len(r["prompt"]):
+                    next_turn.append(a)
+                    continue
+                a["output"].append(int(logits[i].argmax()))
+                a["stamps"].append(now())
+                if len(a["output"]) == r["max_new_tokens"]:
+                    live.remove(a)
+                    finished += 1
+            todo = next_turn
+            if not todo:
+                break
+    return [
+        dict(id=a["id"], start_ms=a["start"], tokens_ms=a["stamps"], output_hash=digest(a["output"]))
+        for a in rows
+    ], dict(forward_calls=calls, prefix_steps_skipped=skipped, retries=retries)
+
+
+def benchmark(requests, config, forward, shape):
+    if (
+        config["revision"] != REVISION
+        or config["engine"] != "cpu-linear"
+        or config["version"] != "1"
+        or config["backend"] != "cpu"
+        or describe(requests) != config["trace"]
+    ):
+        raise ValueError("unbound CPU runtime or workload")
+    raw = {s: [] for s in SIDES}
+    profiles = {s: [] for s in SIDES}
+    for i in range(config["repetitions"] + 1):
+        for side in SIDES if i % 2 else reversed(SIDES):
+            events, profile = replay(requests, config, forward, shape, side == "candidate")
+            if i:
+                raw[side].append(events)
+                profiles[side].append(profile)
+    return raw, profiles, summarize(raw, config)

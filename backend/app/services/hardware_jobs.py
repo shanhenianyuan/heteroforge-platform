@@ -33,6 +33,10 @@ OPERATIONS={"probe_device":"device_probe","compile_kernel":"compile_kernel","run
 
 def utc_now(): return datetime.now(timezone.utc)
 def _enabled(name): return os.getenv(name,"false").lower() in {"1","true","yes","on"}
+def _file_sha256(path: Path) -> str:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
 def canonical_hash(payload: dict[str,Any])->str:
     return hashlib.sha256(json.dumps(payload,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()).hexdigest()
 
@@ -44,6 +48,10 @@ def enqueue_hardware_job(db: Session, *, project_id: int, hardware_id: int, oper
         raise ValueError("hardware request must be an object up to 1 MB")
     if not db.get(Project,project_id): raise ValueError("project not found")
     if not db.get(Hardware,hardware_id): raise ValueError("hardware not found")
+    if task_id is not None:
+        task = db.get(Task, task_id)
+        if not task or (task.project_id, task.hardware_id) != (project_id, hardware_id):
+            raise ValueError("task/project/hardware scope mismatch")
     # Vendor adapters receive structured operation arguments only. Reject command
     # execution primitives recursively, not just at the JSON root.
     forbidden={"command","cmd","shell","script","pre_exec","post_exec","executable","argv","subprocess","exec_command"}
@@ -202,6 +210,9 @@ def _resolve_job_artifact(db: Session, *, project_id: int, hardware_id: int, art
             payload = json.loads(prior.result_json or "{}")
         except Exception:
             continue
+        sig = payload.get("worker_attestation", {})
+        if sig.get("job_id") != prior.id or sig.get("operation") != prior.operation or sig.get("request_sha256") != prior.request_sha256 or not verify_worker_attestation(sig, evidence=payload):
+            continue
         matches = []
         if payload.get("artifact_id") == target:
             matches.append({"source_hash": payload.get("source_hash") or payload.get("source_model_hash"), "artifact_hash": payload.get("artifact_hash")})
@@ -223,7 +234,7 @@ def _resolve_job_artifact(db: Session, *, project_id: int, hardware_id: int, art
             candidate = (root / str(item.get("path") or "")).resolve()
             if root not in candidate.parents or not candidate.is_file():
                 continue
-            actual = hashlib.sha256(candidate.read_bytes()).hexdigest()
+            actual = _file_sha256(candidate)
             if not hmac.compare_digest(actual, expected_hash):
                 continue
             return {"artifact_id": target, "path": str(candidate), "sha256": actual,
@@ -267,7 +278,7 @@ def _resolve_request_artifacts(db: Session, job: HardwareExecutionJob, request: 
             candidate = (root / str(fetched.get("path") or "")).resolve()
             if root not in candidate.parents or not candidate.is_file():
                 raise EvidenceContractError("external artifact resolver path escapes the current job directory or is missing")
-            actual = hashlib.sha256(candidate.read_bytes()).hexdigest()
+            actual = _file_sha256(candidate)
             if not hmac.compare_digest(actual, expected_hash) or not hmac.compare_digest(str(fetched.get("sha256", "")).lower(), actual):
                 raise EvidenceContractError("external artifact bytes do not match the requested SHA256")
             item = {"artifact_id": str(artifact_id), "path": str(candidate), "relative_path": candidate.relative_to(root).as_posix(),
@@ -338,7 +349,7 @@ def _record_kernel_benchmark(db: Session, job: HardwareExecutionJob, request: di
     p50 = float(metrics["p50_us"]); p95 = float(metrics["p95_us"])
     fingerprint = result["hardware_fingerprint"]
     fkey = canonical_hash(fingerprint)
-    baseline = db.query(AgentKernelBenchmarkBaseline).filter_by(hardware_id=job.hardware_id,
+    baseline = db.query(AgentKernelBenchmarkBaseline).filter_by(project_id=job.project_id, hardware_id=job.hardware_id,
         kernel_key=kernel_key, workload_hash=workload_hash, fingerprint_key=fkey, status="approved").first()
     regression = ((p95 - baseline.p95_us) / baseline.p95_us * 100.0) if baseline and baseline.p95_us > 0 else None
     threshold = max(1.0, float(os.getenv("HETEROFORGE_KERNEL_REGRESSION_THRESHOLD_PCT", "5")))
@@ -355,9 +366,10 @@ def _record_kernel_benchmark(db: Session, job: HardwareExecutionJob, request: di
         result["performance_regression"] = {"baseline_id": baseline.id, "regression_pct": row.regression_pct,
             "threshold_pct": threshold, "gate_status": gate}
     else:
-        candidate = db.query(AgentKernelBenchmarkBaseline).filter_by(hardware_id=job.hardware_id,
+        candidate = db.query(AgentKernelBenchmarkBaseline).filter_by(project_id=job.project_id, hardware_id=job.hardware_id,
             kernel_key=kernel_key, workload_hash=workload_hash, fingerprint_key=fkey, status="candidate").first()
-        if not candidate:
+        occupied = db.query(AgentKernelBenchmarkBaseline).filter_by(hardware_id=job.hardware_id, kernel_key=kernel_key, workload_hash=workload_hash, fingerprint_key=fkey).first()
+        if not candidate and not occupied:
             db.add(AgentKernelBenchmarkBaseline(project_id=job.project_id, hardware_id=job.hardware_id,
                 kernel_key=kernel_key, source_hash=source_hash, workload_hash=workload_hash, fingerprint_key=fkey,
                 hardware_fingerprint_json=json.dumps(fingerprint, ensure_ascii=False), p50_us=p50, p95_us=p95,
@@ -407,6 +419,17 @@ def process_hardware_job(job_id: int) -> None:
         request=json.loads(job.request_json or "{}")
         if canonical_hash(request)!=job.request_sha256:
             raise RuntimeError("queued request integrity check failed")
+        if job.operation in {"optimize_operator","optimize_communication","optimize_inference","optimize_scheduling"}:
+            from ..models import ModelFactoryOptimizationJob
+            from .algorithm_atoms import bound_campaign
+            campaign=db.get(ModelFactoryOptimizationJob,int(request.get("model_factory_job_id",0)))
+            if campaign is None: raise EvidenceContractError("optimization campaign missing")
+            algorithm_binding=bound_campaign(db,campaign,request)
+            if algorithm_binding is not None:
+                from .algorithm_evolution import verify_lineage
+                verify_lineage(db,algorithm_binding[1])
+            if algorithm_binding is not None and (job.operation!="optimize_inference" or (job.project_id,job.hardware_id)!=(algorithm_binding[0].project_id,algorithm_binding[0].hardware_id) or campaign.hardware_job_id!=job.id or campaign.status not in {"queued","running"}):
+                raise EvidenceContractError("algorithm job scope mismatch")
         job.progress=5;job.heartbeat_at=utc_now();db.commit()
         # Long compiler/training jobs keep their lease alive using a separate DB session.
         import threading
@@ -478,7 +501,10 @@ def process_hardware_job(job_id: int) -> None:
             _validate_fingerprint_matches_hardware(result["hardware_fingerprint"], hardware)
         if job.operation=="probe_device":
             pass  # A valid versioned hardware fingerprint plus worker attestation is the probe evidence.
-        elif job.operation=="compile_kernel":adapter.validate_execution_evidence("compile_kernel",result)
+        elif job.operation=="compile_kernel":
+            adapter.validate_execution_evidence("compile_kernel",result)
+            if result.get("source_hash") != request.get("source_hash"):
+                raise EvidenceContractError("compile source hash does not match submitted request")
         elif job.operation=="run_kernel":
             adapter.validate_execution_evidence("correctness",result)
             for field in ("source_hash", "reference_hash", "test_manifest_hash"):
@@ -554,7 +580,7 @@ def process_hardware_job(job_id: int) -> None:
                 candidate=(root/rel).resolve()
                 if root not in candidate.parents or not candidate.is_file():
                     raise RuntimeError("adapter artifact path escapes output directory or does not exist")
-                digest=hashlib.sha256(candidate.read_bytes()).hexdigest()
+                digest=_file_sha256(candidate)
                 declared=item.get("sha256") if isinstance(item,dict) else None
                 if declared and not hmac.compare_digest(digest,str(declared).lower()):
                     raise RuntimeError("adapter artifact hash mismatch")
@@ -590,6 +616,10 @@ def process_hardware_job(job_id: int) -> None:
             evidence_hash = str(result.get("evidence_artifact_hash", "")).lower()
             if not evidence_hash or evidence_hash not in verified_hashes:
                 raise EvidenceContractError("evidence_artifact_hash must match a Worker-verified artifact file")
+            from .algorithm_atoms import worker_validate
+            algorithm_evidence=worker_validate(db,campaign,job,request,result,resolved_artifacts,output_dir)
+            if algorithm_evidence is not None:
+                result["validated_algorithm_evidence"]=algorithm_evidence
             result["validated_trial_evidence"] = validate_trial_result(campaign, result)
         result=_worker_attest(result,job)
         if not verify_worker_attestation(result.get("worker_attestation", {}), evidence=result):

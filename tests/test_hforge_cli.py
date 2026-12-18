@@ -11,35 +11,34 @@ from contextlib import redirect_stderr
 
 CLI_ROOT = Path(__file__).resolve().parents[1] / "cli"
 sys.path.insert(0, str(CLI_ROOT))
-from hforge.main import API, ForgeUI, dsh_runtime_info, main, node_version_supported
+from hforge.main import API, ForgeUI, dsh_runtime_info, main, node_version_supported, shell_node_supported
 
 
 class HForgeCliTests(unittest.TestCase):
-    def _info(self, home: Path, node: str, dsh: str, tui: str, installed=True):
+    def _info(self, home: Path, node: str, dsh: str, tui: str | None = None, installed=True):
         return {
             "node": node, "node_version": "24.22.3", "node_ready": True,
             "dsh_entry": dsh, "dsh_version": "0.2.3-alpha.4", "dsh_ready": True,
-            "tui_entry": tui, "tui_version": "0.2.2",
-            "tui_profile": str(home / "profiles/tui"),
-            "tui_profile_installed": installed, "dsh_home": str(home),
-            "expected_dsh_version": "0.2.3-alpha.4", "expected_tui_version": "0.2.2",
+            "dsh_home": str(home), "expected_dsh_version": "0.2.3-alpha.4",
             "brand_source": "/opt/hforge/plugins/hforge-dsh-web-brand",
-            "brand_plugin_ready": True, "brand_plugin_version": "1.0.5", "expected_brand_plugin_version": "1.0.5",
+            "brand_plugin_ready": True, "brand_plugin_version": "1.0.9", "expected_brand_plugin_version": "1.0.9",
         }
 
-    def test_cli_uses_gblelis_dsh_tui_and_official_dsh_web_profile_not_opentui(self):
+    def test_cli_uses_first_party_shell_and_official_web_profile_without_dsh_tui_dependency(self):
         project = (CLI_ROOT / "pyproject.toml").read_text()
+        manifest = (Path(__file__).resolve().parents[1] / "scripts/install_cli.py").read_text()
         self.assertIn('hforge = "hforge.main:main"', project)
         self.assertIn('dependencies = []', project)
-        self.assertFalse((CLI_ROOT / "tui").exists())
+        self.assertIn('hforge = ["*.mjs"]', project)
         source = (CLI_ROOT / "hforge" / "main.py").read_text()
-        profile = (CLI_ROOT / "hforge" / "dsh_profile.py").read_text()
-        self.assertIn('"--dsh-bin"', source)
+        shell = (CLI_ROOT / "hforge" / "tui.mjs").read_text()
+        self.assertIn('Path(__file__).with_name("tui.mjs")', source)
         self.assertIn('"--profile", "web"', source)
-        self.assertIn('TUI_PROFILE = "tui"', profile)
-        self.assertIn("@gblelis/dsh-tui-bundle", profile)
-        self.assertNotIn("opentui", source.lower())
-        self.assertNotIn("solid-js", source.lower())
+        self.assertIn("HETEROFORGE", shell)
+        self.assertIn("/api/agent/sessions", shell)
+        self.assertIn("/api/agent/runs/", shell)
+        self.assertNotIn("@gblelis/dsh-tui", manifest)
+        self.assertNotIn("HFORGE_DSH_TUI_ENTRY", manifest)
         self.assertIn("BRAND_PACKAGE", source)
         self.assertIn("brand_plugin_ready", source)
 
@@ -57,47 +56,42 @@ class HForgeCliTests(unittest.TestCase):
         self.assertIn("HFORGE_DSH_HOME:-", launcher_text)
         self.assertIn("/hforge/dsh-home", launcher_text)
         self.assertIn("HFORGE_DSH_ENTRY", launcher_text)
-        self.assertIn("HFORGE_DSH_TUI_ENTRY", launcher_text)
+        self.assertNotIn("HFORGE_DSH_TUI_ENTRY", launcher_text)
+        self.assertTrue((home / "data/hforge/cli/hforge/tui.mjs").is_file())
         self.assertNotIn("cli/tui", launcher_text)
         env["PATH"] = str(launcher.parent) + os.pathsep + env.get("PATH", "")
         version = subprocess.run([str(launcher), "--version"], env=env, capture_output=True, text=True)
-        self.assertEqual("hforge 1.0.7", version.stdout.strip())
+        self.assertEqual("hforge " + (Path(__file__).resolve().parents[1] / "VERSION").read_text().strip(), version.stdout.strip())
 
-    def test_tui_launches_gblelis_frontend_with_explicit_alpha4_dsh_bin(self):
+    def test_native_shell_uses_shared_agent_server_without_dsh_tui_profile(self):
         home = Path(tempfile.mkdtemp())
-        node, dsh, tui = "/opt/node/bin/node", "/opt/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js", "/opt/dsh/node_modules/@gblelis/dsh-tui/lib/bin.js"
-        info = self._info(home, node, dsh, tui)
-        patch_file = home / "hforge.patch.yml"
-        patch_file.write_text("overlay")
+        node, dsh = "/opt/node/bin/node", "/opt/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js"
+        info = self._info(home, node, dsh)
         ui = ForgeUI(API("https://forge.example", "token"), project_id=42)
         with patch("hforge.main.dsh_runtime_info", return_value=info), \
-             patch.dict(os.environ, {"HFORGE_DSH_MCP_PATCH": str(patch_file)}), \
+             patch.dict(os.environ, {"HFORGE_NODE_BIN": node}), \
              patch.object(ui.api, "request", return_value={}), \
-             patch("hforge.main._ensure_tui") as ensure, \
+             patch("hforge.main._node_version", return_value=(22, 16, 0)), \
              patch("hforge.main.subprocess.call", return_value=0) as call:
             self.assertEqual(0, ui.run())
-        ensure.assert_called_once()
         command = call.call_args.args[0]
-        env = call.call_args.kwargs["env"]
-        self.assertEqual(command, [node, tui, "--dsh-bin", dsh, "--home", str(home), "--", "--patch", str(patch_file)])
-        self.assertEqual("https://forge.example", env["HFORGE_URL"])
-        self.assertEqual("token", env["HFORGE_TOKEN"])
-        self.assertEqual("42", env["HFORGE_PROJECT_ID"])
+        self.assertEqual(node, command[0])
+        self.assertTrue(command[1].endswith("/hforge/tui.mjs"))
+        self.assertEqual(["--url", "https://forge.example", "--project-id", "42"], command[2:])
+        self.assertEqual("token", call.call_args.kwargs["env"].get("HFORGE_TOKEN"))
+        self.assertNotIn("token", command)
 
-    def test_tui_continue_passes_native_continue_flag(self):
+    def test_native_shell_resume_uses_agent_server_resume_flag(self):
         home = Path(tempfile.mkdtemp())
-        node, dsh, tui = "/opt/node", "/opt/dsh/lib/bin.js", "/opt/tui/lib/bin.js"
-        info = self._info(home, node, dsh, tui)
-        patch_file = home / "hforge.patch.yml"
-        patch_file.write_text("overlay")
+        node, dsh = "/opt/node", "/opt/dsh/lib/bin.js"
+        info = self._info(home, node, dsh)
         ui = ForgeUI(API("http://localhost:8080"))
         with patch("hforge.main.dsh_runtime_info", return_value=info), \
-             patch.dict(os.environ, {"HFORGE_DSH_MCP_PATCH": str(patch_file)}), \
              patch.object(ui.api, "request", return_value={}), \
-             patch("hforge.main._ensure_tui"), \
+             patch("hforge.main._node_version", return_value=(22, 16, 0)), \
              patch("hforge.main.subprocess.call", return_value=0) as call:
             self.assertEqual(0, ui.run(resume=True))
-        self.assertEqual("--continue", call.call_args.args[0][-1])
+        self.assertEqual("--resume", call.call_args.args[0][-1])
 
     def test_web_launches_official_dsh_web_profile_using_same_home_and_overlay(self):
         home = Path(tempfile.mkdtemp())
@@ -112,7 +106,7 @@ class HForgeCliTests(unittest.TestCase):
              patch("hforge.main._ensure_web_brand") as ensure_brand, \
              patch("hforge.main.verify_web_profile") as verify, \
              patch("hforge.main.subprocess.call", return_value=0) as call:
-            self.assertEqual(0, ui.run_web(host="127.0.0.1", port=3081, no_open=True))
+            self.assertEqual(0, ui.run_web(host="127.0.0.1", port=3081, no_open=True, standalone=True))
         ensure_brand.assert_called_once()
         verify.assert_called_once()
         command = call.call_args.args[0]
@@ -122,6 +116,69 @@ class HForgeCliTests(unittest.TestCase):
         self.assertEqual("secret", env["HFORGE_TOKEN"])
         self.assertEqual("9", env["HFORGE_PROJECT_ID"])
 
+
+
+    def test_integrated_web_uses_public_mount_and_host_trust_through_one_portal(self):
+        home = Path(tempfile.mkdtemp())
+        node, dsh = "/opt/node", "/opt/dsh/lib/bin.js"
+        info = self._info(home, node, dsh)
+        patch_file = home / "hforge.patch.yml"
+        patch_file.write_text("overlay")
+        ui = ForgeUI(API("http://localhost:8080"))
+
+        class FakeProcess:
+            stdout = []
+            def wait(self): return 0
+        with patch("hforge.main.dsh_runtime_info", return_value=info), \
+             patch.dict(os.environ, {"HFORGE_DSH_MCP_PATCH": str(patch_file), "HFORGE_NODE_BIN": node}), \
+             patch.object(ui.api, "request", return_value={}), \
+             patch("hforge.main._ensure_web_brand"), \
+             patch("hforge.main.verify_web_profile"), \
+             patch("hforge.main._default_web_host", return_value="127.0.0.1"), \
+             patch("hforge.main.subprocess.Popen", return_value=FakeProcess()) as popen:
+            self.assertEqual(0, ui.run_web(no_open=True, portal_url="https://forge.example"))
+        command = popen.call_args.args[0]
+        self.assertEqual(["--host", "127.0.0.1", "--port", "3080", "--no-open", "--public-url", "https://forge.example/dsh/", "--trusted-host", "forge.example"], command[-9:])
+        self.assertEqual("https://forge.example/dsh/", ui._integrated_portal_url("https://forge.example")[0])
+        self.assertEqual("forge.example", ui._integrated_portal_url("https://forge.example")[1])
+        self.assertIn("hforge_view=agent_console", ui._portal_url_with_token("https://forge.example", "launch-token"))
+
+
+    def test_default_web_host_prefers_docker_bridge_gateway_and_supports_explicit_override(self):
+        from hforge.main import _default_web_host
+        with patch.dict(os.environ, {"HFORGE_DSH_BIND_HOST": "127.0.0.1"}, clear=False):
+            self.assertEqual("127.0.0.1", _default_web_host())
+        with patch.dict(os.environ, {"HFORGE_DSH_BIND_HOST": "0.0.0.0"}, clear=False):
+            with self.assertRaises(RuntimeError):
+                _default_web_host()
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("HFORGE_DSH_BIND_HOST", None)
+            with patch("hforge.main._docker_bridge_gateway", return_value="127.0.0.1"):
+                self.assertEqual("127.0.0.1", _default_web_host())
+
+    def test_integrated_portal_requires_origin_root_and_valid_authority(self):
+        for value in ("https://forge.example/console", "https://forge.example:99999", "https://forge.example:abc"):
+            with self.assertRaises(RuntimeError):
+                ForgeUI._integrated_portal_url(value)
+        self.assertEqual(("https://[::1]/dsh/", "[::1]"), ForgeUI._integrated_portal_url("https://[::1]/"))
+
+    def test_integrated_mount_rejects_unsafe_portal_urls_and_wildcard_listener(self):
+        for value in ("javascript:alert(1)", "https://user:pass@forge.example", "https://forge.example/?x=1", "https://forge.example/console/"):
+            with self.assertRaises(RuntimeError):
+                ForgeUI._integrated_portal_url(value)
+        home = Path(tempfile.mkdtemp())
+        info = self._info(home, "/opt/node", "/opt/dsh/lib/bin.js")
+        patch_file = home / "hforge.patch.yml"; patch_file.write_text("overlay")
+        ui = ForgeUI(API("http://localhost:8080"))
+        err = io.StringIO()
+        with patch("hforge.main.dsh_runtime_info", return_value=info), \
+             patch.dict(os.environ, {"HFORGE_DSH_MCP_PATCH": str(patch_file)}), \
+             patch.object(ui.api, "request", return_value={}), \
+             patch("hforge.main._ensure_web_brand"), patch("hforge.main.verify_web_profile"), \
+             patch("hforge.main.subprocess.Popen") as popen, redirect_stderr(err):
+            self.assertEqual(2, ui.run_web(host="0.0.0.0", no_open=True))
+        popen.assert_not_called()
+        self.assertIn("wildcard", err.getvalue())
 
     def test_web_refuses_to_launch_when_brand_bundle_cannot_be_repaired(self):
         home = Path(tempfile.mkdtemp())
@@ -154,33 +211,26 @@ class HForgeCliTests(unittest.TestCase):
                  patch.object(ui.api, "request", return_value={}), \
                  patch("hforge.main._ensure_web_brand"), \
                  patch("hforge.main.verify_web_profile"), \
-                 patch("hforge.main.subprocess.call") as call, redirect_stderr(err):
+                 patch("hforge.main.subprocess.Popen") as call, redirect_stderr(err):
                 self.assertEqual(2, ui.run_web(host=host, port=port))
             call.assert_not_called()
             self.assertIn(expected, err.getvalue())
 
     def test_node_version_constraints_are_strict(self):
+        self.assertTrue(shell_node_supported((18, 0, 0)))
+        self.assertTrue(shell_node_supported((22, 16, 0)))
+        self.assertFalse(shell_node_supported((16, 20, 0)))
         self.assertTrue(node_version_supported((24, 22, 3)))
         self.assertTrue(node_version_supported((26, 13, 1)))
         self.assertFalse(node_version_supported((24, 9, 0)))
         self.assertFalse(node_version_supported((25, 0, 0)))
 
-    def test_failed_tui_profile_setup_does_not_fallback(self):
-        home = Path(tempfile.mkdtemp())
-        node, dsh, tui = "/opt/node", "/opt/dsh/lib/bin.js", "/opt/tui/lib/bin.js"
-        info = self._info(home, node, dsh, tui, installed=False)
-        patch_file = home / "hforge.patch.yml"
-        patch_file.write_text("overlay")
-        ui = ForgeUI(API("http://localhost:8080"))
-        err = io.StringIO()
-        with patch("hforge.main.dsh_runtime_info", return_value=info), \
-             patch.dict(os.environ, {"HFORGE_DSH_MCP_PATCH": str(patch_file)}), \
-             patch.object(ui.api, "request", return_value={}), \
-             patch("hforge.main.install_tui_profile", side_effect=RuntimeError("broken profile")), \
-             patch("hforge.main.subprocess.call") as call, redirect_stderr(err):
-            self.assertEqual(2, ui.run())
-        call.assert_not_called()
-        self.assertIn("broken profile", err.getvalue())
+    def test_shell_does_not_install_or_launch_a_dsh_terminal_package(self):
+        source = (CLI_ROOT / "hforge" / "main.py").read_text(encoding="utf-8")
+        installer = (Path(__file__).resolve().parents[1] / "scripts/install_cli.py").read_text(encoding="utf-8")
+        self.assertNotIn("install_tui_profile", source)
+        self.assertNotIn("verify_tui_profile", source)
+        self.assertNotIn("@gblelis/dsh-tui", installer)
 
     def test_runtime_info_requires_exact_registered_web_profile_bundle_and_assets(self):
         from hforge.dsh_profile import BRAND_PACKAGE, BRAND_VERSION
@@ -188,14 +238,12 @@ class HForgeCliTests(unittest.TestCase):
         root = Path(tempfile.mkdtemp())
         runtime = root / "dsh-runtime"
         dsh = runtime / "node_modules/@deepseek-ai/dsh/lib/bin.js"
-        tui = runtime / "node_modules/@gblelis/dsh-tui/lib/bin.js"
         brand_source = root / "plugins" / BRAND_PACKAGE
         brand_installed = root / "home/profiles/web/node_modules" / BRAND_PACKAGE
-        for path in (dsh, tui):
+        for path in (dsh,):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("")
         (runtime / "node_modules/@deepseek-ai/dsh/package.json").write_text('{"version":"0.2.3-alpha.4"}')
-        (runtime / "node_modules/@gblelis/dsh-tui/package.json").write_text('{"version":"0.2.2"}')
         plugin_source = Path(__file__).resolve().parents[1] / "plugins/dsh-heteroforge-brand"
         shutil.copytree(plugin_source, brand_source)
         shutil.copytree(brand_source, brand_installed)
@@ -204,7 +252,6 @@ class HForgeCliTests(unittest.TestCase):
         (profile / "package.json").write_text(json.dumps({"dsh": {"profile": {"bundles": [BRAND_PACKAGE]}}}))
         env = {
             "HFORGE_DSH_ENTRY": str(dsh),
-            "HFORGE_DSH_TUI_ENTRY": str(tui),
             "HFORGE_DSH_HOME": str(root / "home"),
         }
         with patch.dict(os.environ, env, clear=False), patch("hforge.main._node_version", return_value=(24, 22, 3)):
@@ -226,14 +273,14 @@ class HForgeCliTests(unittest.TestCase):
             info = dsh_runtime_info()
         self.assertFalse(info["node_ready"])
         self.assertFalse(info["dsh_ready"])
-        self.assertFalse(info["tui_profile_installed"])
+        self.assertNotIn("tui_profile_installed", info)
 
     def test_main_accepts_web_command_and_rejects_legacy_session(self):
         import hforge.main as module
         ui = ForgeUI(API("http://localhost:8080"))
         with patch.object(module, "ForgeUI", return_value=ui), patch.object(ui, "run_web", return_value=0) as web:
             self.assertEqual(0, main(["web", "--no-open", "--port", "3090"]))
-        web.assert_called_once_with(host="127.0.0.1", port=3090, no_open=True)
+        web.assert_called_once_with(host=None, port=3090, no_open=True, portal_url="http://localhost:8080", standalone=False)
         err = io.StringIO()
         with redirect_stderr(err):
             self.assertEqual(2, main(["--session", "5", "config"]))

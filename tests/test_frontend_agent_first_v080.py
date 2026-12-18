@@ -95,7 +95,7 @@ def test_shared_frontend_helper_components_are_declared_once():
         assert len(declarations) == 1, f"{name} must have exactly one top-level declaration"
 
 
-def test_desktop_and_native_dsh_tui_use_the_same_model_factory_api_surface():
+def test_desktop_shell_and_embedded_agent_console_use_model_factory_api_surface():
     root = Path(__file__).parents[1]
     text = source()
     api = API.read_text(encoding="utf-8")
@@ -105,8 +105,9 @@ def test_desktop_and_native_dsh_tui_use_the_same_model_factory_api_surface():
     assert "agentSessionState:" in api
     assert "api.agentSessionState(id)" in text
     assert "factory_campaigns" in text and "code_changes" in text
-    assert '"--dsh-bin"' in cli
+    assert 'Path(__file__).with_name("tui.mjs")' in cli
     assert '"--profile", "web"' in cli
+    assert '"--public-url"' in cli and '"--trusted-host"' in cli
     assert '"--patch", str(patch)' in cli
     assert '"/api/agent/mcp/tools"' in bridge
     assert '"/api/agent/mcp/tools/call"' in bridge
