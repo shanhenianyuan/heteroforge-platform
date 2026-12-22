@@ -419,6 +419,7 @@ def process_hardware_job(job_id: int) -> None:
         request=json.loads(job.request_json or "{}")
         if canonical_hash(request)!=job.request_sha256:
             raise RuntimeError("queued request integrity check failed")
+        execution_ticket=None
         if job.operation in {"optimize_operator","optimize_communication","optimize_inference","optimize_scheduling"}:
             from ..models import ModelFactoryOptimizationJob
             from .algorithm_atoms import bound_campaign
@@ -427,7 +428,10 @@ def process_hardware_job(job_id: int) -> None:
             algorithm_binding=bound_campaign(db,campaign,request)
             if algorithm_binding is not None:
                 from .algorithm_evolution import verify_lineage
-                verify_lineage(db,algorithm_binding[1])
+                verify_lineage(db,algorithm_binding[1],dispatch=True)
+                if "evolution" in algorithm_binding[1]:
+                    from .hardware_contract import admission
+                    execution_ticket=admission(adapter,algorithm_binding[1])
             if algorithm_binding is not None and (job.operation!="optimize_inference" or (job.project_id,job.hardware_id)!=(algorithm_binding[0].project_id,algorithm_binding[0].hardware_id) or campaign.hardware_job_id!=job.id or campaign.status not in {"queued","running"}):
                 raise EvidenceContractError("algorithm job scope mismatch")
         job.progress=5;job.heartbeat_at=utc_now();db.commit()
@@ -450,12 +454,14 @@ def process_hardware_job(job_id: int) -> None:
             "sdk_version":hardware.sdk_version,"architecture":hardware.architecture,"device_type":hardware.device_type}
         try:
             resolved_artifacts = _resolve_request_artifacts(db, job, request, manifest, adapter=adapter, output_dir=output_dir)
-            result=_invoke(adapter,job.operation,{**request,"job_id":job.id,"project_id":job.project_id,"hardware_id":job.hardware_id,
+            result=_invoke(adapter,job.operation,{**request,**({"execution_ticket":execution_ticket} if execution_ticket else {}),"job_id":job.id,"project_id":job.project_id,"hardware_id":job.hardware_id,
                 "hardware_record":hardware_record,"output_dir":str(output_dir),"request_sha256":job.request_sha256,
                 "adapter_manifest":manifest,"resolved_artifacts":resolved_artifacts})
         finally:
             heartbeat_stop.set();heartbeat_thread.join(timeout=2)
         if not isinstance(result,dict):raise TypeError("adapter result must be an object")
+        if execution_ticket and result.get("execution_receipt",{}).get("binding")!=execution_ticket["binding"]:
+            raise EvidenceContractError("missing live hardware execution proof")
         if job.operation in {"optimize_operator","optimize_communication","optimize_inference","optimize_scheduling"}:
             # The Worker already re-computed canonical_hash(request) above. Attach that
             # trusted digest rather than trusting a plugin-echoed request identity.
@@ -487,6 +493,8 @@ def process_hardware_job(job_id: int) -> None:
             from ..adapters.contracts import validate_fingerprint
             result["hardware_fingerprint"]=validate_fingerprint(hardware_fingerprint)
             result.update({"status":"completed","is_real_execution":True})
+            from .hardware_contract import register
+            register(hardware,result)
             hardware.status="online";hardware.is_demo=False
             if selected_device.get("driver_version"):hardware.driver_version=str(selected_device["driver_version"])
             if selected_device.get("name"):hardware.name=str(selected_device["name"])

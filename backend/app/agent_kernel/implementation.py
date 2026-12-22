@@ -149,6 +149,7 @@ def generate(db, contract, unit, mode, feedback, runtime=None):
 
     if mode == "model":
         from .runtime import _llm
+        from ..models import Hardware
 
         spec = {
             "algorithm": _catalog()[contract["algorithm"]],
@@ -157,6 +158,7 @@ def generate(db, contract, unit, mode, feedback, runtime=None):
             "parameters": contract["algorithm_config"],
             "shape": unit["workload"],
             "prior_measurements": feedback,
+            "device_execution_limits": json.loads(db.get(Hardware,contract["hardware"]["id"]).capabilities_json or "{}").get("execution_capabilities"),
             **(
                 {
                     "runtime": {

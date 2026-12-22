@@ -81,6 +81,9 @@ def add_user_path(path: Path) -> None:
 
 
 def write_mcp_patch(path: Path, python: Path, app_dir: Path, *, private: bool = True) -> None:
+    # Retain the venv symlink. Resolving it would silently select the base interpreter.
+    python = python.absolute()
+    app_dir = app_dir.absolute()
     def yaml_quote(value: str) -> str:
         return json.dumps(value, ensure_ascii=False)
 
@@ -106,9 +109,9 @@ def write_mcp_patch(path: Path, python: Path, app_dir: Path, *, private: bool = 
         args: ["-m", "hforge.mcp_proxy"]
         cwd: {yaml_quote(str(app_dir))}
         env:
-          HFORGE_URL: !!js process.env.HFORGE_URL
-          HFORGE_TOKEN: !!js process.env.HFORGE_TOKEN
-          HFORGE_PROJECT_ID: !!js process.env.HFORGE_PROJECT_ID
+          HFORGE_URL: !!js process.env.HFORGE_URL || ""
+          HFORGE_TOKEN: !!js process.env.HFORGE_TOKEN || ""
+          HFORGE_PROJECT_ID: !!js process.env.HFORGE_PROJECT_ID || ""
         startupTimeoutMs: 30000
         toolCallTimeoutMs: 90000
         failOnStartupError: true

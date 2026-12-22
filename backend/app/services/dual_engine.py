@@ -143,6 +143,7 @@ def decide(history, options, diagnosis, trace):
         cost = (
             int(("prefix" in r["components"]) != repeats),
             int(bool(r["chunk"]) != (diagnosis["hypothesis"] == "prefill")),
+            abs(r["batch"]-diagnosis["workload"]["batch"]) if "workload" in diagnosis else 0,
             -r["batch"],
         )
         if best and len(history) % 2:

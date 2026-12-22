@@ -52,3 +52,31 @@ ONNX graph, then plan with a project-bound device, unit and quality budgets.
 Use list and inspect to compare measured candidates. A missing observation is
 unknown. Only the knowledge action with a currently active TEC digest can
 supply a trusted search seed. Archive, approval and activation are separate.
+
+## Global Optimization Budget Allocator
+
+During Super Orchestrator planning call algorithm_evolution with budget_list and
+budget_status for the scoped project. Compare the latest workload_profile with
+the actual trace, model, SLO and hardware behind each replay. Use budget_preview
+on fresh runtime plans before recommending an allocation. Group alternative
+interventions on the same bottleneck together. Report the source and uncertainty
+of critical-path share, expected local speedup, traffic weight and per-candidate
+cost. Kernel cumulative time can overlap communication and other kernels and
+cannot establish critical-path share by itself. Request missing evidence or
+label assumptions explicitly. Evaluate verified request P95, SLO hit rate,
+goodput, quality and throughput. A planning score is never production evidence.
+Surface stopped, stale and pending plans to the operator. Only the approved
+portfolio may advance a managed run. Leave hardware and TEC approvals intact.
+
+## Unified hardware execution contract
+
+Use algorithm_evolution with project_id and hardware_id. Read hardware_capabilities
+before selecting a runtime. For a concrete request use hardware_contract and the
+returned request_schema. Check hardware_filter.excluded in synthesized plans.
+Treat a missing feature as unknown. Distinguish static capture, dynamic shapes,
+multiple queues and collective replay. Prefer a compatible eager recipe when
+capture is optional. Never remove an explicit graph requirement to pass a gate.
+If an approved plan drifts, create a new plan after probing. Do not change
+precision, strides or collective sequences to make an old approval work.
+A preflight decision cannot authorize a job. Review execution_receipts and
+signed numerical and system measurements before recommending promotion.

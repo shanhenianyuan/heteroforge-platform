@@ -7,7 +7,9 @@ from ..services.runtime_trace import describe, summarize, SIDES
 from ..services.engine_synthesis import CPU, REVISION
 
 
-def replay(requests, config, forward, shape, candidate, clock=time.perf_counter_ns, *, workspace=None):
+def replay(
+    requests, config, forward, shape, candidate, clock=time.perf_counter_ns, *, workspace=None, collector=None
+):
     m, k, vocab = shape
     if k % vocab or not 1 <= k // vocab <= 256 or any(max(r["prompt"]) >= vocab for r in requests):
         raise ValueError("runtime requires context × vocab one-hot inputs")
@@ -69,6 +71,11 @@ def replay(requests, config, forward, shape, candidate, clock=time.perf_counter_
                     raise ValueError("incompatible replay workspace")
                 z = workspace
                 z.fill(0)
+            if collector:
+                prefill = sum(a["pos"] < len(a["r"]["prompt"]) for a in todo)
+                collector.emit(
+                    dict(kind="step", batch=len(todo), prefill=prefill, decode=len(todo) - prefill)
+                )
             for i, a in enumerate(todo):
                 p = a["r"]["prompt"]
                 if a["pos"] < len(p):
@@ -81,6 +88,8 @@ def replay(requests, config, forward, shape, candidate, clock=time.perf_counter_
                     cache[a["cache_key"]] = state
                 for offset, t in enumerate(state, width - len(state)):
                     z[i, offset * vocab + t] = 1.0
+            if collector:
+                started = time.perf_counter_ns()
             try:
                 logits = forward(z, candidate)
             except InterruptedError:
@@ -88,6 +97,16 @@ def replay(requests, config, forward, shape, candidate, clock=time.perf_counter_
                     raise
                 retries += 1
                 logits = forward(z, candidate)
+            if collector:
+                collector.emit(
+                    dict(
+                        kind="kernel",
+                        name="candidate_forward" if candidate else "reference_forward",
+                        dtype="fp32",
+                        shape=[m, k, vocab],
+                        us=(time.perf_counter_ns() - started) / 1000,
+                    )
+                )
             calls += 1
             if not np.isfinite(logits).all():
                 raise ValueError("invalid decode logits")
@@ -100,6 +119,16 @@ def replay(requests, config, forward, shape, candidate, clock=time.perf_counter_
                 a["output"].append(int(logits[i].argmax()))
                 a["stamps"].append(now())
                 if len(a["output"]) == r["max_new_tokens"]:
+                    if collector:
+                        ts = a["stamps"]
+                        collector.emit(
+                            dict(
+                                kind="request",
+                                ttft_ms=ts[0] - r["arrival_ms"],
+                                e2e_ms=ts[-1] - r["arrival_ms"],
+                                tpot_ms=(ts[-1] - ts[0]) / (len(ts) - 1) if len(ts) > 1 else None,
+                            )
+                        )
                     live.remove(a)
                     finished += 1
             todo = next_turn

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "heteroforge-shell"
-version = "1.0.22"
+version = "1.0.27"
 description = "HeteroForge Agent Shell launcher"
 requires-python = ">=3.10"
 dependencies = []

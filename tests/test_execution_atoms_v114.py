@@ -207,7 +207,7 @@ def test_migration_upgrade_from_previous_and_idempotency(tmp_path, monkeypatch):
         migrations.assert_current()
     assert migrations.upgrade()["schema_version"]==migrations.SCHEMA_VERSION
     assert migrations.upgrade()["status"]=="upgraded"
-    assert migrations.assert_current()["revision"]==migrations.PLUGIN_REVISION
+    assert migrations.assert_current()["revision"]==migrations.BUDGET_REVISION
     assert {"execution_atom_proposals","execution_atom_evidence"}.issubset(inspect(engine).get_table_names())
     with engine.connect() as conn:
         assert conn.execute(text("SELECT name FROM projects")).scalar_one()=="preserved"

@@ -1,0 +1,548 @@
+{
+  "description": "CPU replay; shares, confidence, speedups and costs are explicit planning hypotheses",
+  "preview": {
+    "budget_id": null,
+    "name": "CPU-replay",
+    "identity": "4f887ed6bc2633cac692305bc1cc7d3089376cc513deb5aed4ffcf07cf54ce2d",
+    "revision": 0,
+    "credits": 3,
+    "remaining": 3,
+    "ledger": [],
+    "options": [
+      {
+        "run_id": 1,
+        "kind": "scheduler",
+        "group": "same-trace",
+        "critical_share": 0.58,
+        "local_speedup": 1.8,
+        "confidence": 0.8,
+        "traffic_weight": 1.0,
+        "cost": 2,
+        "identity": "13178ea1d3fbe0e112c29acebb521263a665916e70ad79afefe9fbcee71bab91",
+        "round": 0,
+        "reserve": 2,
+        "best": 0,
+        "stale": 0,
+        "verified": 0,
+        "evidence": [],
+        "reason": null,
+        "ceiling": 0.2577777777777778,
+        "incumbent": 0.0,
+        "expected_gain": 0.20622222222222222,
+        "utility": 0.20622222222222222
+      },
+      {
+        "run_id": 2,
+        "kind": "kernel",
+        "group": "same-trace",
+        "critical_share": 0.04,
+        "local_speedup": 5.0,
+        "confidence": 0.8,
+        "traffic_weight": 1.0,
+        "cost": 1,
+        "identity": "258930a35ad60fb6d755527f5905fe1a0eb9a8ed53a4397fda64e9f19a3f3f10",
+        "round": 0,
+        "reserve": 1,
+        "best": 0,
+        "stale": 0,
+        "verified": 0,
+        "evidence": [],
+        "reason": null,
+        "ceiling": 0.032,
+        "incumbent": 0.0,
+        "expected_gain": 0.0256,
+        "utility": 0.0256
+      },
+      {
+        "run_id": 3,
+        "kind": "memory",
+        "group": "same-trace",
+        "critical_share": 0.35,
+        "local_speedup": 2.0,
+        "confidence": 0.8,
+        "traffic_weight": 1.0,
+        "cost": 1,
+        "identity": "40e47c69161f0a1931e783572de13d72ed5c51ed937fdf01ead379d062395ac8",
+        "round": 0,
+        "reserve": 1,
+        "best": 0,
+        "stale": 0,
+        "verified": 0,
+        "evidence": [],
+        "reason": null,
+        "ceiling": 0.175,
+        "incumbent": 0.0,
+        "expected_gain": 0.13999999999999999,
+        "utility": 0.13999999999999999
+      }
+    ],
+    "wave": {
+      "selected": [
+        1
+      ],
+      "credits": 2,
+      "weighted_score": 0.206222222
+    },
+    "pending": [],
+    "status": "ready",
+    "production_authorized": false
+  },
+  "updates": [
+    {
+      "action": "generated",
+      "wave": {
+        "selected": [
+          1
+        ],
+        "credits": 2,
+        "weighted_score": 0.206222222
+      },
+      "remaining": 1
+    },
+    {
+      "action": "queued",
+      "job": 2,
+      "run_id": 1,
+      "campaign_id": 1,
+      "status": "proposed"
+    },
+    {
+      "job": 2,
+      "status": "completed",
+      "error": ""
+    },
+    {
+      "action": "stopped",
+      "remaining": 1
+    }
+  ],
+  "status": {
+    "budget_id": 1,
+    "name": "CPU-replay",
+    "identity": "4f887ed6bc2633cac692305bc1cc7d3089376cc513deb5aed4ffcf07cf54ce2d",
+    "revision": 3,
+    "credits": 3,
+    "remaining": 1,
+    "ledger": [
+      {
+        "basis": "b0d1bf8124ffec1c59a3e31b210a306772bcb2728fa0d6cfdb7cc60fb1adf5b8",
+        "campaign_ids": [
+          1
+        ],
+        "charged": 2,
+        "digest": "dc1f78ea80cb67dadc1d86d653aeaad2c0e5a69ff6e4f4ef0cdf590650d4bb48",
+        "expected_gain": 0.20622222222222222,
+        "incumbent": 0.0,
+        "round": 0,
+        "run_id": 1,
+        "wave": 1
+      }
+    ],
+    "options": [
+      {
+        "confidence": 0.8,
+        "cost": 2,
+        "critical_share": 0.58,
+        "group": "same-trace",
+        "identity": "13178ea1d3fbe0e112c29acebb521263a665916e70ad79afefe9fbcee71bab91",
+        "kind": "scheduler",
+        "local_speedup": 1.8,
+        "run_id": 1,
+        "traffic_weight": 1.0,
+        "round": 1,
+        "reserve": 2,
+        "best": 0.9095687103480249,
+        "stale": 0,
+        "verified": 1,
+        "evidence": [
+          "f411ced39cc6805e179e7ff5649fcac5cdbb7d6c9947a3d13d4357884af0cc2b"
+        ],
+        "reason": "insufficient_credits",
+        "ceiling": 0.2577777777777778,
+        "incumbent": 0.9095687103480249,
+        "expected_gain": 0.0,
+        "utility": 0.0
+      },
+      {
+        "confidence": 0.8,
+        "cost": 1,
+        "critical_share": 0.04,
+        "group": "same-trace",
+        "identity": "258930a35ad60fb6d755527f5905fe1a0eb9a8ed53a4397fda64e9f19a3f3f10",
+        "kind": "kernel",
+        "local_speedup": 5.0,
+        "run_id": 2,
+        "traffic_weight": 1.0,
+        "round": 0,
+        "reserve": 1,
+        "best": 0,
+        "stale": 0,
+        "verified": 0,
+        "evidence": [],
+        "reason": "below_threshold",
+        "ceiling": 0.032,
+        "incumbent": 0.9095687103480249,
+        "expected_gain": 0.0,
+        "utility": 0.0
+      },
+      {
+        "confidence": 0.8,
+        "cost": 1,
+        "critical_share": 0.35,
+        "group": "same-trace",
+        "identity": "40e47c69161f0a1931e783572de13d72ed5c51ed937fdf01ead379d062395ac8",
+        "kind": "memory",
+        "local_speedup": 2.0,
+        "run_id": 3,
+        "traffic_weight": 1.0,
+        "round": 0,
+        "reserve": 1,
+        "best": 0,
+        "stale": 0,
+        "verified": 0,
+        "evidence": [],
+        "reason": "below_threshold",
+        "ceiling": 0.175,
+        "incumbent": 0.9095687103480249,
+        "expected_gain": 0.0,
+        "utility": 0.0
+      }
+    ],
+    "wave": {
+      "selected": [],
+      "credits": 0,
+      "weighted_score": 0.0
+    },
+    "pending": [],
+    "status": "stopped",
+    "production_authorized": false
+  },
+  "measurements": [
+    {
+      "runtime": {
+        "args": {
+          "batch": 16,
+          "chunk": 4,
+          "components": [
+            "chunked",
+            "continuous",
+            "cpu",
+            "dynamic_batch",
+            "eager",
+            "prefix",
+            "priority",
+            "profiler",
+            "retry",
+            "rolling_state",
+            "slo",
+            "trace"
+          ],
+          "dp": 1,
+          "pp": 1,
+          "tp": 1
+        },
+        "backend": "cpu",
+        "batch": 16,
+        "chunk": 4,
+        "components": [
+          "chunked",
+          "continuous",
+          "cpu",
+          "dynamic_batch",
+          "eager",
+          "prefix",
+          "priority",
+          "profiler",
+          "retry",
+          "rolling_state",
+          "slo",
+          "trace"
+        ],
+        "dp": 1,
+        "draft_hash": null,
+        "engine": "cpu-linear",
+        "inventory_hash": "07f2ddbc0d4e5cafddc52ce20d7ef33d71cea5ecbef9451d334283f63c30c61c",
+        "pp": 1,
+        "profile_hash": "cfc61884aa5e5db73ada9de774b63c9807a675daf15dbdb900f00f94e1ee6aca",
+        "repetitions": 5,
+        "revision": "runtime/1",
+        "slo": {
+          "e2e_ms": 250,
+          "tpot_ms": 40,
+          "ttft_ms": 120
+        },
+        "tp": 1,
+        "trace": {
+          "requests_hash": "0d017e75b8323815270890ed3ec2d755daf942f0f28436a6630748ab0e11034b",
+          "rows": [
+            {
+              "arrival_ms": 0.0,
+              "id": 0,
+              "output_tokens": 5,
+              "prefix": "3613cf16723a62eda8019289f92e90fb3866097851abac1cb6a5801b5596bd46",
+              "priority": 0,
+              "prompt_tokens": 21
+            },
+            {
+              "arrival_ms": 0.0,
+              "id": 1,
+              "output_tokens": 6,
+              "prefix": "7b029a5fbeea16d495ef5e8757285491c8730d3050ff045b1d5ec185e16541c5",
+              "priority": 1,
+              "prompt_tokens": 21
+            },
+            {
+              "arrival_ms": 0.0,
+              "id": 2,
+              "output_tokens": 7,
+              "prefix": "635601bc0085118faf16e31f2d05338668e5ab96ea5b10ae327bf38e492e0dea",
+              "priority": 2,
+              "prompt_tokens": 21
+            },
+            {
+              "arrival_ms": 0.0,
+              "id": 3,
+              "output_tokens": 8,
+              "prefix": "c192c09ae3693509f1d47359d89187066ee4082349b95bbbca5ba7da77838f88",
+              "priority": 0,
+              "prompt_tokens": 21
+            },
+            {
+              "arrival_ms": 0.0,
+              "id": 4,
+              "output_tokens": 5,
+              "prefix": "635601bc0085118faf16e31f2d05338668e5ab96ea5b10ae327bf38e492e0dea",
+              "priority": 1,
+              "prompt_tokens": 21
+            },
+            {
+              "arrival_ms": 0.0,
+              "id": 5,
+              "output_tokens": 6,
+              "prefix": "7b029a5fbeea16d495ef5e8757285491c8730d3050ff045b1d5ec185e16541c5",
+              "priority": 2,
+              "prompt_tokens": 21
+            },
+            {
+              "arrival_ms": 0.0,
+              "id": 6,
+              "output_tokens": 7,
+              "prefix": "3613cf16723a62eda8019289f92e90fb3866097851abac1cb6a5801b5596bd46",
+              "priority": 0,
+              "prompt_tokens": 21
+            },
+            {
+              "arrival_ms": 0.0,
+              "id": 7,
+              "output_tokens": 8,
+              "prefix": "7b029a5fbeea16d495ef5e8757285491c8730d3050ff045b1d5ec185e16541c5",
+              "priority": 1,
+              "prompt_tokens": 21
+            },
+            {
+              "arrival_ms": 0.5,
+              "id": 8,
+              "output_tokens": 5,
+              "prefix": "635601bc0085118faf16e31f2d05338668e5ab96ea5b10ae327bf38e492e0dea",
+              "priority": 2,
+              "prompt_tokens": 21
+            },
+            {
+              "arrival_ms": 0.5,
+              "id": 9,
+              "output_tokens": 6,
+              "prefix": "c192c09ae3693509f1d47359d89187066ee4082349b95bbbca5ba7da77838f88",
+              "priority": 0,
+              "prompt_tokens": 21
+            },
+            {
+              "arrival_ms": 0.5,
+              "id": 10,
+              "output_tokens": 7,
+              "prefix": "635601bc0085118faf16e31f2d05338668e5ab96ea5b10ae327bf38e492e0dea",
+              "priority": 1,
+              "prompt_tokens": 21
+            },
+            {
+              "arrival_ms": 0.5,
+              "id": 11,
+              "output_tokens": 8,
+              "prefix": "7b029a5fbeea16d495ef5e8757285491c8730d3050ff045b1d5ec185e16541c5",
+              "priority": 2,
+              "prompt_tokens": 21
+            },
+            {
+              "arrival_ms": 0.5,
+              "id": 12,
+              "output_tokens": 5,
+              "prefix": "3613cf16723a62eda8019289f92e90fb3866097851abac1cb6a5801b5596bd46",
+              "priority": 0,
+              "prompt_tokens": 21
+            },
+            {
+              "arrival_ms": 0.5,
+              "id": 13,
+              "output_tokens": 6,
+              "prefix": "7b029a5fbeea16d495ef5e8757285491c8730d3050ff045b1d5ec185e16541c5",
+              "priority": 1,
+              "prompt_tokens": 21
+            },
+            {
+              "arrival_ms": 0.5,
+              "id": 14,
+              "output_tokens": 7,
+              "prefix": "635601bc0085118faf16e31f2d05338668e5ab96ea5b10ae327bf38e492e0dea",
+              "priority": 2,
+              "prompt_tokens": 21
+            },
+            {
+              "arrival_ms": 0.5,
+              "id": 15,
+              "output_tokens": 8,
+              "prefix": "c192c09ae3693509f1d47359d89187066ee4082349b95bbbca5ba7da77838f88",
+              "priority": 0,
+              "prompt_tokens": 21
+            },
+            {
+              "arrival_ms": 1.0,
+              "id": 16,
+              "output_tokens": 5,
+              "prefix": "635601bc0085118faf16e31f2d05338668e5ab96ea5b10ae327bf38e492e0dea",
+              "priority": 1,
+              "prompt_tokens": 21
+            },
+            {
+              "arrival_ms": 1.0,
+              "id": 17,
+              "output_tokens": 6,
+              "prefix": "7b029a5fbeea16d495ef5e8757285491c8730d3050ff045b1d5ec185e16541c5",
+              "priority": 2,
+              "prompt_tokens": 21
+            },
+            {
+              "arrival_ms": 1.0,
+              "id": 18,
+              "output_tokens": 7,
+              "prefix": "3613cf16723a62eda8019289f92e90fb3866097851abac1cb6a5801b5596bd46",
+              "priority": 0,
+              "prompt_tokens": 21
+            },
+            {
+              "arrival_ms": 1.0,
+              "id": 19,
+              "output_tokens": 8,
+              "prefix": "7b029a5fbeea16d495ef5e8757285491c8730d3050ff045b1d5ec185e16541c5",
+              "priority": 1,
+              "prompt_tokens": 21
+            },
+            {
+              "arrival_ms": 1.0,
+              "id": 20,
+              "output_tokens": 5,
+              "prefix": "635601bc0085118faf16e31f2d05338668e5ab96ea5b10ae327bf38e492e0dea",
+              "priority": 2,
+              "prompt_tokens": 21
+            },
+            {
+              "arrival_ms": 1.0,
+              "id": 21,
+              "output_tokens": 6,
+              "prefix": "c192c09ae3693509f1d47359d89187066ee4082349b95bbbca5ba7da77838f88",
+              "priority": 0,
+              "prompt_tokens": 21
+            },
+            {
+              "arrival_ms": 1.0,
+              "id": 22,
+              "output_tokens": 7,
+              "prefix": "635601bc0085118faf16e31f2d05338668e5ab96ea5b10ae327bf38e492e0dea",
+              "priority": 1,
+              "prompt_tokens": 21
+            },
+            {
+              "arrival_ms": 1.0,
+              "id": 23,
+              "output_tokens": 8,
+              "prefix": "7b029a5fbeea16d495ef5e8757285491c8730d3050ff045b1d5ec185e16541c5",
+              "priority": 2,
+              "prompt_tokens": 21
+            }
+          ]
+        },
+        "version": "1"
+      },
+      "timing_hash": "0709cc05993528a0094ecd8caf3467afe6c10b04b2a828077a65eb2077a53b8e",
+      "candidate_id": 1,
+      "candidate_digest": "8e712df42bed3b6a43735b360e1021bf05a10424ba2e6e9451948096592dcc71",
+      "job_id": 2,
+      "algorithm": "matmul_direct_exact",
+      "algorithm_config": {},
+      "execution_config": {
+        "backend": "native",
+        "fusion": "none",
+        "pipeline_stages": 1,
+        "tile": 16,
+        "vector_width": 1
+      },
+      "values": {
+        "latency_ratio": 0.09043128965197507,
+        "inverse_throughput_ratio": 0.09609120908360842,
+        "accuracy_loss": 0.0,
+        "mean_kl": 0.0
+      },
+      "baseline": {
+        "completed": 120,
+        "decode_intervals": 660,
+        "goodput_rps": 646.8940377377603,
+        "itl_p95_ms": 0.11751314999999911,
+        "output_quality_score": 0.346875,
+        "queue_p95_ms": 33.610535999999996,
+        "request_p95_ms": 35.04687495,
+        "requests_per_second": 646.8940377377603,
+        "slo_hit_rate": 1.0,
+        "tokens_per_second": 4204.811245295442,
+        "tpot_p95_ms": 0.0824723321428573,
+        "ttft_p95_ms": 34.690254949999996,
+        "wall_seconds": 0.18550178700000003
+      },
+      "candidate": {
+        "completed": 120,
+        "decode_intervals": 660,
+        "goodput_rps": 6732.083443501074,
+        "itl_p95_ms": 0.3617029999999999,
+        "output_quality_score": 0.346875,
+        "queue_p95_ms": 2.0689164499999997,
+        "request_p95_ms": 3.1693340999999995,
+        "requests_per_second": 6732.083443501074,
+        "slo_hit_rate": 1.0,
+        "tokens_per_second": 43758.542382756976,
+        "tpot_p95_ms": 0.20529465857142848,
+        "ttft_p95_ms": 2.31518075,
+        "wall_seconds": 0.017825091
+      },
+      "quality": {
+        "baseline_accuracy": 0.346875,
+        "baseline_ppl": 12.69776959636683,
+        "candidate_accuracy": 0.346875,
+        "candidate_ppl": 12.69776959636683,
+        "mean_kl": 0.0,
+        "raw_hash": "400997734c353689c4ee559e6569d04900d55954ffcb680ddb25683563ab1577",
+        "samples": 320,
+        "top1_agreement": 1.0
+      },
+      "evidence": "f411ced39cc6805e179e7ff5649fcac5cdbb7d6c9947a3d13d4357884af0cc2b",
+      "fingerprint": {
+        "vendor": "HeteroForge CPU",
+        "device_sku": "AMD EPYC 9V74 80-Core Processor",
+        "driver_version": "6.18.64",
+        "runtime_version": "3.12.16",
+        "compiler_version": "14.2.0",
+        "sdk_version": "14.2.0",
+        "framework_version": "numpy-2.2.6/onnx-1.18.0"
+      },
+      "report_hash": "a731f9ff64c64808310b13a46d508b39c36831ba4e09ef707f6f80ae1dd16979",
+      "binary_hash": "e7b09a7bf5283a1dd6cb44518293cbb32ca5564a2e257a87fd8f87b59df03e1e",
+      "source_hash": "07d861e20f656ae224cc241d6ec36d60fe47e4a6758e48f4f6e734dee3d227b3"
+    }
+  ]
+}

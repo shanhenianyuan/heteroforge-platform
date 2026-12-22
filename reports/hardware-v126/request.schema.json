@@ -1,0 +1,611 @@
+{
+  "$defs": {
+    "Collective": {
+      "additionalProperties": false,
+      "properties": {
+        "group": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.:/+-]+$",
+          "title": "Group",
+          "type": "string"
+        },
+        "op": {
+          "enum": [
+            "all_reduce",
+            "all_gather",
+            "reduce_scatter",
+            "all_to_all",
+            "broadcast",
+            "barrier"
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "dtype": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.:/+-]+$",
+          "title": "Dtype",
+          "type": "string"
+        },
+        "count": {
+          "maximum": 281474976710656,
+          "minimum": 0,
+          "title": "Count",
+          "type": "integer"
+        },
+        "reduction": {
+          "default": "none",
+          "enum": [
+            "sum",
+            "max",
+            "min",
+            "none"
+          ],
+          "title": "Reduction",
+          "type": "string"
+        },
+        "root": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Root"
+        },
+        "stream": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.:/+-]+$",
+          "title": "Stream",
+          "type": "string"
+        }
+      },
+      "required": [
+        "group",
+        "op",
+        "dtype",
+        "count",
+        "stream"
+      ],
+      "title": "Collective",
+      "type": "object"
+    },
+    "Communication": {
+      "additionalProperties": false,
+      "properties": {
+        "ranks": {
+          "maximum": 4096,
+          "minimum": 1,
+          "title": "Ranks",
+          "type": "integer"
+        },
+        "collectives": {
+          "items": {
+            "$ref": "#/$defs/Collective"
+          },
+          "maxItems": 256,
+          "title": "Collectives",
+          "type": "array"
+        },
+        "transfers": {
+          "items": {
+            "$ref": "#/$defs/Transfer"
+          },
+          "maxItems": 256,
+          "title": "Transfers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "ranks"
+      ],
+      "title": "Communication",
+      "type": "object"
+    },
+    "Event": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.:/+-]+$",
+          "title": "Name",
+          "type": "string"
+        },
+        "record": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.:/+-]+$",
+          "title": "Record",
+          "type": "string"
+        },
+        "wait": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.:/+-]+$",
+          "title": "Wait",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "record",
+        "wait"
+      ],
+      "title": "Event",
+      "type": "object"
+    },
+    "Graph": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "default": "off",
+          "enum": [
+            "off",
+            "prefer",
+            "require"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "dynamic": {
+          "default": false,
+          "title": "Dynamic",
+          "type": "boolean"
+        },
+        "update": {
+          "default": "none",
+          "enum": [
+            "none",
+            "in_place",
+            "allow_recapture"
+          ],
+          "title": "Update",
+          "type": "string"
+        },
+        "replays": {
+          "default": 1,
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Replays",
+          "type": "integer"
+        }
+      },
+      "title": "Graph",
+      "type": "object"
+    },
+    "Launch": {
+      "additionalProperties": false,
+      "properties": {
+        "kernel": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.:/+-]+$",
+          "title": "Kernel",
+          "type": "string"
+        },
+        "queue": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.:/+-]+$",
+          "title": "Queue",
+          "type": "string"
+        },
+        "grid": {
+          "items": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Grid",
+          "type": "array"
+        },
+        "block": {
+          "items": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Block",
+          "type": "array"
+        },
+        "shared_bytes": {
+          "default": 0,
+          "maximum": 1152921504606846976,
+          "minimum": 0,
+          "title": "Shared Bytes",
+          "type": "integer"
+        },
+        "asynchronous": {
+          "default": false,
+          "title": "Asynchronous",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kernel",
+        "queue",
+        "grid",
+        "block"
+      ],
+      "title": "Launch",
+      "type": "object"
+    },
+    "Memory": {
+      "additionalProperties": false,
+      "properties": {
+        "space": {
+          "enum": [
+            "host",
+            "device",
+            "unified",
+            "pinned"
+          ],
+          "title": "Space",
+          "type": "string"
+        },
+        "allocator": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.:/+-]+$",
+          "title": "Allocator",
+          "type": "string"
+        },
+        "alignment": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Alignment",
+          "type": "integer"
+        },
+        "lifetime": {
+          "enum": [
+            "launch",
+            "replay",
+            "session"
+          ],
+          "title": "Lifetime",
+          "type": "string"
+        },
+        "scratch_bytes": {
+          "default": 0,
+          "maximum": 1152921504606846976,
+          "minimum": 0,
+          "title": "Scratch Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "space",
+        "allocator",
+        "alignment",
+        "lifetime"
+      ],
+      "title": "Memory",
+      "type": "object"
+    },
+    "Numerical": {
+      "additionalProperties": false,
+      "properties": {
+        "accumulator": {
+          "enum": [
+            "fp64",
+            "fp32",
+            "fp16",
+            "bf16",
+            "fp8",
+            "int8",
+            "int32",
+            "int64"
+          ],
+          "title": "Accumulator",
+          "type": "string"
+        },
+        "rounding": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.:/+-]+$",
+          "title": "Rounding",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "bitwise",
+            "numerical_equivalent",
+            "approximate_allowed"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "max_abs": {
+          "minimum": 0,
+          "title": "Max Abs",
+          "type": "number"
+        },
+        "max_relative_l2": {
+          "minimum": 0,
+          "title": "Max Relative L2",
+          "type": "number"
+        }
+      },
+      "required": [
+        "accumulator",
+        "rounding",
+        "mode",
+        "max_abs",
+        "max_relative_l2"
+      ],
+      "title": "Numerical",
+      "type": "object"
+    },
+    "Profiling": {
+      "additionalProperties": false,
+      "properties": {
+        "metrics": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.:/+-]+$",
+            "type": "string"
+          },
+          "maxItems": 128,
+          "title": "Metrics",
+          "type": "array"
+        },
+        "trace": {
+          "title": "Trace",
+          "type": "boolean"
+        },
+        "events": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.:/+-]+$",
+            "type": "string"
+          },
+          "maxItems": 128,
+          "title": "Events",
+          "type": "array"
+        }
+      },
+      "required": [
+        "metrics",
+        "trace"
+      ],
+      "title": "Profiling",
+      "type": "object"
+    },
+    "Sync": {
+      "additionalProperties": false,
+      "properties": {
+        "queues": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.:/+-]+$",
+            "type": "string"
+          },
+          "maxItems": 64,
+          "minItems": 1,
+          "title": "Queues",
+          "type": "array"
+        },
+        "events": {
+          "items": {
+            "$ref": "#/$defs/Event"
+          },
+          "maxItems": 256,
+          "title": "Events",
+          "type": "array"
+        },
+        "barriers": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.:/+-]+$",
+            "type": "string"
+          },
+          "maxItems": 128,
+          "title": "Barriers",
+          "type": "array"
+        },
+        "completion": {
+          "default": "blocking",
+          "enum": [
+            "blocking",
+            "event",
+            "stream_sync",
+            "device_sync"
+          ],
+          "title": "Completion",
+          "type": "string"
+        }
+      },
+      "required": [
+        "queues"
+      ],
+      "title": "Sync",
+      "type": "object"
+    },
+    "Tensor": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.:/+-]+$",
+          "title": "Name",
+          "type": "string"
+        },
+        "dtype": {
+          "enum": [
+            "fp64",
+            "fp32",
+            "fp16",
+            "bf16",
+            "fp8",
+            "int8",
+            "int32",
+            "int64"
+          ],
+          "title": "Dtype",
+          "type": "string"
+        },
+        "shape": {
+          "items": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Shape",
+          "type": "array"
+        },
+        "stride": {
+          "items": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Stride",
+          "type": "array"
+        },
+        "layout": {
+          "enum": [
+            "contiguous",
+            "strided"
+          ],
+          "title": "Layout",
+          "type": "string"
+        },
+        "offset_bytes": {
+          "default": 0,
+          "maximum": 1152921504606846976,
+          "minimum": 0,
+          "title": "Offset Bytes",
+          "type": "integer"
+        },
+        "allocation": {
+          "maximum": 1152921504606846976,
+          "minimum": 0,
+          "title": "Allocation",
+          "type": "integer"
+        },
+        "access": {
+          "enum": [
+            "read",
+            "write",
+            "read_write"
+          ],
+          "title": "Access",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "dtype",
+        "shape",
+        "stride",
+        "layout",
+        "allocation",
+        "access"
+      ],
+      "title": "Tensor",
+      "type": "object"
+    },
+    "Transfer": {
+      "additionalProperties": false,
+      "properties": {
+        "src": {
+          "minimum": 0,
+          "title": "Src",
+          "type": "integer"
+        },
+        "dst": {
+          "minimum": 0,
+          "title": "Dst",
+          "type": "integer"
+        },
+        "bytes": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "queue": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.:/+-]+$",
+          "title": "Queue",
+          "type": "string"
+        }
+      },
+      "required": [
+        "src",
+        "dst",
+        "bytes",
+        "queue"
+      ],
+      "title": "Transfer",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "tensors": {
+      "items": {
+        "$ref": "#/$defs/Tensor"
+      },
+      "maxItems": 64,
+      "minItems": 1,
+      "title": "Tensors",
+      "type": "array"
+    },
+    "memory": {
+      "$ref": "#/$defs/Memory"
+    },
+    "execution": {
+      "$ref": "#/$defs/Launch"
+    },
+    "synchronization": {
+      "$ref": "#/$defs/Sync"
+    },
+    "graph": {
+      "$ref": "#/$defs/Graph"
+    },
+    "communication": {
+      "$ref": "#/$defs/Communication"
+    },
+    "numerical": {
+      "$ref": "#/$defs/Numerical"
+    },
+    "profiling": {
+      "$ref": "#/$defs/Profiling"
+    }
+  },
+  "required": [
+    "tensors",
+    "memory",
+    "execution",
+    "synchronization",
+    "graph",
+    "communication",
+    "numerical",
+    "profiling"
+  ],
+  "title": "Request",
+  "type": "object"
+}

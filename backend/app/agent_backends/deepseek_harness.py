@@ -13,6 +13,8 @@ import logging
 import os
 import re
 import shutil
+import sys
+import sysconfig
 import threading
 import time
 from dataclasses import dataclass, field, fields as dataclass_fields, is_dataclass
@@ -88,13 +90,13 @@ def _build_profile_patch(*, route: str, model: str, base_url: str, api_key_env: 
         "      config:",
         "        serverName: heteroforge",
         "        transport: stdio",
-        "        command: python",
+        f"        command: {_yaml_scalar(sys.executable)}",
         "        args: ['-m', 'app.agent_backends.mcp_server']",
         f"        cwd: {_yaml_scalar(app_root)}",
         "        env:",
-        "          HETEROFORGE_DATA_DIR: !!js process.env.HETEROFORGE_DATA_DIR",
-        "          HETEROFORGE_DATABASE_URL: !!js process.env.HETEROFORGE_DATABASE_URL",
-        "          HETEROFORGE_LOAD_ATOMIC_PLUGINS: !!js process.env.HETEROFORGE_LOAD_ATOMIC_PLUGINS",
+        f"          HETEROFORGE_DATA_DIR: {_yaml_scalar(Path(DATA_DIR).resolve())}",
+        *(f"          {name}: !!js process.env.{name}" for name in
+          ("HETEROFORGE_DATABASE_URL", "HETEROFORGE_LOAD_ATOMIC_PLUGINS") if os.environ.get(name)),
         f"          HFORGE_DSH_PROJECT_ID: {_yaml_scalar(project_id or 0)}",
         "        startupTimeoutMs: 30000",
         "        toolCallTimeoutMs: 90000",
@@ -274,7 +276,7 @@ class DeepSeekHarnessBackend:
                 raise RuntimeError(
                     f"runtime wheel version mismatch: required {self.sdk_version}, installed {runtime_version}"
                 )
-            dsh_executable = shutil.which("dsh")
+            dsh_executable = shutil.which("dsh", path=sysconfig.get_path("scripts")) or shutil.which("dsh")
             if not dsh_executable:
                 raise RuntimeError("the matching deepseek-harness-runtime-bin did not install the dsh executable")
         except Exception as exc:

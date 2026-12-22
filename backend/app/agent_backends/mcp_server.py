@@ -5,6 +5,7 @@ reserved for JSON-RPC messages; diagnostics must only go to stderr.
 """
 from __future__ import annotations
 
+from ..release import RELEASE_VERSION
 import json
 import os
 import sys
@@ -29,7 +30,7 @@ def _tool_specs() -> list[dict[str, Any]]:
     from ..services.treecode_catalog import TREECODE_INPUT_SCHEMA
     obj = {"type": "object", "properties": {}, "additionalProperties": True}
     return [
-        {"name":"hforge_algorithm_evolution","description":"Read-only graph extraction, runtime_catalog, dual_probe (two metrics snapshots in window), plugin_schema, plugin_list, plugin_resolve (plugins), plugin_derive (active digest), synthesize from spec.runtime, plan, list, inspect measured Pareto frontier, archives or TEC knowledge. Requires scoped project.","inputSchema":obj},
+        {"name":"hforge_algorithm_evolution","description":"Read-only graph extraction, runtime_catalog, hardware_capabilities (hardware_id), hardware_contract (hardware_id and request), budget_preview (config), budget_list, budget_status (budget_id), workload_streams, workload_profile (stream and seconds), runtime_contract (before and after), dual_probe (two metrics snapshots in window), plugin_schema, plugin_list, plugin_resolve (plugins), plugin_derive (active digest), synthesize from spec.runtime, plan, list, inspect measured Pareto frontier, archives or TEC knowledge. Requires scoped project.","inputSchema":obj},
         {"name":"hforge_algorithm_atoms","description":"Read algorithm catalogue, scoped joint candidate search, candidate history or signed evidence audit. No campaign dispatch or deployment.","inputSchema":obj},
         {"name":"hforge_algorithm_reference","description":"Bounded CPU algorithm reference comparison, never model quality or GPU evidence.","inputSchema":obj},
         {"name":"hforge_recurrent_depth","description":"Plan recurrent depth memory and execution constraints or evaluate supplied CPU tensors. No deployment.","inputSchema":DepthRequest.model_json_schema()},
@@ -406,7 +407,7 @@ def _dispatch(message: dict[str, Any]) -> dict[str, Any] | None:
         return {"jsonrpc": "2.0", "id": request_id, "result": {
             "protocolVersion": selected,
             "capabilities": {"tools": {"listChanged": False}},
-            "serverInfo": {"name": "heteroforge-model-factory", "version": "1.0.22"},
+            "serverInfo": {"name": "heteroforge-model-factory", "version": RELEASE_VERSION},
         }}
     if method == "ping":
         return {"jsonrpc": "2.0", "id": request_id, "result": {}}

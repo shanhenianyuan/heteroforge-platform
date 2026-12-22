@@ -26,6 +26,8 @@ class EvolutionCPU:
         import numpy
         import onnx
 
+        from ..services.hardware_contract import cpu
+
         name = platform.machine()
         if Path("/proc/cpuinfo").is_file():
             for line in Path("/proc/cpuinfo").read_text().splitlines():
@@ -47,6 +49,7 @@ class EvolutionCPU:
             is_demo=False,
             devices=[{"name": name, "driver_version": platform.release()}],
             hardware_fingerprint=fp,
+            execution_capabilities=cpu(fp),
         )
 
     def resolve_artifact(self, r):

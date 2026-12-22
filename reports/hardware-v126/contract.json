@@ -1,0 +1,234 @@
+{
+  "hardware_fingerprint": {
+    "vendor": "HeteroForge CPU",
+    "device_sku": "AMD EPYC 9V74 80-Core Processor",
+    "driver_version": "6.18.64",
+    "runtime_version": "3.12.16",
+    "compiler_version": "14.2.0",
+    "sdk_version": "14.2.0",
+    "framework_version": "numpy-2.2.6/onnx-1.18.0"
+  },
+  "execution_capabilities": {
+    "revision": "hf.hardware/1",
+    "fingerprint": "6f014ad605db329cfbebf9ec30779d098e1729d91e7debb7fbcee9cfd98ce3ca",
+    "backend": "cpu",
+    "dtypes": [
+      "fp32"
+    ],
+    "layouts": [
+      "contiguous"
+    ],
+    "max_rank": 2,
+    "spaces": [
+      "host"
+    ],
+    "allocators": [
+      "numpy"
+    ],
+    "lifetimes": [
+      "launch"
+    ],
+    "max_bytes": 536870912,
+    "alignment": 4,
+    "queues": 1,
+    "grid": [
+      1
+    ],
+    "block": [
+      1
+    ],
+    "threads": 1,
+    "shared_bytes": 0,
+    "completion": [
+      "blocking"
+    ],
+    "barriers": [],
+    "ranks": 1,
+    "collectives": [],
+    "accumulators": [
+      "fp32"
+    ],
+    "rounding": [
+      "nearest_even"
+    ],
+    "metrics": [
+      "latency_ms"
+    ],
+    "events": [],
+    "features": {
+      "eager": true,
+      "capture": false,
+      "replay": false,
+      "async_launch": false,
+      "trace": true,
+      "bitwise": false
+    },
+    "capture_combinations": []
+  },
+  "measured_receipt": {
+    "binding": "ea349e268387a240cc9f90bee21073014f7a883b054c9881e69498e2eec4f70a",
+    "capability_hash": "eae029d58581fe3c391cd6bcf9ff526b3421d9c59e052993200ebea1a70d752e",
+    "checked_launches": 377,
+    "decision": {
+      "bytes": 26688,
+      "capability_hash": "eae029d58581fe3c391cd6bcf9ff526b3421d9c59e052993200ebea1a70d752e",
+      "execution_authorized": false,
+      "graph": {
+        "mode": "eager",
+        "reasons": [],
+        "update": "none"
+      },
+      "issues": [],
+      "model_quality_required": true,
+      "request_hash": "3998669ab4c7c74a389293d4bf61c0d24b2215a9a454843e3676576a1ccc9a24",
+      "status": "compatible"
+    },
+    "fingerprint": "6f014ad605db329cfbebf9ec30779d098e1729d91e7debb7fbcee9cfd98ce3ca",
+    "graph": "eager",
+    "request": {
+      "communication": {
+        "collectives": [],
+        "ranks": 1,
+        "transfers": []
+      },
+      "execution": {
+        "asynchronous": false,
+        "block": [
+          1
+        ],
+        "grid": [
+          1
+        ],
+        "kernel": "hf_kernel",
+        "queue": "host",
+        "shared_bytes": 0
+      },
+      "graph": {
+        "dynamic": false,
+        "mode": "off",
+        "replays": 1,
+        "update": "none"
+      },
+      "memory": {
+        "alignment": 4,
+        "allocator": "numpy",
+        "lifetime": "launch",
+        "scratch_bytes": 64,
+        "space": "host"
+      },
+      "numerical": {
+        "accumulator": "fp32",
+        "max_abs": 20.0,
+        "max_relative_l2": 1.0,
+        "mode": "approximate_allowed",
+        "rounding": "nearest_even"
+      },
+      "profiling": {
+        "events": [],
+        "metrics": [
+          "latency_ms"
+        ],
+        "trace": true
+      },
+      "synchronization": {
+        "barriers": [],
+        "completion": "blocking",
+        "events": [],
+        "queues": [
+          "host"
+        ]
+      },
+      "tensors": [
+        {
+          "access": "read",
+          "allocation": 8192,
+          "dtype": "fp32",
+          "layout": "contiguous",
+          "name": "x",
+          "offset_bytes": 0,
+          "shape": [
+            16,
+            128
+          ],
+          "stride": [
+            128,
+            1
+          ]
+        },
+        {
+          "access": "read",
+          "allocation": 16384,
+          "dtype": "fp32",
+          "layout": "contiguous",
+          "name": "left",
+          "offset_bytes": 0,
+          "shape": [
+            128,
+            32
+          ],
+          "stride": [
+            32,
+            1
+          ]
+        },
+        {
+          "access": "write",
+          "allocation": 2048,
+          "dtype": "fp32",
+          "layout": "contiguous",
+          "name": "out",
+          "offset_bytes": 0,
+          "shape": [
+            16,
+            32
+          ],
+          "stride": [
+            32,
+            1
+          ]
+        }
+      ]
+    }
+  },
+  "preflight": {
+    "prefer": {
+      "status": "compatible",
+      "issues": [],
+      "graph": {
+        "mode": "eager",
+        "update": "none",
+        "reasons": [
+          "capture:unsupported",
+          "replay:unsupported",
+          "unstable_allocation"
+        ]
+      },
+      "bytes": 26688,
+      "request_hash": "3e9c2eae367cc02be6196e667d21fb18f85b549de11a83b411c5fa693a70f050",
+      "capability_hash": "eae029d58581fe3c391cd6bcf9ff526b3421d9c59e052993200ebea1a70d752e",
+      "execution_authorized": false,
+      "model_quality_required": true
+    },
+    "require": {
+      "status": "blocked",
+      "issues": [
+        "capture:unsupported",
+        "replay:unsupported",
+        "unstable_allocation"
+      ],
+      "graph": {
+        "mode": "blocked",
+        "reasons": [
+          "capture:unsupported",
+          "replay:unsupported",
+          "unstable_allocation"
+        ]
+      },
+      "bytes": 26688,
+      "request_hash": "f88aed59b3042a2e9a27c844c80bd304e4a9b44293e6cea9d79e671bf9689430",
+      "capability_hash": "eae029d58581fe3c391cd6bcf9ff526b3421d9c59e052993200ebea1a70d752e",
+      "execution_authorized": false,
+      "model_quality_required": true
+    }
+  }
+}

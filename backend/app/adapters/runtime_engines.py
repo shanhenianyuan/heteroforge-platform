@@ -52,6 +52,16 @@ def bind_runtime(contract, local_model, adapter):
         or cfg["engine"] != adapter.engine_key
     ):
         raise ValueError("installed engine not compatible")
+    ticket = None
+    if "hardware_execution" in ev:
+        from ..services.hardware_contract import admission
+
+        ticket = admission(adapter, contract)
+        if not callable(getattr(adapter, "bind_execution_ticket", None)):
+            raise ValueError("runtime cannot enforce device execution ticket")
+        adapter.bind_execution_ticket(ticket)
+    elif "graph_capture" in cfg.get("components", []) or cfg.get("revision") == REVISION:
+        raise ValueError("unbound production engine; probe and replan")
     args = (
         build_arguments(cfg, local_model)
         if cfg["engine"] in ("vllm", "sglang")
@@ -60,7 +70,8 @@ def bind_runtime(contract, local_model, adapter):
     )
     handle = adapter.install_kernel(args, ev["unit"], ev["implementation"])
     if (
-        handle.source_hash != ev["implementation"]["source_hash"]
+        (ticket and getattr(handle, "execution_binding", None) != ticket["binding"])
+        or handle.source_hash != ev["implementation"]["source_hash"]
         or handle.unit_id != ev["unit"]["unit_id"]
         or handle.runtime_hash != digest(cfg)
     ):

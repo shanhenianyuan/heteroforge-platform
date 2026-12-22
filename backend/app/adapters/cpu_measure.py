@@ -79,6 +79,37 @@ def run(req):
     w = c["workload"]
     unit = ev["unit"]
     impl = ev["implementation"]
+    from ..services.hardware_contract import cpu_request, Capabilities, cpu, validate_lowering
+
+    declared = cpu_request(c)
+    device = Capabilities.model_validate(cpu(req["hardware_fingerprint"]))
+    decision = validate_lowering(device, c, declared)
+    ticket = req["execution_ticket"]
+    if (
+        ticket["decision"] != decision
+        or ticket["request"] != declared.model_dump()
+        or ticket["binding"] != digest([digest(c), decision, device.fingerprint])
+    ):
+        raise ValueError("CPU execution contract mismatch")
+    count = 0
+
+    def buffers(z, out):
+        nonlocal count
+        arrays = dict(x=z, left=left, right=right, out=out)
+        for target in declared.tensors:
+            a = arrays[target.name]
+            if (
+                a is None
+                or a.dtype != np.float32
+                or list(a.shape) != target.shape
+                or a.nbytes != target.allocation
+                or list(a.strides) != [4 * i for i in target.stride]
+                or a.ctypes.data % declared.memory.alignment
+                or (target.access == "write" and not a.flags.writeable)
+            ):
+                raise ValueError("actual CPU buffer differs from contract: " + target.name)
+        count += 1
+
     if (
         impl["mode"] != "native"
         or c["hardware"]["vendor"] != CPU_VENDOR
@@ -177,6 +208,7 @@ def run(req):
             else:
                 out = np.empty((m, n), dtype=np.float32)
                 if replace:
+                    buffers(z, out)
                     candidate(
                         z.ctypes.data,
                         left.ctypes.data,
@@ -316,6 +348,15 @@ def run(req):
         candidate_key=digest(c),
         candidate_config={"algorithm": c["algorithm_config"], "execution": c["execution_config"]},
         hardware_fingerprint=req["hardware_fingerprint"],
+        execution_receipt=dict(
+            binding=ticket["binding"],
+            decision=decision,
+            graph="eager",
+            fingerprint=device.fingerprint,
+            capability_hash=decision["capability_hash"],
+            checked_launches=count,
+            request=declared.model_dump(),
+        ),
         algorithm_validation_report=report,
         algorithm_report_hash=rh,
         evidence_artifact_hash=rh,

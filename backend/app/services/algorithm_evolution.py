@@ -220,9 +220,20 @@ def nearest_active(db, pid, unit, space, result, hw):
     return min(eligible)[1] if eligible else None
 
 
-def verify_lineage(db, contract):
+def verify_lineage(db, contract, *, dispatch=False):
     """Recheck controller state before dispatch, execution and signature, preserving history."""
     ev = contract.get("evolution", {})
+    if ev and (dispatch or "hardware_execution" in ev):
+        from .hardware_contract import discover
+
+        _, hw = aa._scope(db, contract["project_id"], contract["hardware"]["id"])
+        cap = discover(hw)
+        if cap is None or ev.get("hardware_execution", {}).get("capability_hash") != digest(cap.model_dump()):
+            raise ValueError("device contract missing or changed; probe and replan")
+        if cap.backend == "cpu":
+            from .hardware_contract import cpu_request, validate_lowering
+
+            validate_lowering(cap, contract, cpu_request(contract))
     if "runtime" not in ev:
         return
     row = _run(db, contract["project_id"], ev["run_id"])
@@ -294,6 +305,9 @@ def create(db, body):
 
 def verify_measurement(contract, result, verified, report):
     ev = contract["evolution"]
+    from .hardware_contract import verify_receipt
+
+    verify_receipt(contract, result)
     impl = ev["implementation"]
     if (
         agent.sha(impl["source"].encode()) != impl["source_hash"]
@@ -453,6 +467,7 @@ def inspect_run(db, pid, rid):
     rounds = json.loads(row.rounds_json)
     plan = json.loads(row.plan_json)
     states = []
+    receipts = []
     points = []
     scopes = set()
     for idx, batch in enumerate(rounds):
@@ -476,6 +491,9 @@ def inspect_run(db, pid, rid):
                     )
                 )
                 points.append(point)
+                proof = json.loads(db.get(Job, point["job_id"]).result_json).get("execution_receipt")
+                if proof:
+                    receipts.append(dict(id=point["candidate_id"], proof=proof))
     if len(scopes) > 1:
         raise ValueError("incomparable fingerprints, sample counts or baseline quality")
     waiting = any(x["status"] not in ("failed", "cancelled", "blocked", "measured") for x in states)
@@ -490,6 +508,7 @@ def inspect_run(db, pid, rid):
         waiting=waiting,
         trials=states,
         measurements=points,
+        execution_receipts=receipts,
         frontier=pareto(points),
         axes_minimized=("request_p95_ms", "negative_requests_per_second", "negative_accuracy", "mean_kl")
         + (("ttft_p95_ms", "tpot_p95_ms", "negative_goodput_rps") if "runtime_space" in plan else ()),
@@ -509,6 +528,15 @@ def _distance(c, parent):
 
 
 def advance(db, pid, rid, expected_round):
+    from ..models import BudgetMember
+
+    row = _run(db, pid, rid)
+    if db.get(BudgetMember, row.id) and expected_round >= len(json.loads(row.rounds_json)):
+        raise ValueError("managed run requires global budget allocation")
+    return _advance(db, pid, rid, expected_round)
+
+
+def _advance(db, pid, rid, expected_round):
     row = _run(db, pid, rid)
     plan_spec = json.loads(row.plan_json)
     rounds = json.loads(row.rounds_json)
@@ -609,6 +637,18 @@ def advance(db, pid, rid, expected_round):
             model_policy=plan_spec["model_policy"],
             parent=parent["candidate_digest"] if parent else None,
         )
+        from .hardware_contract import discover
+
+        _, hw = aa._scope(db, pid, c["hardware"]["id"])
+        device = discover(hw)
+        if device:
+            ev["hardware_execution"] = dict(
+                capability_hash=digest(device.model_dump()),
+                fingerprint=device.fingerprint,
+                graph="capture"
+                if "graph_capture" in ev.get("runtime", {}).get("components", [])
+                else "eager",
+            )
         candidate = aa.persist_choice(db, {**c, "evolution": ev, "objective": "quality"})
         batch.append(
             dict(
@@ -693,6 +733,24 @@ def action(db, args, scope=None, read_only=False):
     pid = positive_id(args.get("project_id", scope), "project_id")
     if scope is not None and scope != pid:
         raise ValueError("project scope mismatch")
+    if isinstance(op, str) and op.startswith("budget_"):
+        from ..agent_kernel.super_agent import optimization_action
+
+        return optimization_action(db, pid, args, read_only)
+    if op in ("hardware_capabilities", "hardware_contract"):
+        from .hardware_contract import action as hardware_action
+
+        return hardware_action(db, pid, args)
+    if op in ("workload_streams", "workload_profile"):
+        from .workload import streams, profile
+
+        if op == "workload_streams":
+            return streams(db, pid)
+        return profile(db, pid, args["stream"], args.get("seconds", 300))
+    if op == "runtime_contract":
+        from .runtime_contract import preview
+
+        return preview(args["before"], args["after"])
     if op == "dual_probe":
         from .dual_engine import probe
 
@@ -702,12 +760,25 @@ def action(db, args, scope=None, read_only=False):
     if op == "inspect":
         return inspect_run(db, pid, args["run_id"])
     if op == "list":
+        from ..models import BudgetMember
+
+        managed = {
+            row[0]
+            for row in db.query(BudgetMember.run_id)
+            .join(Run, Run.id == BudgetMember.run_id)
+            .filter(Run.project_id == pid)
+        }
         return [
             {
                 "run_id": r.id,
                 "identity": r.identity,
                 "rounds": len(json.loads(r.rounds_json)),
                 "unit": json.loads(r.plan_json)["unit"]["nodes"],
+                "experiment": json.loads(r.plan_json)["experiment"],
+                "round_size": json.loads(r.plan_json)["round_size"],
+                "budget_eligible": r.id not in managed
+                and not json.loads(r.rounds_json)
+                and "runtime_space" in json.loads(r.plan_json),
             }
             for r in db.query(Run).filter_by(project_id=pid).order_by(Run.id.desc()).limit(100)
         ]

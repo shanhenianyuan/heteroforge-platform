@@ -26,7 +26,7 @@ Modern AI infrastructure is fragmented: diverse accelerators, toolchains, kernel
 
 **Two agent entry points, one shared state.** `hforge` launches the DSH native TUI; `hforge web` launches the official DSH Web UI. Both use the same `DSH_HOME` (sessions, model config, credentials) and the same HeteroForge MCP overlay exposing project context, capability matching, and pipeline composition.
 
-### Recent capability waves (v1.0.8 → v1.0.22)
+### Recent capability waves (v1.0.8 → v1.0.27)
 
 HeteroForge has been expanding the model factory's own intelligence across consecutive waves:
 
@@ -38,6 +38,11 @@ HeteroForge has been expanding the model factory's own intelligence across conse
 - **Inference optimization plugin library (v1.0.20).** An extensible plugin library for inference optimizations, with capability constraints and engine-config generation integrated into the self-synthesis pipeline.
 - **Recursive deep computation blocks (v1.0.21).** RSInfer recursive-depth computation blocks for structurally deep models, with gateway protocol support for signed, replay-verifiable runs.
 - **Dual-engine inference optimization (v1.0.22).** Dual-engine (RSInfer + gateway) inference optimization on CPU-verifiable paths: metrics import, dual replay, and protocol-level testing — release evidence stays bounded to what was actually executed (492 tests, no live GPU claims).
+- **RSI experiment runtime (v1.0.23).** Two-process CPU experiments, device life-cycle adapters, per-process barriers, failure isolation, and read-only-switch preflight for self-improvement runs.
+- **Dynamic workload profiling (v1.0.24).** workload_slices profiling with trusted capture entry, window comparison, service portrait views, and dual-engine candidate ranking.
+- **Global optimization budget allocator (v1.0.25).** Budget combination/member tables, global candidate allocation, and an approval worker.
+- **Unified hardware execution contract (v1.0.26).** Nine contract classes, combined-capability judgment, pre-execution review, and receipt audit for hardware adapters.
+- **Signed portal session & embedded console verification (v1.0.27).** 557 tests; built dist and verified the signed portal session across restart, against a real DSH Web and Agent Worker with a local streaming-protocol fixture.
 
 Execution autonomy and evidence boundaries are documented in the English design docs below (Chinese-language internal docs are intentionally excluded from this repository).
 

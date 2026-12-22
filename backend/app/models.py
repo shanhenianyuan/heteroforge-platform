@@ -1084,3 +1084,37 @@ class InferencePlugin(Base):
     version: Mapped[str] = mapped_column(String(40))
     manifest_json: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=now_utc)
+
+
+class WorkloadSlice(Base):
+    __tablename__ = "workload_slices"
+    __table_args__ = (
+        UniqueConstraint("project_id", "stream", "packet", name="uq_workload_packet"),
+        Index("ix_workload_window", "project_id", "stream", "observed"),
+        Index("ix_workload_retention", "observed"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    stream: Mapped[str] = mapped_column(String(64))
+    packet: Mapped[str] = mapped_column(String(64))
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    observed: Mapped[int] = mapped_column(Integer)
+    identity: Mapped[str] = mapped_column(Text)
+    counters: Mapped[str] = mapped_column(Text)
+
+
+class OptimizationBudget(Base):
+    __tablename__ = "optimization_budgets"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id"),index=True)
+    identity: Mapped[str] = mapped_column(String(64),unique=True)
+    config_json: Mapped[str] = mapped_column(Text)
+    ledger_json: Mapped[str] = mapped_column(Text,default="[]")
+    revision: Mapped[int] = mapped_column(default=1)
+    __mapper_args__ = {"version_id_col":revision}
+
+
+class BudgetMember(Base):
+    __tablename__ = "optimization_budget_members"
+    run_id: Mapped[int] = mapped_column(ForeignKey("algorithm_evolution_runs.id"),primary_key=True)
+    budget_id: Mapped[int] = mapped_column(ForeignKey("optimization_budgets.id"),index=True)

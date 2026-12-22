@@ -268,7 +268,7 @@ def test_migration_from_previous(tmp_path,monkeypatch):
     monkeypatch.setattr(migrations,"engine",engine)
     with pytest.raises(RuntimeError,match="Algorithm"): migrations.assert_current()
     assert migrations.upgrade()["schema_version"]==migrations.SCHEMA_VERSION
-    assert migrations.assert_current()["revision"]==migrations.PLUGIN_REVISION
+    assert migrations.assert_current()["revision"]==migrations.BUDGET_REVISION
     assert "algorithm_candidates" in inspect(engine).get_table_names()
     assert migrations.upgrade()["status"]=="upgraded"
     engine.dispose()

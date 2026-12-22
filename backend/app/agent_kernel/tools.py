@@ -570,7 +570,7 @@ def build_registry(db, session_id: int, project_id: int | None, run_id: int | No
         try: return action(db,args,project_id,read_only=True)
         except (ValueError,TypeError,KeyError,IndexError,AttributeError) as exc:
             return {"error":"evolution_rejected","message":str(exc)}
-    r.register(Tool("algorithm_evolution","Extract graph units, runtime_catalog, dual_probe (two metrics snapshots in window), plugin_schema, plugin_list, plugin_resolve (plugins), plugin_derive (active digest), synthesize runtime from spec.runtime trace and SLO, plan, list or inspect real-device Pareto experiments, archives and trusted knowledge.",OBJ,evolution_read_tool))
+    r.register(Tool("algorithm_evolution","Extract graph units, runtime_catalog, hardware_capabilities (hardware_id), hardware_contract (hardware_id and request), budget_preview (config), budget_list, budget_status (budget_id), workload_streams, workload_profile (stream and seconds), runtime_contract (before and after), dual_probe (two metrics snapshots in window), plugin_schema, plugin_list, plugin_resolve (plugins), plugin_derive (active digest), synthesize runtime from spec.runtime trace and SLO, plan, list or inspect real-device Pareto experiments, archives and trusted knowledge.",OBJ,evolution_read_tool))
 
     def algorithm_read_tool(args, _):
         from ..services.algorithm_atoms import read_action

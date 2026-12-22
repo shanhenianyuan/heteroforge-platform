@@ -1,4 +1,5 @@
 from __future__ import annotations
+from ..release import RELEASE_VERSION
 import atexit
 import json
 import logging
@@ -139,9 +140,9 @@ def export_span(row) -> bool:
     body = {"resourceSpans": [{
         "resource": {"attributes": [
             {"key": "service.name", "value": {"stringValue": os.getenv("HETEROFORGE_OTEL_SERVICE_NAME", "heteroforge-agent")}},
-            {"key": "service.version", "value": {"stringValue": os.getenv("HETEROFORGE_SERVICE_VERSION", "1.0.22")}},
+            {"key": "service.version", "value": {"stringValue": os.getenv("HETEROFORGE_SERVICE_VERSION", RELEASE_VERSION)}},
         ]},
-        "scopeSpans": [{"scope": {"name": "heteroforge.agent_kernel", "version": os.getenv("HETEROFORGE_SERVICE_VERSION", "1.0.22")}, "spans": [span]}],
+        "scopeSpans": [{"scope": {"name": "heteroforge.agent_kernel", "version": os.getenv("HETEROFORGE_SERVICE_VERSION", RELEASE_VERSION)}, "spans": [span]}],
     }]}
     headers = {"Content-Type": "application/json"}
     raw_headers = os.getenv("HETEROFORGE_OTEL_EXPORTER_OTLP_HEADERS", "")

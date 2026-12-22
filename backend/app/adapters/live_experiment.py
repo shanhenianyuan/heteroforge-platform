@@ -1,5 +1,8 @@
 """Privileged Worker entrypoints. Deployment configuration and adapters are never accepted from the API."""
 
+import uuid
+import threading
+from ..services.runtime_contract import State, check_votes, plan
 import fcntl
 import os
 import subprocess
@@ -18,6 +21,9 @@ class RSInferLab:
     """Dedicated experimental daemon and separate, unchanged experimental control replica."""
 
     def __init__(self, cli, run_dir, baseline, approved, control, experiment, requests):
+        self.session = uuid.uuid4().hex
+        self.epoch = 0
+        self.owner = None
         self.cli = Path(cli).resolve(strict=True)
         self.root = Path(run_dir).resolve(strict=True)
         self.baseline = baseline
@@ -49,13 +55,66 @@ class RSInferLab:
         self.command("apply", "--source", str(path), "--dry-run")
         return path
 
-    def switch(self, path, entry):
+    def preflight(self, entry):
+        a = self.baseline
+        if entry["world_size"] != a["world_size"]:
+            raise ValueError("rank count changed")
+        self.strict = bool(
+            a["world_size"] != 1
+            or "contract" in a
+            or "contract" in entry
+            or any(
+                v not in (None, "cpu")
+                for v in (getattr(self.experiment, "vendor", None), a.get("vendor"), entry.get("vendor"))
+            )
+        )
+        if not self.strict:
+            return
+        old, new = [State.model_validate(x.get("contract")) for x in (a, entry)]
+        for x, state in ((a, old), (entry, new)):
+            if (
+                state.world != x["world_size"]
+                or state.weights != self.experiment.model_hash
+                or bool(x.get("capture")) != (state.graph != "off")
+                or state.vendor != getattr(self.experiment, "vendor", None)
+            ):
+                raise ValueError("driver and manifest disagree")
+        if plan(old, new)["mode"] == "rebuild":
+            raise ValueError("new worker group required")
+        if not callable(getattr(self.experiment, "barrier", None)) or not callable(
+            getattr(self.experiment, "replay_fenced", None)
+        ):
+            raise ValueError("fenced driver required")
+        self.audit = []
+
+    def fence(self, phase, entry):
+        state = State.model_validate(entry["contract"])
+        ticket = dict(
+            session=self.session,
+            epoch=self.epoch,
+            phase=phase,
+            revision=entry["tree"],
+            namespace=uuid.uuid4().hex,
+        )
+        rows = self.experiment.barrier(**ticket, contract=state.model_dump(), timeout_s=60)
+        proof = check_votes(state, rows, **ticket, bindings=self.baseline["bindings"])
+        self.audit.append(dict(**ticket, proof=proof))
+        return dict(ticket=ticket, votes=rows, proof=proof)
+
+    def switch(self, path, entry, previous):
         if tree_hash(path) != entry["tree"]:
             raise ValueError("workspace drift")
         self.experiment.drain()
+        if self.strict:
+            self.epoch += 1
+            self.experiment.reset_requests()
+            self.verify(previous)
+            self.fence("prepare", previous)
         self.command("apply", "--source", str(path), "--intent", "HeteroForge isolated trial")
         self.experiment.reset_requests()
         self.verify(entry)
+        if self.strict:
+            self.fence("committed", entry)
 
     def verify(self, entry):
         observed = self.experiment.observe()
@@ -87,6 +146,7 @@ class RSInferLab:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             if marker.exists():
                 raise RuntimeError("lab quarantined; reconcile before reuse")
+            self.preflight(entry)
             self.verify(self.baseline)
             rollback = self.prepare(self.baseline)
             path = self.prepare(entry)
@@ -94,39 +154,62 @@ class RSInferLab:
                 f.write(key)
                 f.flush()
                 os.fsync(f.fileno())
-            timed_out = False
+            record = {}
+            self.uncertain = self.strict
             try:
                 start = time.monotonic()
-                self.switch(path, entry)
+                self.switch(path, entry, self.baseline)
+                self.uncertain = False
                 self.current = key
-                yield {"source": entry["tree"], "apply_ms": 1000 * (time.monotonic() - start)}
+                self.owner = threading.get_ident()
+                record = {"source": entry["tree"], "apply_ms": 1000 * (time.monotonic() - start)}
+                if self.strict:
+                    record.update(fences=self.audit, world=entry["world_size"], epoch=self.epoch)
+                yield record
+                if self.uncertain:
+                    raise RuntimeError("lab quarantined")
             except subprocess.TimeoutExpired:
-                # A timed-out remote apply may still commit. Leave fenced until reconciled.
-                timed_out = True
+                self.uncertain = True
                 raise
             finally:
-                self.current = None
-                if not timed_out:
-                    self.switch(rollback, self.baseline)
+                self.current = self.owner = None
+                if not self.uncertain:
+                    self.switch(rollback, self.baseline, entry)
                     marker.unlink()
+                    record["restored"] = True
 
     def run(self, choice):
-        if choice is not None and digest(choice) != self.current:
-            raise ValueError("revision mismatch")
-        driver = self.control if choice is None else self.experiment
+        if choice is None:
+            self.control.reset_requests()
+            return self.control.replay(self.requests)
+        if self.owner != threading.get_ident() or digest(choice) != self.current or self.uncertain:
+            raise ValueError("revision mismatch or fenced")
+        entry = self.approved[self.current]
+        self.uncertain = self.strict
+        driver = self.experiment
         driver.reset_requests()
-        events = driver.replay(self.requests)
-        if choice is not None:
-            self.verify(self.approved[self.current])
+        if self.strict:
+            self.verify(entry)
+            ticket = self.fence("ready", entry)
+            events = list(driver.replay_fenced(self.requests, ticket))
+            driver.drain()
+            driver.reset_requests()
+            self.fence("clean", entry)
+        else:
+            events = driver.replay(self.requests)
+        self.verify(entry)
+        self.uncertain = False
         return events
 
 
-def campaign(db, spec, lab, signal, rounds=6):
+def campaign(db, spec, lab, signal, rounds=6, *, workload_stream=None):
     """Entrypoint from the Worker after a production trigger, before cold approval."""
     from ..services import algorithm_evolution as ae
 
     if not signal["trigger"]:
         return {"action": "observe"}
+    if isinstance(lab, RSInferLab) and "contract" not in lab.baseline:
+        raise ValueError("automated campaigns require a typed baseline")
     space = ae.plan(db, spec)["runtime_space"]
     if (
         describe(lab.requests) != space["trace"]
@@ -139,6 +222,10 @@ def campaign(db, spec, lab, signal, rounds=6):
     options = [x for x in options if digest(x) in lab.approved]
     if len(options) < 2:
         raise ValueError("need two reviewed portable variants")
+    if workload_stream is not None:
+        from ..services.workload import attach
+
+        signal = attach(db, spec, signal, workload_stream, {x["recipe"]["version"] for x in options})
     report = dual.sweep(lab, lab.requests, space["slo"], options, signal, rounds)
     if not report["best"]:
         return {"action": "no_gain", "lab": report}
@@ -292,6 +379,7 @@ def watch(
     metrics=None,
     labels=None,
     sleep=time.sleep,
+    workload_stream=None,
 ):
     """Bounded loop. Operator supplies a pinned scraper for a single production instance."""
     if not 1 <= consecutive <= windows <= 60 or not 1 <= interval_s <= 3600:
@@ -320,7 +408,10 @@ def watch(
         strikes.append(signal)
         if len(strikes) >= consecutive:
             with session_factory() as db:
-                outcome = campaign(db, spec, lab, {**signal, "windows": [s["window"] for s in strikes]})
+                kwargs = {} if workload_stream is None else {"workload_stream": workload_stream}
+                outcome = campaign(
+                    db, spec, lab, {**signal, "windows": [s["window"] for s in strikes]}, **kwargs
+                )
                 db.commit()
                 return outcome
     return {"action": "observe", "signal": signal}

@@ -1,3 +1,23 @@
+# 1.0.27
+
+Added the managed 7862 portal, signed workspace login, startup probes, native WebSocket relay, prebuilt frontend, Worker installation and SDK checks, interpreter-aware MCP overlays and release metadata synchronization. See [deployment](docs-portal-v1.0.27.md).
+
+## v1.0.26 统一硬件执行契约
+
+新增九类契约、组合能力判断、执行前复核与回执审计。设备适配器升级要求见 docs-hardware-contract-v1.0.26.md。
+
+## v1.0.25 全局优化预算分配器
+
+新增预算组合和成员表、全局候选分配与审批 Worker。
+
+## v1.0.24 动态负载画像
+
+新增 workload_slices 表、可信采集入口、窗口对比、服务画像视图和双引擎候选排序。
+
+## v1.0.23 RSI 实验运行时
+
+新增双进程 CPU 实验、设备生命周期适配、逐进程屏障、故障隔离和只读切换预检。数据库版本保持 1.0.20。
+
 ## v1.0.22 双引擎推理优化
 
 增加生产指标窗口、常驻 CPU 实验、RSInfer 控制适配器、插件固化、独立冷测、TEC 校验、影子回放与限时灰度。部署条件见 docs-dual-engine-v1.0.22.md。

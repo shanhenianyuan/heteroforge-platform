@@ -1,0 +1,276 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "revision": {
+      "const": "hf.hardware/1",
+      "title": "Revision",
+      "type": "string"
+    },
+    "fingerprint": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Fingerprint",
+      "type": "string"
+    },
+    "backend": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.:/+-]+$",
+      "title": "Backend",
+      "type": "string"
+    },
+    "dtypes": {
+      "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9_.:/+-]+$",
+        "type": "string"
+      },
+      "maxItems": 128,
+      "title": "Dtypes",
+      "type": "array"
+    },
+    "layouts": {
+      "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9_.:/+-]+$",
+        "type": "string"
+      },
+      "maxItems": 128,
+      "title": "Layouts",
+      "type": "array"
+    },
+    "max_rank": {
+      "maximum": 2147483647,
+      "minimum": 1,
+      "title": "Max Rank",
+      "type": "integer"
+    },
+    "spaces": {
+      "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9_.:/+-]+$",
+        "type": "string"
+      },
+      "maxItems": 128,
+      "title": "Spaces",
+      "type": "array"
+    },
+    "allocators": {
+      "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9_.:/+-]+$",
+        "type": "string"
+      },
+      "maxItems": 128,
+      "title": "Allocators",
+      "type": "array"
+    },
+    "lifetimes": {
+      "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9_.:/+-]+$",
+        "type": "string"
+      },
+      "maxItems": 128,
+      "title": "Lifetimes",
+      "type": "array"
+    },
+    "max_bytes": {
+      "maximum": 1152921504606846976,
+      "minimum": 0,
+      "title": "Max Bytes",
+      "type": "integer"
+    },
+    "alignment": {
+      "maximum": 2147483647,
+      "minimum": 1,
+      "title": "Alignment",
+      "type": "integer"
+    },
+    "queues": {
+      "maximum": 2147483647,
+      "minimum": 1,
+      "title": "Queues",
+      "type": "integer"
+    },
+    "grid": {
+      "items": {
+        "maximum": 2147483647,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "maxItems": 12,
+      "minItems": 1,
+      "title": "Grid",
+      "type": "array"
+    },
+    "block": {
+      "items": {
+        "maximum": 2147483647,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "maxItems": 12,
+      "minItems": 1,
+      "title": "Block",
+      "type": "array"
+    },
+    "threads": {
+      "maximum": 2147483647,
+      "minimum": 1,
+      "title": "Threads",
+      "type": "integer"
+    },
+    "shared_bytes": {
+      "maximum": 1152921504606846976,
+      "minimum": 0,
+      "title": "Shared Bytes",
+      "type": "integer"
+    },
+    "completion": {
+      "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9_.:/+-]+$",
+        "type": "string"
+      },
+      "maxItems": 128,
+      "title": "Completion",
+      "type": "array"
+    },
+    "barriers": {
+      "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9_.:/+-]+$",
+        "type": "string"
+      },
+      "maxItems": 128,
+      "title": "Barriers",
+      "type": "array"
+    },
+    "ranks": {
+      "maximum": 2147483647,
+      "minimum": 1,
+      "title": "Ranks",
+      "type": "integer"
+    },
+    "collectives": {
+      "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9_.:/+-]+$",
+        "type": "string"
+      },
+      "maxItems": 128,
+      "title": "Collectives",
+      "type": "array"
+    },
+    "accumulators": {
+      "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9_.:/+-]+$",
+        "type": "string"
+      },
+      "maxItems": 128,
+      "title": "Accumulators",
+      "type": "array"
+    },
+    "rounding": {
+      "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9_.:/+-]+$",
+        "type": "string"
+      },
+      "maxItems": 128,
+      "title": "Rounding",
+      "type": "array"
+    },
+    "metrics": {
+      "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9_.:/+-]+$",
+        "type": "string"
+      },
+      "maxItems": 128,
+      "title": "Metrics",
+      "type": "array"
+    },
+    "events": {
+      "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9_.:/+-]+$",
+        "type": "string"
+      },
+      "maxItems": 128,
+      "title": "Events",
+      "type": "array"
+    },
+    "features": {
+      "maxProperties": 128,
+      "patternProperties": {
+        "^[A-Za-z0-9_.:/+-]+$": {
+          "type": "boolean"
+        }
+      },
+      "propertyNames": {
+        "maxLength": 128,
+        "minLength": 1
+      },
+      "title": "Features",
+      "type": "object"
+    },
+    "capture_combinations": {
+      "items": {
+        "items": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.:/+-]+$",
+          "type": "string"
+        },
+        "maxItems": 128,
+        "type": "array"
+      },
+      "maxItems": 64,
+      "title": "Capture Combinations",
+      "type": "array"
+    }
+  },
+  "required": [
+    "revision",
+    "fingerprint",
+    "backend",
+    "dtypes",
+    "layouts",
+    "max_rank",
+    "spaces",
+    "allocators",
+    "lifetimes",
+    "max_bytes",
+    "alignment",
+    "queues",
+    "grid",
+    "block",
+    "threads",
+    "shared_bytes",
+    "completion",
+    "barriers",
+    "ranks",
+    "collectives",
+    "accumulators",
+    "rounding",
+    "metrics",
+    "events",
+    "features"
+  ],
+  "title": "Capabilities",
+  "type": "object"
+}

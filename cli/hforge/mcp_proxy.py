@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from . import __version__
 import os
 import sys
 import urllib.error
@@ -16,7 +17,7 @@ def _http(method: str, path: str, body: dict | None = None) -> dict:
     if not base:
         raise RuntimeError("HFORGE_URL is not configured for the DSH MCP bridge")
     data = json.dumps(body).encode("utf-8") if body is not None else None
-    headers = {"Accept": "application/json", "User-Agent": "hforge-dsh-mcp/1.0.9"}
+    headers = {"Accept": "application/json", "User-Agent": f"hforge-dsh-mcp/{__version__}"}
     token = os.environ.get("HFORGE_TOKEN", "").strip()
     if token:
         headers["Authorization"] = "Bearer " + token
@@ -46,7 +47,7 @@ def _dispatch(message: dict[str, Any]) -> dict[str, Any] | None:
         selected = requested if requested in PROTOCOL_VERSIONS else PROTOCOL_VERSIONS[0]
         return {"jsonrpc": "2.0", "id": request_id, "result": {
             "protocolVersion": selected, "capabilities": {"tools": {"listChanged": False}},
-            "serverInfo": {"name": "heteroforge-model-factory", "version": "1.0.9"},
+            "serverInfo": {"name": "heteroforge-model-factory", "version": __version__},
         }}
     if method == "ping":
         return {"jsonrpc": "2.0", "id": request_id, "result": {}}

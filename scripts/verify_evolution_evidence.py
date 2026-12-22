@@ -25,6 +25,20 @@ def verify(folder):
         base = folder / str(point["job_id"])
         result = json.loads((base / "result.json").read_text())
         req = json.loads((base / "request.json").read_text())
+        if "execution_receipt" in result:
+            from app.services.hardware_contract import cpu, Capabilities, Request, validate_lowering
+
+            proof = result["execution_receipt"]
+            contract = req["constraints"]["algorithm_validation_contract"]
+            check(
+                validate_lowering(
+                    Capabilities.model_validate(cpu(result["hardware_fingerprint"])),
+                    contract,
+                    Request.model_validate(proof["request"]),
+                )
+                == proof["decision"]
+            )
+            check({"id": point["candidate_id"], "proof": proof} in report["run"]["execution_receipts"])
         sig = result["worker_attestation"]
         check(verify_worker_attestation(sig, public, evidence=result))
         check(sig["job_id"] == point["job_id"] and sig["operation"] == "optimize_inference")
@@ -96,6 +110,28 @@ def verify(folder):
 
         hot = report["lab"]
         check(hot == report["run"]["lab_report"])
+        if any("world" in h["change"] for h in hot["trials"]):
+            from app.services.runtime_contract import State, plan
+
+            previous = None
+            proofs = set()
+            first = hot["trials"][0]["change"]
+            for i, h in enumerate(hot["trials"], 1):
+                r = h["change"]
+                state = State.model_validate(r["contract"])
+                check(state.world == r["world"] == first["world"] and r["session"] == first["session"])
+                check(state.weights == r["state"] == first["state"] and state.kernel == r["kernel"])
+                check(state.scheduler == digest(h["choice"]["recipe"]) and digest(h["choice"]) == h["id"])
+                check(r["restored"] is True and r["epoch"] == i and len(r["replay_barriers"]) == 6)
+                if previous:
+                    delta = plan(previous, state)
+                    check(delta["mode"] != "rebuild" and r["graph_rebuilt"] == delta["recapture"])
+                else:
+                    check(r["graph_rebuilt"])
+                previous = state
+                for proof in [r["prepared"], r["committed"], *r["replay_barriers"]]:
+                    check(proof not in proofs and len(bytes.fromhex(proof)) == 32)
+                    proofs.add(proof)
         best = min((h for h in hot["trials"] if h["eligible"]), key=lambda h: h["ratio"])
         check(hot["best"] == best["id"] == digest(best["choice"]))
         check(best["change"]["kernel"] == point["source_hash"])

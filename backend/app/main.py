@@ -1,4 +1,6 @@
 from __future__ import annotations
+from .release import RELEASE_VERSION
+from .db_migrations import SCHEMA_VERSION
 import csv
 import io
 import json
@@ -72,7 +74,7 @@ async def lifespan(application: FastAPI):
 
 app = FastAPI(
     title="HeteroForge API",
-    version="1.0.22",
+    version=RELEASE_VERSION,
     description="AI-native heterogeneous GPU model adaptation and optimization workbench",
     openapi_url="/api/openapi.json" if APP_ENV != "production" else None,
     docs_url="/api/docs" if APP_ENV != "production" else None,
@@ -269,7 +271,7 @@ def seed():
 @app.get("/api/health")
 @app.get("/api/health/live")
 def health():
-    return {"status": "ok", "service": "heteroforge-api", "version": "1.0.22", "time": utc_now().isoformat(), "probe": "liveness"}
+    return {"status": "ok", "service": "heteroforge-api", "version": RELEASE_VERSION, "time": utc_now().isoformat(), "probe": "liveness"}
 
 
 @app.get("/api/health/ready")
@@ -278,14 +280,14 @@ def readiness():
         with engine.connect() as connection:
             connection.execute(text("SELECT 1"))
         schema = assert_schema_current()
-        return {"status": "ready", "service": "heteroforge-api", "version": "1.0.22", "database": "ready", "schema": schema}
+        return {"status": "ready", "service": "heteroforge-api", "version": RELEASE_VERSION, "database": "ready", "schema": schema}
     except Exception as exc:
         return JSONResponse({"status": "not_ready", "reason": type(exc).__name__}, status_code=503)
 
 
 @app.get("/api/version")
 def version_info():
-    return {"name": "HeteroForge", "version": "1.0.22", "api_version": "v1", "schema_version": "1.0.20", "auth_enabled": AUTH_ENABLED}
+    return {"name": "HeteroForge", "version": RELEASE_VERSION, "api_version": "v1", "schema_version": SCHEMA_VERSION, "auth_enabled": AUTH_ENABLED}
 
 
 @app.get("/api/dashboard")
@@ -1309,7 +1311,7 @@ def download_profiler_artifact(artifact_id: str, db: Session = Depends(get_db)):
 @app.get("/api/capabilities")
 def capabilities():
     return {
-        "platform": "HeteroForge", "version": "1.0.22",
+        "platform": "HeteroForge", "version": RELEASE_VERSION,
         "features": ["pluggable_agent_backend", "deepseek_harness_full_sdk_profile", "agent_turn_request_dto", "agent_server_owned_session_run_message_event", "legacy_agent_kernel_compatibility_backend", "model_factory_mcp_bridge", "atomic_multi_file_diff_approval", "project_scoped_evidence_model_router", "agent_worker_model_probe_queue", "versioned_vendor_execution_evidence_contract", "model_source_profile", "static_compatibility_scan", "evidence_based_adaptation_plan", "database_task_queue", "separate_worker", "agent_run_queue", "dedicated_agent_worker", "hardware_adapter_registry", "kernel_registry", "profiler_normalization", "workload_aware_inference_plan", "hardware_aware_model_lightening_plan", "hierarchical_agent_memory", "evidence_gated_memory_reflection", "working_memory_ttl_and_expiry", "evidence_preserving_context_compression", "bounded_agent_loop_controller", "otel_style_agent_spans_and_event_timeline", "agent_feedback_evaluation", "unified_hardware_aware_model_lightening", "pareto_candidate_selection_for_trusted_measurements", "difficulty_stratified_ucb_policy_learning", "dedicated_async_policy_worker", "immutable_policy_snapshot_cache", "nonblocking_run_hot_path_policy_selection", "central_super_agent_control_plane", "parallel_agent_runtime_oversight_rsi_coevolution_lanes", "safe_boundary_supervisory_directives", "evidence_backed_rsi_proposals", "cross_model_procedure_transfer", "model_factory_operator_optimization_domain", "model_factory_communication_context_optimization_domain", "model_factory_inference_flow_optimization_domain", "model_factory_task_scheduling_optimization_domain", "platform_owned_objective_metric_direction_and_nonregression_gates", "agent_server_session_contract_v1", "incremental_session_event_feed", "renderer_neutral_tool_call_evidence_contract"],
         "execution_capabilities": {"source_code_execution": False, "kernel_compile": False, "kernel_execute": False, "live_profiler_capture": False, "model_benchmark": False, "quantization_training": False, "pruning_execution": False, "distillation_training": False, "model_lightening_execution": False},
         "adapters": list_adapters(),
@@ -1381,7 +1383,7 @@ def agent_capabilities(db: Session = Depends(get_db)):
     catalog = load_catalog()
     return {
         "kernel": "HeteroForge Agent Server",
-        "version": "1.0.22",
+        "version": RELEASE_VERSION,
         "agent_backend": {**backend_health, "selected": selected_backend_name(),
                           "worker_ready": bool(worker_status.get("available") and backend_health.get("available"))},
         "architecture": [
@@ -1433,7 +1435,7 @@ def agent_mcp_tools():
     discovery: external plugin code is not loaded inside the API process.
     """
     from .agent_backends.mcp_server import _tool_specs
-    return {"server": "heteroforge-model-factory", "version": "1.0.22", "tools": _tool_specs()}
+    return {"server": "heteroforge-model-factory", "version": RELEASE_VERSION, "tools": _tool_specs()}
 
 
 @app.post("/api/agent/mcp/tools/call")
@@ -2618,7 +2620,7 @@ def dispatch_model_factory_optimization_job(job_id: int, body: ModelFactoryOptim
         binding=bound_campaign(db,row)
         if binding is not None:
             from .services.algorithm_evolution import verify_lineage
-            verify_lineage(db,binding[1])
+            verify_lineage(db,binding[1],dispatch=True)
             # Atomic claim prevents two approvers from queueing the same candidate.
             claimed=db.execute(update(ModelFactoryOptimizationJob).where(
                 ModelFactoryOptimizationJob.id==row.id,

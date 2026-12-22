@@ -167,12 +167,15 @@ def _validate(key, cap, hw):
 
 
 def synthesize(db, hw, unit, graph, spec, mode, *, batch_limit=8192):
-    _obj(spec, ("trace", "slo"), ("engine", "require", "repetitions"), "runtime")
+    _obj(spec, ("trace", "slo"), ("engine", "require", "repetitions", "prefer_graph"), "runtime")
     from .inference_search_space import SEED
 
     stats = workload(spec["trace"])
     check_slo(spec["slo"])
     reps = _int(spec.get("repetitions", 5), 5, 10, "runtime repetitions")
+    prefer_graph = spec.get("prefer_graph", False)
+    if type(prefer_graph) != bool:
+        raise ValueError("invalid graph preference")
     requested = spec.get("require", [])
     if not isinstance(requested, list) or any(not isinstance(x, str) or x not in ALL for x in requested):
         raise ValueError("unknown component")
@@ -198,6 +201,10 @@ def synthesize(db, hw, unit, graph, spec, mode, *, batch_limit=8192):
         or (target != "auto" and target not in installed)
     ):
         raise ValueError("registered runtime engine inventory required")
+    from .hardware_contract import discover, runtime_check
+
+    device = discover(hw)
+    rejected = set()
     plans = {}
     blocked = {}
     w = unit["workload"]
@@ -206,6 +213,8 @@ def synthesize(db, hw, unit, graph, spec, mode, *, batch_limit=8192):
             continue
         try:
             _validate(key, cap, hw)
+            if device and device.backend != cap["backend"]:
+                raise ValueError("device capability backend mismatch")
             ph = profile_hash(db, key)
             if w["semantic_family"] not in cap["families"] or w["dtype"] not in cap["dtypes"]:
                 raise ValueError("unregistered operator or dtype")
@@ -259,7 +268,12 @@ def synthesize(db, hw, unit, graph, spec, mode, *, batch_limit=8192):
             ]
             recipes = []
             for (tp, pp, dp), graph_mode, prefix, chunk, sched, batch in product(
-                parallel, ["eager", "graph_capture"], caches, chunks, schedules, batches
+                parallel,
+                (["graph_capture", "eager"] if prefer_graph else ["eager", "graph_capture"]),
+                caches,
+                chunks,
+                schedules,
+                batches,
             ):
                 if tp * pp * dp > cap["devices"] or (chunk and chunk >= stats["max_prompt"]):
                     continue
@@ -307,6 +321,10 @@ def synthesize(db, hw, unit, graph, spec, mode, *, batch_limit=8192):
                     parts.add("all_to_all")
                 if not required <= parts <= allowed:
                     continue
+                issues = runtime_check(device, parts, tp * pp * dp, w["dtype"])
+                if issues:
+                    rejected.update(key + "/" + s for s in issues)
+                    continue
                 recipes.append(
                     dict(
                         engine=key,
@@ -325,7 +343,9 @@ def synthesize(db, hw, unit, graph, spec, mode, *, batch_limit=8192):
                     )
                 )
             if not recipes:
-                raise ValueError("no legal combination within component and device limits")
+                raise ValueError(
+                    "no legal combination within component and device limits " + ",".join(sorted(rejected))
+                )
             # Preserve exploration across parallel layouts before increasing local density.
             groups = {}
             for r in recipes:
@@ -347,6 +367,11 @@ def synthesize(db, hw, unit, graph, spec, mode, *, batch_limit=8192):
         repetitions=reps,
         choices=choices,
         blocked=blocked,
+        hardware_filter={
+            "excluded": sorted(rejected),
+            "capability_hash": digest(device.model_dump()) if device else None,
+            "requires_probe": device is None,
+        },
         execution_verified=False,
     )
 

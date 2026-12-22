@@ -1,0 +1,197 @@
+{
+  "stream": "db9528def083235519758bbdd982f3b7d23b4f4a4667182dec4f61500e279f0c",
+  "identity": {
+    "engine": "cpu-linear",
+    "hardware_id": 1,
+    "model": "char-linear",
+    "model_hash": "50592ae0e17ae7d5d365db7b8cb8826ddb9fc8b49bc553eaaae46ecd66f94c19",
+    "origin": "lab",
+    "project_id": 1,
+    "replica": "rank0",
+    "service": "character-replay",
+    "slo": {
+      "e2e_ms": 250.0,
+      "tpot_ms": 40.0,
+      "ttft_ms": 5.0
+    },
+    "version": "1"
+  },
+  "as_of": 1797905384,
+  "seconds": 300,
+  "last": 1797905384,
+  "latest": {
+    "phase_tokens": 1797905384,
+    "batch": 1797905384,
+    "shape": 1797905384,
+    "kernel": 1797905384,
+    "kernel_us": 1797905384,
+    "shape_us": 1797905384,
+    "timed": 1797905384,
+    "slo": 1797905384,
+    "violations": 1797905384,
+    "overrun_ms": 1797905384
+  },
+  "packets": 1,
+  "snapshot": "a51988cf8b8e25fc2904a931e5f5e23fa194c9210f15f45c934b8e5f733dfcab",
+  "coverage": {
+    "shape": true,
+    "phase_tokens": true,
+    "batch": true,
+    "kv": false,
+    "experts": false,
+    "kernel": true,
+    "dependency": false,
+    "wait_us": false,
+    "slo": true,
+    "memory_bytes": false
+  },
+  "distributions": {
+    "phase_tokens": {
+      "prefill": 992,
+      "decode": 528
+    },
+    "batch": {
+      "2": 163,
+      "1": 127,
+      "4": 65,
+      "8": 52,
+      "16": 20,
+      "7": 3,
+      "6": 2,
+      "5": 2,
+      "3": 2,
+      "12": 1,
+      "10": 1
+    },
+    "shape": {
+      "candidate_forward fp32 [16,128,32]": 438
+    },
+    "kernel": {
+      "candidate_forward": 438
+    },
+    "kernel_us": {
+      "candidate_forward": 21946.538000000004
+    },
+    "shape_us": {
+      "candidate_forward fp32 [16,128,32]": 21946.538000000004
+    },
+    "timed": {
+      "candidate_forward": 438
+    },
+    "slo": {
+      "default / ttft_ms": 96,
+      "default / tpot_ms": 96,
+      "default / e2e_ms": 96
+    },
+    "violations": {
+      "default / ttft_ms": 22
+    },
+    "overrun_ms": {
+      "default / ttft_ms ≤8": 7,
+      "default / ttft_ms ≤16": 6,
+      "default / ttft_ms ≤1": 5,
+      "default / ttft_ms ≤2": 2,
+      "default / ttft_ms ≤4": 2
+    },
+    "kv": {},
+    "experts": {},
+    "dependency": {},
+    "wait_us": {},
+    "memory_bytes": {},
+    "edge_coverage": {}
+  },
+  "totals": {
+    "phase_tokens": 1520,
+    "batch": 438,
+    "shape": 438,
+    "kernel": 438,
+    "kernel_us": 21946.538000000004,
+    "shape_us": 21946.538000000004,
+    "timed": 438,
+    "slo": 288,
+    "violations": 22,
+    "overrun_ms": 22,
+    "kv": 0,
+    "experts": 0,
+    "dependency": 0,
+    "wait_us": 0,
+    "memory_bytes": 0,
+    "edge_coverage": 0
+  },
+  "cardinality": {
+    "phase_tokens": 2,
+    "batch": 11,
+    "shape": 1,
+    "kernel": 1,
+    "kernel_us": 1,
+    "shape_us": 1,
+    "timed": 1,
+    "slo": 3,
+    "violations": 1,
+    "overrun_ms": 5,
+    "kv": 0,
+    "experts": 0,
+    "dependency": 0,
+    "wait_us": 0,
+    "memory_bytes": 0,
+    "edge_coverage": 0
+  },
+  "drift": {
+    "shape": null,
+    "phase_tokens": null,
+    "batch": null,
+    "kv": null,
+    "experts": null,
+    "kernel": null,
+    "wait_us": null
+  },
+  "slo": {
+    "default / ttft_ms": {
+      "samples": 96,
+      "misses": 22,
+      "rate": 0.22916666666666666
+    },
+    "default / tpot_ms": {
+      "samples": 96,
+      "misses": 0,
+      "rate": 0.0
+    },
+    "default / e2e_ms": {
+      "samples": 96,
+      "misses": 0,
+      "rate": 0.0
+    }
+  },
+  "timeline": [
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {
+      "kernel": 438,
+      "batch": 438,
+      "slo": 288,
+      "violations": 22
+    }
+  ],
+  "focus": {
+    "batch": 2,
+    "basis": "kernel_us",
+    "kernels": [
+      "candidate_forward"
+    ]
+  },
+  "production_authorized": false,
+  "validation": {
+    "saved": 972,
+    "requests": 96,
+    "output_matches": true,
+    "dropped": 0,
+    "failed": 0
+  }
+}

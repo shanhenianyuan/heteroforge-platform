@@ -1,0 +1,13 @@
+.goba{padding:16px;background:white;border:1px solid #cadcf7;border-radius:14px;color:#18385a;min-width:0;overflow-wrap:anywhere;margin:12px 0}
+.goba summary{cursor:pointer;color:#0054dc;font-weight:650}
+.goba fieldset{padding:0;border:0;min-width:0}
+.goba p,.goba small{color:#46637e;font-size:13px;line-height:1.65;margin:8px 0;display:block}
+.goba-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+.goba label{font-size:13px}
+.goba-line label{display:grid;gap:4px}
+.goba input:not([type=checkbox]),.goba select,.goba button{color:#123355;background:#fff;border:1px solid #c6d8eb;border-radius:7px;padding:7px;font:inherit;width:112px}
+.goba button{color:#004bd6;cursor:pointer;width:auto;font-size:13px}
+.goba button:disabled{opacity:.52;cursor:default}
+.goba-run{border-top:1px solid #dde8f3;padding:10px 0;font-size:14px}
+.goba-result{margin-top:14px;background:#f1f7ff;padding:14px;border-radius:12px}
+.goba-result progress{accent-color:#005eff;width:100%}

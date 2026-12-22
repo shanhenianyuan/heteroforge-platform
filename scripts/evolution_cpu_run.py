@@ -237,7 +237,9 @@ def character_data(request_path):
     return train, test, labels, truth, requests
 
 
-def experiment(root, export=None, runtime=False, request_path=None, plugins=False, dual=False):
+def experiment(
+    root, export=None, runtime=False, request_path=None, plugins=False, dual=False, ranks=1, budget=False
+):
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     import numpy as np
     from onnx import helper as oh, numpy_helper, TensorProto as T
@@ -377,12 +379,17 @@ def experiment(root, export=None, runtime=False, request_path=None, plugins=Fals
             from app.adapters.resident_lab import ResidentCPU
             from app.services.dual_engine import sweep, freeze
 
-            lab = ResidentCPU(root / "lab", requests, model.coef_.T, model.intercept_, 16)
+            from app.adapters.rank_runtime import ReplicaLab
+
+            lab = ReplicaLab(root / "lab", requests, model.coef_.T, model.intercept_, 16, world=ranks)
             space = ae.plan(s, spec)["runtime_space"]
             options = [
                 dict(recipe=r, tile=t) for t in [16, 32, 64] for r in space["choices"] if r["batch"] > 1
             ]
-            hot = sweep(lab, requests, dict(ttft_ms=5, tpot_ms=40, e2e_ms=250), options)
+            try:
+                hot = sweep(lab, requests, dict(ttft_ms=5, tpot_ms=40, e2e_ms=250), options)
+            finally:
+                lab.close()
             spec = freeze(s, spec, hot)
         elif plugins:
             from app.services.inference_plugins import register
@@ -429,6 +436,70 @@ def experiment(root, export=None, runtime=False, request_path=None, plugins=Fals
                 deps = [item["digest"]]
             spec["plugins"] = deps
             spec["round_size"] = 3
+        if budget:
+            from app.budget_worker import step as allocate
+
+            spec.update(round_size=1, max_rounds=2)
+            cfg = dict(name="CPU-replay", credits=3, opportunities=[])
+            for kind, component, share, speedup, cost in (
+                ("scheduler", "dynamic_batch", 0.58, 1.8, 2),
+                ("kernel", "single", 0.04, 5.0, 1),
+                ("memory", "prefix", 0.35, 2.0, 1),
+            ):
+                opportunity = {
+                    **spec,
+                    "experiment": kind,
+                    "runtime": {**spec["runtime"], "require": [component]},
+                }
+                rid = ae.create(s, opportunity)["run_id"]
+                cfg["opportunities"].append(
+                    dict(
+                        run_id=rid,
+                        kind=kind,
+                        group="same-trace",
+                        critical_share=share,
+                        local_speedup=speedup,
+                        confidence=0.8,
+                        cost=cost,
+                    )
+                )
+            preview = ae.action(s, dict(project_id=pid, action="budget_preview", config=cfg))
+            state = ae.action(
+                s, dict(project_id=pid, action="budget_create", identity=preview["identity"], config=cfg)
+            )
+            s.commit()
+            updates = []
+            for _ in range(20):
+                u = allocate(pid, state["budget_id"], state["identity"])
+                updates.append(u)
+                if u["action"] == "queued":
+                    updates.append(execute(u["job"]))
+                if u["action"] == "stopped":
+                    break
+            else:
+                raise RuntimeError("budget did not stop")
+            s.expire_all()
+            status = ae.action(s, dict(project_id=pid, action="budget_status", budget_id=state["budget_id"]))
+            runs = [ae.inspect_run(s, pid, x["run_id"]) for x in status["options"]]
+            if not any(x["measurements"] for x in runs):
+                raise RuntimeError(str(updates))
+            if export:
+                export.mkdir(parents=True, exist_ok=False)
+                (export / "worker.pub").write_text(
+                    os.environ["HETEROFORGE_WORKER_ATTESTATION_PUBLIC_KEY_B64"]
+                )
+                for r in runs:
+                    for point in r["measurements"]:
+                        job = s.get(models.HardwareExecutionJob, point["job_id"])
+                        (export / f"{job.id}.result.json").write_text(job.result_json)
+                        (export / f"{job.id}.request.json").write_text(job.request_json)
+            return dict(
+                description="CPU replay; shares, confidence, speedups and costs are explicit planning hypotheses",
+                preview=preview,
+                updates=updates,
+                status=status,
+                measurements=[p for r in runs for p in r["measurements"]],
+            )
         rid = ae.create(s, spec)["run_id"]
         s.commit()
     results = []
@@ -518,17 +589,31 @@ if __name__ == "__main__":
 
         parser = argparse.ArgumentParser()
         parser.add_argument("export", type=Path, nargs="?")
+        parser.add_argument("--ranks", type=int, choices=range(1, 9), default=1)
+        parser.add_argument("--budget", action="store_true")
         parser.add_argument("--dual", action="store_true")
         parser.add_argument("--plugins", action="store_true")
         parser.add_argument("--runtime", action="store_true")
         parser.add_argument("--requests", type=Path)
         args = parser.parse_args()
+        if args.budget and (args.plugins or args.dual):
+            parser.error("budget is a separate experiment")
+        args.runtime = args.runtime or args.budget
         args.plugins = args.plugins or args.dual
         if args.requests and not (args.runtime or args.plugins):
             parser.error("--requests requires --runtime")
         export = args.export
         report = json.dumps(
-            experiment(root, export, args.runtime or args.plugins, args.requests, args.plugins, args.dual),
+            experiment(
+                root,
+                export,
+                args.runtime or args.plugins,
+                args.requests,
+                args.plugins,
+                args.dual,
+                args.ranks,
+                args.budget,
+            ),
             ensure_ascii=False,
             indent=2,
         )

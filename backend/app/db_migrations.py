@@ -13,7 +13,11 @@ from sqlalchemy.engine import Connection
 from .db import Base, engine
 from . import models as _models  # noqa: F401 - register all mapped tables
 
-SCHEMA_VERSION = "1.0.20"
+SCHEMA_VERSION = "1.0.25"
+BUDGET_REVISION = "2026-12-22-0010-global-optimization-budget"
+BUDGET_CHECKSUM = hashlib.sha256((BUDGET_REVISION+"-v1").encode()).hexdigest()
+WORKLOAD_REVISION = "2026-12-22-0009-workload-slices"
+WORKLOAD_CHECKSUM = hashlib.sha256((WORKLOAD_REVISION+"-v1").encode()).hexdigest()
 PLUGIN_REVISION = "2026-12-21-0008-inference-plugins"
 PLUGIN_CHECKSUM = hashlib.sha256((PLUGIN_REVISION+"-immutable-manifests-v1").encode()).hexdigest()
 PREVIOUS_REVISION = "2026-12-03-0002-production-reconciliation-hardening"
@@ -135,6 +139,10 @@ def upgrade() -> dict:
                     raise RuntimeError("Evolution migration checksum mismatch")
                 if known.get(PLUGIN_REVISION,PLUGIN_CHECKSUM)!=PLUGIN_CHECKSUM:
                     raise RuntimeError("Plugin migration checksum mismatch")
+                if known.get(WORKLOAD_REVISION,WORKLOAD_CHECKSUM)!=WORKLOAD_CHECKSUM:
+                    raise RuntimeError("Workload migration checksum mismatch")
+                if known.get(BUDGET_REVISION,BUDGET_CHECKSUM)!=BUDGET_CHECKSUM:
+                    raise RuntimeError("Budget migration checksum mismatch")
                 current_checksum = known.get(REVISION)
                 if current_checksum and current_checksum != REVISION_CHECKSUM:
                     raise RuntimeError("current schema migration checksum mismatch; refuse to continue")
@@ -163,7 +171,11 @@ def upgrade() -> dict:
                     connection.execute(text("INSERT INTO schema_migrations (revision,checksum,applied_at) VALUES (:r,:c,:t)"),{"r":EVOLUTION_REVISION,"c":EVOLUTION_CHECKSUM,"t":datetime.now(timezone.utc)})
                 if not connection.execute(text("SELECT 1 FROM schema_migrations WHERE revision=:r"),{"r":PLUGIN_REVISION}).scalar():
                     connection.execute(text("INSERT INTO schema_migrations (revision,checksum,applied_at) VALUES (:r,:c,:t)"),{"r":PLUGIN_REVISION,"c":PLUGIN_CHECKSUM,"t":datetime.now(timezone.utc)})
-            return {"schema_version": SCHEMA_VERSION, "revision": PLUGIN_REVISION, "status": "upgraded"}
+                if not connection.execute(text("SELECT 1 FROM schema_migrations WHERE revision=:r"),{"r":WORKLOAD_REVISION}).scalar():
+                    connection.execute(text("INSERT INTO schema_migrations (revision,checksum,applied_at) VALUES (:r,:c,:t)"),{"r":WORKLOAD_REVISION,"c":WORKLOAD_CHECKSUM,"t":datetime.now(timezone.utc)})
+                if not connection.execute(text("SELECT 1 FROM schema_migrations WHERE revision=:r"),{"r":BUDGET_REVISION}).scalar():
+                    connection.execute(text("INSERT INTO schema_migrations (revision,checksum,applied_at) VALUES (:r,:c,:t)"),{"r":BUDGET_REVISION,"c":BUDGET_CHECKSUM,"t":datetime.now(timezone.utc)})
+            return {"schema_version": SCHEMA_VERSION, "revision": BUDGET_REVISION, "status": "upgraded"}
         finally:
             if lock_acquired:
                 connection.execute(text("SELECT pg_advisory_unlock(817263501)"))
@@ -193,7 +205,11 @@ def assert_current() -> dict:
         raise RuntimeError("Evolution schema migration required")
     if known.get(PLUGIN_REVISION)!=PLUGIN_CHECKSUM or "inference_plugins" not in inspector.get_table_names():
         raise RuntimeError("Plugin migration required")
+    if known.get(WORKLOAD_REVISION)!=WORKLOAD_CHECKSUM or "workload_slices" not in inspector.get_table_names():
+        raise RuntimeError("Workload migration required")
+    if known.get(BUDGET_REVISION)!=BUDGET_CHECKSUM or not {"optimization_budgets","optimization_budget_members"}.issubset(inspector.get_table_names()):
+        raise RuntimeError("Budget migration required")
     matched = {revision for revision, checksum in rows if revision == REVISION and checksum == REVISION_CHECKSUM}
     if not matched:
         raise RuntimeError(f"Database schema is not at required revision {REVISION}; run migrations")
-    return {"schema_version": SCHEMA_VERSION, "revision": PLUGIN_REVISION, "status": "ready"}
+    return {"schema_version": SCHEMA_VERSION, "revision": BUDGET_REVISION, "status": "ready"}

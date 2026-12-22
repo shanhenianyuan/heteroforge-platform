@@ -11,6 +11,7 @@ import socket
 import subprocess
 import sys
 import threading
+import tempfile
 import webbrowser
 import urllib.error
 import urllib.parse
@@ -263,6 +264,38 @@ def _ensure_web_brand(info: dict, env: dict) -> None:
     info["brand_plugin_version"] = BRAND_VERSION
 
 
+def managed_patch(patch: Path, env: dict) -> Path:
+    """Append the deployment's explicit model route without serializing its key."""
+    model = env.get("HETEROFORGE_LLM_MODEL", "").strip()
+    base = env.get("HETEROFORGE_LLM_BASE_URL", "").strip()
+    if not (model and base) or env.get("HETEROFORGE_LLM_PROVIDER","openai_compatible") != "openai_compatible":
+        return patch
+    url = urllib.parse.urlsplit(base)
+    if not url.hostname or url.scheme not in ("http","https") or url.username or url.password or url.query or url.fragment:
+        raise RuntimeError("Invalid model service URL")
+    content = patch.read_text(encoding="utf-8").rstrip() + f"""
+- id: llm-pi-ai
+  name: '@deepseek-ai/dsh-llm-pi-ai'
+  config:
+    providers:
+      hforge:
+        apiKeyEnv: HETEROFORGE_LLM_API_KEY
+        api: openai-completions
+        baseURL: {json.dumps(base)}
+        models:
+          - id: {json.dumps(model)}
+            name: {json.dumps(model)}
+            contextWindow: {max(4096,int(env.get('HFORGE_WEB_CONTEXT_WINDOW','32000')))}
+            maxTokens: {max(256,int(env.get('HFORGE_WEB_MAX_TOKENS','4096')))}
+"""
+    home=Path(env["DSH_HOME"])
+    with tempfile.NamedTemporaryFile(dir=home,mode="w",encoding="utf-8",delete=False) as stream:
+        stream.write(content)
+    path=home/"hforge-web.patch.yml"
+    os.replace(stream.name,path)
+    return path
+
+
 class ForgeUI:
     """Launch the native HeteroForge Shell and integrated Agent Console."""
 
@@ -324,7 +357,7 @@ class ForgeUI:
             raise RuntimeError("--portal-url must be an origin only; the integrated Agent Console is mounted at /dsh/")
         origin = urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, "", "", ""))
         trusted_host = f"[{parsed.hostname}]" if ":" in parsed.hostname else parsed.hostname
-        return origin + "/dsh/", trusted_host
+        return origin + "/dsh/", parsed.netloc
 
     @staticmethod
     def _portal_url_with_token(portal_url: str, token: str) -> str:
@@ -334,7 +367,7 @@ class ForgeUI:
 
     def run_web(self, *, host: str | None = None, port: int = DEFAULT_WEB_PORT,
                 no_open: bool = False, portal_url: str = "http://localhost:8080",
-                standalone: bool = False) -> int:
+                standalone: bool = False, trusted_hosts=()) -> int:
         """Run the managed Agent Web runtime behind the HeteroForge same-origin /dsh/ proxy."""
         try:
             info, env, patch = self._ready()
@@ -355,6 +388,9 @@ class ForgeUI:
             if not 1 <= int(port) <= 65535:
                 raise RuntimeError("--port must be between 1 and 65535")
             _ensure_web_brand(info, env)
+            if env.get("HFORGE_MANAGED_WEB"):
+                print("hf:profile", flush=True)
+                patch=managed_patch(patch,env)
             verify_web_profile(str(info["node"]), Path(info["dsh_entry"]), Path(info["dsh_home"]), patch, env=env)
             command = [str(info["node"]), str(info["dsh_entry"]), "--profile", "web", "--patch", str(patch),
                        "--host", str(address), "--port", str(port), "--no-open"]
@@ -366,6 +402,13 @@ class ForgeUI:
                     print("Warning: loopback binding is reachable only by a local reverse proxy. "
                           "For Docker deployments set HFORGE_DSH_BIND_HOST to the host-gateway IP "
                           "or pass --host with an address reachable from the portal container.", file=sys.stderr)
+            for authority in trusted_hosts:
+                if not re.fullmatch(r"(?:[a-zA-Z0-9.-]+|\[[a-fA-F0-9:]+\])(?::[0-9]{1,5})?",authority):
+                    raise RuntimeError("Invalid --trusted-host authority")
+                command.extend(["--trusted-host",authority])
+            if env.pop("HFORGE_MANAGED_WEB",None)=="1":
+                print("hf:runtime",flush=True)
+                os.execvpe(command[0],command,env)
             print(f"Starting HeteroForge Agent Console with managed runtime {DSH_CLI_VERSION}...")
             if standalone:
                 print(f"Standalone compatibility mode: http://{address}:{port}/")
@@ -466,6 +509,7 @@ def main(argv=None):
     parser.add_argument("--port", type=int, default=DEFAULT_WEB_PORT, help="Agent Console internal port (default: 3080)")
     parser.add_argument("--no-open", action="store_true", help="Do not open a browser automatically when starting the integrated Agent Console")
     parser.add_argument("--portal-url", default=os.environ.get("HFORGE_PORTAL_URL", "http://localhost:8080"), help="Public HeteroForge portal origin used for the /dsh/ mount")
+    parser.add_argument("--trusted-host", action="append", help="Additional trusted Web authority, repeatable")
     parser.add_argument("--standalone", action="store_true", help="Run the DSH Web UI on its own origin (debug/compatibility only)")
     parser.add_argument("command", nargs="?", choices=["shell", "doctor", "config", "web"])
     args = parser.parse_args(argv)
@@ -493,7 +537,7 @@ def main(argv=None):
         return doctor(api)
     ui = ForgeUI(api, project_id)
     if args.command == "web":
-        return ui.run_web(host=args.host, port=args.port, no_open=args.no_open, portal_url=args.portal_url, standalone=args.standalone)
+        return ui.run_web(host=args.host, port=args.port, no_open=args.no_open, portal_url=args.portal_url, standalone=args.standalone, **({"trusted_hosts":args.trusted_host} if args.trusted_host else {}))
     return ui.run(resume=args.resume)
 
 

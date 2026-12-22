@@ -1,0 +1,11 @@
+.hf-hardware-contract{background:white;color:#18365a;border:1px solid #ccddf6;border-radius:14px;padding:16px;margin:12px 0;min-width:0;font-size:14px}
+.hf-hardware-contract summary{color:#0052d8;font-weight:650;cursor:pointer}
+.hf-hardware-contract button{font:inherit;background:#f2f7ff;color:#0043b6;border:1px solid #bbd1f5;border-radius:8px;padding:8px 13px;margin:12px 8px 0 0;cursor:pointer}
+.hf-hardware-contract button:disabled{opacity:.5;cursor:default}
+.hf-hardware-contract textarea,.hf-hardware-contract pre{box-sizing:border-box;display:block;width:100%;font:13px/1.5 monospace;border:1px solid #dde6fc;background:#f8fbff;color:#18365a;border-radius:8px;padding:10px;margin-top:12px;overflow:auto;max-height:320px}
+.hf-hardware-contract p{font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.hc-cap{display:flex;flex-wrap:wrap;gap:8px}
+.hc-cap span{background:#eff3f8;color:#425772;padding:6px 10px;border-radius:7px;font-size:13px}
+.hc-cap span[data-state=true]{color:#046451;background:#e1f8f1}
+.hc-cap span[data-state=false]{color:#8c4908;background:#fff2df}
+.hf-hardware-contract [role=status]{background:#eff6ff;border-radius:10px;margin-top:12px;padding:12px}
