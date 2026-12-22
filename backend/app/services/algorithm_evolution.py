@@ -12,6 +12,7 @@ from ..models import (
     AlgorithmCandidate,
     HardwareExecutionJob as Job,
 )
+from . import inference_plugins as plugins
 from . import algorithm_atoms as aa
 from .execution_atoms import digest, dump, positive_id
 from .semantic_graph import extract
@@ -52,6 +53,8 @@ def plan(db, body):
             "trusted_seed",
             "runtime",
             "transfer_seed",
+            "plugins",
+            "lab_report",
         ),
         "experiment",
     )
@@ -92,10 +95,39 @@ def plan(db, body):
     experiment = body.get("experiment", "default")
     if not isinstance(experiment, str) or not 1 <= len(experiment) <= 80:
         raise ValueError("invalid experiment name")
+    stack = plugins.resolve(db, pid, body["plugins"]) if "plugins" in body else []
+    settings = body.get("runtime")
+    if stack:
+        if not isinstance(settings, dict):
+            raise ValueError("plugins require runtime synthesis")
+        settings = plugins.constrain(stack, hw, unit, work, search, settings)
     result = aa.search(db, search)
     if not result["candidate_count"]:
         raise ValueError("no feasible implementation under current policy")
-    space = runtime.synthesize(db, hw, unit, graph, body["runtime"], numeric) if "runtime" in body else None
+    space = (
+        runtime.synthesize(db, hw, unit, graph, settings, numeric, batch_limit=plugins.batch_limit(stack))
+        if "runtime" in body
+        else None
+    )
+    if stack:
+        plugins.bind(space, stack)
+        pinned = plugins.pinned_kernel(db, pid, unit, space)
+        if pinned:
+            space["choices"] = [r for r in space["choices"] if plugins.matches_engine(r, pinned)]
+            result["candidates"] = [
+                r for r in result["candidates"] if plugins.matches_kernel(r["contract"], pinned)
+            ]
+            if not space["choices"] or not result["candidates"]:
+                raise ValueError("approved kernel incompatible with this search")
+    if "lab_report" in body:
+        report = body["lab_report"]
+        if (
+            not isinstance(report, dict)
+            or len(dump(report).encode()) > 512 * 1024
+            or not any(x["manifest"]["effect"].get("experiment_hash") == digest(report) for x in stack)
+            or report.get("trace_hash") != digest(space["trace"])
+        ):
+            raise ValueError("unbound lab history")
     transfer = body.get("transfer_seed")
     if transfer is not None:
         if not space or body.get("trusted_seed") is not None:
@@ -120,11 +152,12 @@ def plan(db, body):
             or seed["hardware"] != result["hardware_inventory"]
             or seed["workload"] != work
             or seed["evolution"]["unit"] != unit
-            or seed["algorithm"] not in supported
+            or seed["algorithm"] not in search["supported"]
         ):
             raise ValueError("knowledge not applicable to this unit and hardware")
     return dict(
         **({"runtime_space": space, "transfer_seed": transfer} if space else {}),
+        **({"lab_report": body["lab_report"]} if "lab_report" in body else {}),
         schema=VERSION,
         trusted_seed=trusted_seed,
         unit=unit,
@@ -136,7 +169,7 @@ def plan(db, body):
         model_policy=policy["model"],
         round_size=aa._int(body.get("round_size", 4), 1, 12, "round size"),
         max_rounds=aa._int(body.get("max_rounds", 3), 1, 16, "max rounds"),
-        algorithm_versions={k: aa._catalog()[k]["definition_digest"] for k in supported},
+        algorithm_versions={k: aa._catalog()[k]["definition_digest"] for k in search["supported"]},
         decisions=result["rejected"],
         feasible=result["eligible_cartesian_counts"],
     )
@@ -197,6 +230,22 @@ def verify_lineage(db, contract):
         raise ValueError("runtime plan identity changed")
     plan = json.loads(row.plan_json)
     space = plan["runtime_space"]
+    if "plugins" in space:
+        stack = space["plugins"]
+        _, hw = aa._scope(db, contract["project_id"], contract["hardware"]["id"])
+        cfg = ev["runtime"]
+        current = runtime.inventory(hw, ev["unit"]).get(cfg["engine"])
+        if digest(current) != cfg["inventory_hash"]:
+            raise ValueError("engine or hook inventory changed")
+        if plugins.resolve(db, contract["project_id"], [x["digest"] for x in stack]) != stack:
+            raise ValueError("plugin resolution changed")
+        pinned = plugins.pinned_kernel(db, contract["project_id"], ev["unit"], space)
+        if pinned and (
+            not plugins.matches_kernel(contract, pinned)
+            or not plugins.matches_engine(cfg, pinned)
+            or ev["implementation"] != pinned["evolution"]["implementation"]
+        ):
+            raise ValueError("approved kernel binding changed")
     if not any(runtime.materialize(space, c) == ev["runtime"] for c in space["choices"]):
         raise ValueError("runtime outside approved plan")
     key = plan.get("transfer_seed") or plan.get("trusted_seed")
@@ -272,6 +321,9 @@ def verify_measurement(contract, result, verified, report):
         if result.get("observed_runtime_hash") != cfg:
             raise ValueError("runtime not bound")
         independent.append(cfg)
+        if "plugins" in ev["runtime"]:
+            plugins.validate(contract, result, report, verified)
+            independent.append(digest(result["plugin_receipt"]))
     if len(set(independent)) != len(independent) or not set(independent) <= verified:
         raise ValueError("independent implementation artifacts required")
     aa._int(result.get("repetitions"), 5, 100000, "repetitions")
@@ -428,6 +480,7 @@ def inspect_run(db, pid, rid):
         raise ValueError("incomparable fingerprints, sample counts or baseline quality")
     waiting = any(x["status"] not in ("failed", "cancelled", "blocked", "measured") for x in states)
     return dict(
+        **({"lab_report": plan["lab_report"]} if "lab_report" in plan else {}),
         **({"runtime_space": plan["runtime_space"]} if "runtime_space" in plan else {}),
         run_id=rid,
         identity=row.identity,
@@ -479,6 +532,11 @@ def advance(db, pid, rid, expected_round):
     seen = {x["base"] for x in state["trials"]}
     pool = [x for x in options["candidates"] if x["candidate_digest"] not in seen]
     space = plan_spec.get("runtime_space")
+    pinned = plugins.pinned_kernel(db, pid, plan_spec["unit"], space)
+    if pinned:
+        options["candidates"] = [
+            r for r in options["candidates"] if plugins.matches_kernel(r["contract"], pinned)
+        ]
     if space:
         recipes = [runtime.materialize(space, r) for r in space["choices"]]
         keys = [digest(r) for r in recipes]
@@ -529,13 +587,17 @@ def advance(db, pid, rid, expected_round):
         raise ValueError("sample pool exhausted")
     for choice, parent in selected:
         c = choice["contract"]
-        impl = agent.generate(
-            db,
-            c,
-            plan_spec["unit"],
-            plan_spec["generator"],
-            [p["values"] for p in parents[:4]],
-            **({"runtime": choice["runtime"]} if space else {}),
+        impl = (
+            pinned["evolution"]["implementation"]
+            if pinned
+            else agent.generate(
+                db,
+                c,
+                plan_spec["unit"],
+                plan_spec["generator"],
+                [p["values"] for p in parents[:4]],
+                **({"runtime": choice["runtime"]} if space else {}),
+            )
         )
         ev = dict(
             **({"runtime": choice["runtime"]} if space else {}),
@@ -631,6 +693,12 @@ def action(db, args, scope=None, read_only=False):
     pid = positive_id(args.get("project_id", scope), "project_id")
     if scope is not None and scope != pid:
         raise ValueError("project scope mismatch")
+    if op == "dual_probe":
+        from .dual_engine import probe
+
+        return probe(**args["window"])
+    if isinstance(op, str) and op.startswith("plugin_"):
+        return plugins.action(db, pid, args, read_only)
     if op == "inspect":
         return inspect_run(db, pid, args["run_id"])
     if op == "list":

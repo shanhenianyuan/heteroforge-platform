@@ -219,3 +219,50 @@
 @media(max-width:850px){.hf-dsh-console-page{padding:12px;min-height:calc(100vh - 110px)}.hf-dsh-console-head{align-items:flex-start;flex-wrap:wrap}.hf-dsh-console-meta{width:100%;justify-content:space-between}.hf-dsh-console-frame-shell{min-height:540px}.hf-dsh-console-frame-shell iframe{min-height:500px;height:70vh}.hf-dsh-console-foot{flex-direction:column}.hf-capability-map{grid-template-columns:1fr}.hf-model-structure-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hf-graph-toolbar{align-items:stretch;flex-direction:column}.hf-atom-mechanism-flow{grid-template-columns:1fr;}.hf-atom-mechanism-flow>b{transform:rotate(90deg)}}
 
 .hf-graph-svg{min-width:1280px}
+
+/* Native agent surface. Keep the iframe alive at its full size behind other views. */
+.with-studio>.hf-global-rail,.with-studio>.hf-app-main>.hf-topbar,.with-studio>.hf-app-main>.hf-desktop-tabs{display:none}
+.hf-app-v08.with-studio,.with-studio>.hf-app-main{height:100vh;height:100dvh;min-height:0;overflow:hidden}
+.hf-studio{position:relative;display:flex;flex-direction:column;width:100%;height:100%;min-height:0;color:#152742;background:#f5f8fd;font:14px/1.5 system-ui,'Microsoft YaHei',sans-serif}
+.hf-studio.parked{position:fixed;inset:0;visibility:hidden;pointer-events:none;z-index:-1}
+.studio-bar,.studio-bar nav,.studio-tools,.studio-bar strong,.studio-bar nav span,.hf-studio button,.studio-resume{display:flex;align-items:center}
+.studio-bar{height:52px;flex:none;padding:0 57px 0 18px;background:#fff;border-bottom:1px solid #dce5f2;gap:clamp(12px,3vw,56px)}
+.studio-bar strong{gap:10px;font-size:17px;letter-spacing:-.45px}
+.studio-bar strong span{display:grid;place-items:center;background:linear-gradient(135deg,#189cff,#004bec);color:white;border-radius:9px;width:31px;height:31px;font-size:14px}
+.hf-studio button,.studio-bar nav span,.studio-resume{gap:7px;justify-content:center;padding:0 12px;min-height:34px;background:transparent;color:#43536b;border:none;border-radius:8px;font-size:14px;font-weight:500;white-space:nowrap}
+.hf-studio button:hover,.studio-bar nav span[aria-current]{color:#005eff;background:#edf4ff}
+.hf-studio button:focus-visible{outline:2px solid #005eff}
+.studio-tools{margin-left:auto;gap:1px}
+.studio-tools button{padding:0 8px;min-width:35px;font-size:14px}
+.studio-tools button:disabled{opacity:.4}
+.hf-studio .studio-focus{position:absolute;right:13px;top:9px;width:35px;padding:0}
+.immersive .studio-bar{display:none}
+.immersive .studio-focus{background:#fff;box-shadow:0 1px 9px #0c28532e;top:auto;bottom:12px;right:10px}
+.studio-body{flex:1;min-height:0;position:relative}
+.studio-body iframe{width:100%;height:100%;border:none;display:block}
+.studio-status{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:14px;flex-direction:column;background:radial-gradient(ellipse at 50% 35%,#edf5ff,#fff);padding:24px;text-align:center;font-size:16px}
+.studio-status strong{font-size:22px}
+.studio-status p{max-width:470px;color:#50617c;line-height:1.8}
+.studio-status>div{display:flex;gap:10px}
+.studio-status button:first-child,.hf-studio .studio-resume,.studio-resume{color:white;background:#005eff;box-shadow:0 4px 13px #005eff29}
+.hf-studio .studio-resume,.studio-resume{position:absolute;z-index:3;bottom:clamp(130px,23vh,220px);left:50%;transform:translateX(-50%);border-radius:30px;padding:0 16px;min-height:38px}
+.hf-studio .studio-resume:hover,.studio-resume:hover{background:#0044ce;color:white}
+.hf-chat-column{position:relative}
+.hf-message-content{font-size:16px;line-height:1.8}
+.hf-message{max-width:1150px}
+.hf-chat-messages{scroll-behavior:auto;overscroll-behavior:contain}
+@media(min-width:901px){
+.hf-desktop-workspace{width:100%;max-width:none;height:calc(100dvh - 115px);min-height:440px;gap:10px;padding:10px 16px;flex:none}
+.hf-workspace-head>div:first-child{display:none}
+.hf-agent-frame,.hf-chat-column,.hf-chat-messages{min-height:0;max-height:none}
+.hf-agent-rail{overflow:auto}
+}
+@media(max-width:940px){.studio-bar strong{font-size:0;gap:0}.studio-bar nav span,.studio-bar nav button{padding:0 8px;font-size:13px}}
+@media(max-width:710px){
+.studio-bar{height:46px;padding:0 42px 0 6px;gap:0}
+.studio-bar strong,.studio-bar nav svg,.studio-bar nav span[aria-current],.studio-tools button[title="连接设置"]{display:none}
+.studio-bar nav button,.studio-tools button{min-width:28px;padding:0 5px;font-size:13px}
+.hf-studio .studio-focus{right:5px;top:6px}
+.immersive .studio-focus{top:auto;bottom:8px}
+.studio-bar nav{overflow-x:auto}
+}

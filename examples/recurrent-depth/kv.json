@@ -1,0 +1,12 @@
+{
+  "block": {
+    "positions": 3, "hidden": 2, "max_depth": 4,
+    "groups": [0, 0, 0, 0], "policy": {"kind": "fixed"},
+    "kv_policy": "shared", "kv_bytes_per_depth": 48
+  },
+  "inputs": {
+    "initial": [[0.1, 0.3], [0.4, -0.1], [0.5, -0.8]],
+    "anchor": [[0.2, -0.3], [0.3, 0.1], [-0.1, 0.2]],
+    "weights": [[[0.6, 0.1], [0.2, 0.5]]]
+  }
+}

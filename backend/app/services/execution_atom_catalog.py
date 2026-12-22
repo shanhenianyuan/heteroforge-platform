@@ -9,6 +9,8 @@ CATALOG_VERSION = "heteroforge.execution-atoms/v1"
 # key, name, class, exact ONNX operator selectors, implementation directions,
 # tuning axes, correctness checks, exact legacy Kernel.operator labels.
 _ROWS = [
+    ("exec_depth_loop","Depth state handoff","state",[],["ping-pong state", "fixed-depth unroll"],["depth","state_dtype"],["state isolation","parameter group identity","depth order"],[]),
+    ("exec_halt_mask","Halting and active-set management","selection",[],["freeze mask","stable gather/scatter"],["layout","exit consensus"],["no resurrection","mass conservation","rank agreement"],[]),
     ("exec_tile", "Hardware tiling", "schedule", [], ["block / warp / core tiling"], ["tile"], ["coverage", "boundary predicates", "local memory"], []),
     ("exec_vectorize", "Vectorized memory access", "schedule", [], ["aligned vector memory transactions"], ["vector_width"], ["alignment", "tails", "address bounds"], []),
     ("exec_fusion", "Operator fusion", "schedule", [], ["local producer-consumer fusion"], ["fusion"], ["dependencies", "mask", "rounding and materialization"], []),
@@ -49,6 +51,7 @@ _ROWS = [
 ]
 
 MODEL_ASSOCIATIONS = {
+    "recurrent_depth_block": ["exec_depth_loop","exec_halt_mask"],
     "treecode_attention": ["treecode_kv_partition", "treecode_p2m", "treecode_evt_mac", "treecode_m2p", "treecode_tier_merge"],
     "mla": ["projection", "dense_matmul", "attention", "cache_access"],
     "csa": ["projection", "topk", "gather", "sparse_attention", "cache_access"],

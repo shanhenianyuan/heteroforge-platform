@@ -1,0 +1,347 @@
+{
+  "$defs": {
+    "Block": {
+      "additionalProperties": false,
+      "properties": {
+        "positions": {
+          "maximum": 65536,
+          "minimum": 1,
+          "title": "Positions",
+          "type": "integer"
+        },
+        "hidden": {
+          "maximum": 131072,
+          "minimum": 1,
+          "title": "Hidden",
+          "type": "integer"
+        },
+        "max_depth": {
+          "maximum": 128,
+          "minimum": 1,
+          "title": "Max Depth",
+          "type": "integer"
+        },
+        "groups": {
+          "items": {
+            "maximum": 127,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 128,
+          "minItems": 1,
+          "title": "Groups",
+          "type": "array"
+        },
+        "policy": {
+          "$ref": "#/$defs/Policy"
+        },
+        "layout": {
+          "default": "masked",
+          "enum": [
+            "masked",
+            "compact"
+          ],
+          "title": "Layout",
+          "type": "string"
+        },
+        "dtype": {
+          "default": "fp32",
+          "enum": [
+            "fp32",
+            "fp16",
+            "bf16"
+          ],
+          "title": "Dtype",
+          "type": "string"
+        },
+        "kv_policy": {
+          "default": "none",
+          "enum": [
+            "none",
+            "per_depth",
+            "shared"
+          ],
+          "title": "Kv Policy",
+          "type": "string"
+        },
+        "kv_bytes_per_depth": {
+          "default": 0,
+          "maximum": 1125899906842624,
+          "minimum": 0,
+          "title": "Kv Bytes Per Depth",
+          "type": "integer"
+        },
+        "parameters_per_group": {
+          "anyOf": [
+            {
+              "maximum": 17592186044416,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parameters Per Group"
+        }
+      },
+      "required": [
+        "positions",
+        "hidden",
+        "max_depth",
+        "groups",
+        "policy"
+      ],
+      "title": "Block",
+      "type": "object"
+    },
+    "Data": {
+      "additionalProperties": false,
+      "properties": {
+        "initial": {
+          "items": {
+            "items": {
+              "maximum": 1000000.0,
+              "minimum": -1000000.0,
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "title": "Initial",
+          "type": "array"
+        },
+        "anchor": {
+          "items": {
+            "items": {
+              "maximum": 1000000.0,
+              "minimum": -1000000.0,
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "title": "Anchor",
+          "type": "array"
+        },
+        "weights": {
+          "items": {
+            "items": {
+              "items": {
+                "maximum": 1000000.0,
+                "minimum": -1000000.0,
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "title": "Weights",
+          "type": "array"
+        },
+        "halt_probabilities": {
+          "anyOf": [
+            {
+              "items": {
+                "items": {
+                  "maximum": 1000000.0,
+                  "minimum": -1000000.0,
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Halt Probabilities"
+        }
+      },
+      "required": [
+        "initial",
+        "anchor",
+        "weights"
+      ],
+      "title": "Data",
+      "type": "object"
+    },
+    "Policy": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "fixed",
+            "routed",
+            "residual",
+            "act"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "minimum": {
+          "default": 1,
+          "maximum": 128,
+          "minimum": 1,
+          "title": "Minimum",
+          "type": "integer"
+        },
+        "tolerance": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tolerance"
+        },
+        "patience": {
+          "default": 1,
+          "maximum": 128,
+          "minimum": 1,
+          "title": "Patience",
+          "type": "integer"
+        },
+        "budgets": {
+          "anyOf": [
+            {
+              "items": {
+                "maximum": 128,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "maxItems": 65536,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Budgets"
+        },
+        "epsilon": {
+          "default": 0.01,
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Epsilon",
+          "type": "number"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "Policy",
+      "type": "object"
+    },
+    "Target": {
+      "additionalProperties": false,
+      "properties": {
+        "free_bytes": {
+          "exclusiveMinimum": 0,
+          "maximum": 1152921504606846976,
+          "title": "Free Bytes",
+          "type": "integer"
+        },
+        "workspace_bytes": {
+          "maximum": 1152921504606846976,
+          "minimum": 0,
+          "title": "Workspace Bytes",
+          "type": "integer"
+        },
+        "dtypes": {
+          "items": {
+            "enum": [
+              "fp32",
+              "fp16",
+              "bf16"
+            ],
+            "type": "string"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "title": "Dtypes",
+          "type": "array"
+        },
+        "ranks": {
+          "default": 1,
+          "maximum": 65536,
+          "minimum": 1,
+          "title": "Ranks",
+          "type": "integer"
+        },
+        "synchronized_exit": {
+          "default": false,
+          "title": "Synchronized Exit",
+          "type": "boolean"
+        },
+        "supports_compaction": {
+          "default": false,
+          "title": "Supports Compaction",
+          "type": "boolean"
+        },
+        "capture": {
+          "default": "off",
+          "enum": [
+            "off",
+            "static",
+            "conditional"
+          ],
+          "title": "Capture",
+          "type": "string"
+        },
+        "supports_conditional": {
+          "default": false,
+          "title": "Supports Conditional",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "free_bytes",
+        "workspace_bytes",
+        "dtypes"
+      ],
+      "title": "Target",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "block": {
+      "$ref": "#/$defs/Block"
+    },
+    "target": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Target"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "inputs": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Data"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "block"
+  ],
+  "title": "Request",
+  "type": "object"
+}

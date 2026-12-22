@@ -210,6 +210,18 @@ def run(req):
     grouped = np.concatenate([forward(z, True) for z in reversed(batches)])
     batch_ok = np.array_equal(grouped, np.concatenate(list(reversed(np.split(cand, len(batches))))))
     config = ev.get("runtime")
+    stack = (config or {}).get("plugins", [])
+    if stack and (
+        config["engine"] != "cpu-linear"
+        or any(
+            "patch" in x["manifest"]
+            or x["manifest"]["effect"].get("rewrite", "none") != "none"
+            or x["manifest"]["effect"].get("prefetch_blocks")
+            or x["manifest"]["effect"]["kind"] == "communication"
+            for x in stack
+        )
+    ):
+        raise ValueError("unsupported CPU hook")
     times = {"baseline_ms": [], "candidate_ms": []}
     for i in range(0 if config else ENGINE["warmups"] + ENGINE["repetitions"]):
         z = batches[i % len(batches)]
@@ -239,6 +251,13 @@ def run(req):
                 for e, r in zip(run, config["trace"]["rows"])
             ]
         save("runtime.json", config)
+        if stack:
+            from .runtime_replay import replay
+
+            restored, _ = replay(data["requests"], config, forward, (m, x.shape[1], width), False)
+            if [r["output_hash"] for r in restored] != [r["output_hash"] for r in raw["baseline"][0]]:
+                raise ValueError("baseline replay failed after plugin teardown")
+            rollback = np.concatenate([forward(z, False) for z in batches])
     save("engine.json", REPLAY_ENGINE if config else ENGINE)
     save("probes.json", REPLAY_PROBES if config else PROBES)
     q = quality(base, cand, y)
@@ -275,6 +294,11 @@ def run(req):
         ),
     )
     binary = sha((root / "candidate.so").read_bytes())
+    if stack:
+        from ..services.inference_plugins import receipt
+
+        proof = receipt(c, binary)
+        save("plugins.json", proof)
     report = dict(
         schema=REPORT_VERSION,
         candidate_digest=digest(c),
@@ -297,6 +321,7 @@ def run(req):
         evidence_artifact_hash=rh,
         compiled_source_hash=sha(source),
         executed_artifact_hash=binary,
+        **({"plugin_receipt": proof} if stack else {}),
         timing_hash=save("timing.json", raw if config else times),
         **({"observed_runtime_hash": digest(config)} if config else {}),
         artifact_paths=artifacts,

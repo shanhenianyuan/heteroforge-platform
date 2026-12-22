@@ -1,3 +1,6 @@
 - insert:
     - id: hforge-web-brand
       name: 'hforge-dsh-web-brand'
+- id: workspace-controller
+  config:
+    documentsDirectory: !!js process.env.HFORGE_WORKSPACE_ROOT

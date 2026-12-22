@@ -274,7 +274,15 @@ def extract(doc):
             attention([tr, score, scale, sm, out], q, k, v)
         except ValueError as e:
             blocked.append({"node": out["id"], "reason": str(e)})
+    from .recurrent_depth import recognize
+
+    blocks = recognize(nodes, ts, live, consumers, outputs, inputs, constants, valid, interior)
     occupied = used | protected
+    for block in blocks:
+        occupied.update(block["nodes"])
+        blocked.append(
+            {"node": block["nodes"][0], "reason": "recurrent depth requires whole-block validation"}
+        )
     for n in nodes:
         if n["id"] not in live or n["id"] in occupied:
             continue
@@ -294,6 +302,7 @@ def extract(doc):
         "graph_hash": graph_hash,
         "units": units,
         "blocked": blocked,
+        **({"depth_blocks": blocks} if blocks else {}),
         "unreachable": len(nodes) - len(live),
     }
 

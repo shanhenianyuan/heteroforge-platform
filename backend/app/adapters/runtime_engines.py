@@ -55,6 +55,7 @@ def bind_runtime(contract, local_model, adapter):
     args = (
         build_arguments(cfg, local_model)
         if cfg["engine"] in ("vllm", "sglang")
+        and not any("patch" in x["manifest"] for x in cfg.get("plugins", []))
         else adapter.native_arguments(cfg, local_model)
     )
     handle = adapter.install_kernel(args, ev["unit"], ev["implementation"])
@@ -114,7 +115,12 @@ async def measure_bound_engine(contract, adapter, local_model, requests, baselin
     if len({r["tenant"] for r in requests}) > 1 and not adapter.tenant_cache_isolation:
         raise ValueError("tenant isolation required")
     raw = {s: [] for s in SIDES}
-    with closing(bind_runtime(contract, local_model, adapter)) as candidate:
+    from .plugin_overlay import plugin_session
+
+    with (
+        plugin_session(contract, adapter) as session,
+        closing(bind_runtime(contract, local_model, session)) as candidate,
+    ):
         binary = _hash(candidate.binary_hash, "compiled kernel")
         for rep in range(config["repetitions"] + 1):
             for side in SIDES if rep % 2 else reversed(SIDES):
@@ -124,9 +130,19 @@ async def measure_bound_engine(contract, adapter, local_model, requests, baselin
                     raise ValueError("runtime bypassed the candidate kernel")
                 if rep:
                     raw[side].append(events)
-        return dict(
+        result = dict(
             raw=raw,
             metrics=summarize(raw, config),
             observed_runtime_hash=candidate.runtime_hash,
             executed_artifact_hash=binary,
         )
+    if config.get("plugins"):
+        from ..services.inference_plugins import receipt
+
+        restored = await stream_replay(baseline, requests, deadline_s)
+        if baseline.runtime_hash != contract["workload"]["engine_config_hash"] or (
+            [r["output_hash"] for r in restored] != [r["output_hash"] for r in raw["baseline"][0]]
+        ):
+            raise ValueError("baseline replay failed after teardown")
+        result["plugin_receipt"] = receipt(contract, binary)
+    return result

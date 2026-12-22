@@ -1,0 +1,15 @@
+{
+  "block": {
+    "positions": 3,
+    "hidden": 2,
+    "max_depth": 4,
+    "groups": [0, 1, 0, 1],
+    "layout": "compact",
+    "policy": {"kind": "routed", "budgets": [1, 2, 4]}
+  },
+  "inputs": {
+    "initial": [[0, 0], [0, 0], [0, 0]],
+    "anchor": [[0.1, -0.1], [0.2, 0.2], [0.3, -0.3]],
+    "weights": [[[0.5, 0], [0, 0.5]], [[0, 0.75], [0.75, 0]]]
+  }
+}

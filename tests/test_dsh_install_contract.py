@@ -20,7 +20,7 @@ def test_installer_pins_agent_runtime_and_external_brand_bundle():
     from hforge.dsh_profile import BRAND_PACKAGE, BRAND_VERSION, DSH_CLI_VERSION
     assert installer.DSH_CLI_VERSION == DSH_CLI_VERSION == "0.2.3-alpha.4"
     assert BRAND_PACKAGE == "hforge-dsh-web-brand"
-    assert BRAND_VERSION == "1.0.9"
+    assert BRAND_VERSION == "1.0.19"
     assert installer.PNPM_VERSION == "11.28.5"
     assert installer.NODE_MINIMUM == (24, 22, 3)
     assert installer.NODE_ALTERNATIVE_MINIMUM == (26, 13, 1)

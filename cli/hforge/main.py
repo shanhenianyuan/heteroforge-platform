@@ -274,6 +274,7 @@ class ForgeUI:
         info = dsh_runtime_info()
         env, patch = _prepare_environment(self.api, self.project_id)
         env["DSH_HOME"] = info["dsh_home"]
+        env["HFORGE_WORKSPACE_ROOT"] = str(Path(env.get("HFORGE_WORKSPACE_ROOT") or Path.home() / ".heteroforge" / "workspaces").expanduser().resolve())
         try:
             self.api.request("/api/health/ready")
         except Exception as exc:
@@ -422,6 +423,7 @@ def doctor(api: API) -> int:
         if info["dsh_ready"] and info["node_ready"] and patch_ready:
             env = os.environ.copy()
             env["DSH_HOME"] = info["dsh_home"]
+            env["HFORGE_WORKSPACE_ROOT"] = str(Path(env.get("HFORGE_WORKSPACE_ROOT") or Path.home() / ".heteroforge" / "workspaces").expanduser().resolve())
             try:
                 _ensure_web_brand(info, env)
                 verify_web_profile(info["node"], Path(info["dsh_entry"]),

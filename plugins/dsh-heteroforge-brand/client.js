@@ -11,7 +11,7 @@ window.__ModuleLoader__.load({
     const BRAND_ICON_SVG = [
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">',
       '<defs><linearGradient id="hfg" x1="8" y1="6" x2="58" y2="60" gradientUnits="userSpaceOnUse">',
-      '<stop offset="0" stop-color="#28C7B7"/><stop offset=".55" stop-color="#1597A6"/><stop offset="1" stop-color="#315FCB"/>',
+      '<stop offset="0" stop-color="#39B5FF"/><stop offset=".55" stop-color="#005EFF"/><stop offset="1" stop-color="#284DDB"/>',
       '</linearGradient><linearGradient id="hfw" x1="18" y1="14" x2="49" y2="49" gradientUnits="userSpaceOnUse">',
       '<stop offset="0" stop-color="#F1FFFC"/><stop offset="1" stop-color="#C7FFF3"/></linearGradient></defs>',
       '<rect x="2" y="2" width="60" height="60" rx="18" fill="#102B3A"/>',
@@ -28,11 +28,11 @@ window.__ModuleLoader__.load({
       '.hforge-web-brand-mark svg{filter:drop-shadow(0 2px 5px rgba(11,92,105,.13))}',
     ].join('')
     const THEME_TOKENS = {
-      '--dsw-alias-brand-primary': { light: '#087E83', dark: '#52D8C8' },
-      '--dsw-alias-link': { light: '#087E83', dark: '#67E2D3' },
-      '--dsw-alias-interactive-bg-hover': { light: 'rgba(8,126,131,.10)', dark: 'rgba(82,216,200,.14)' },
-      '--dsw-alias-state-business-primary': { light: '#087E83', dark: '#52D8C8' },
-      '--dsw-alias-state-business-tertiary': { light: '#D8F0EC', dark: '#1A4143' },
+      '--dsw-alias-brand-primary': { light: '#005EFF', dark: '#71ACFF' },
+      '--dsw-alias-link': { light: '#005EFF', dark: '#8EC5FF' },
+      '--dsw-alias-interactive-bg-hover': { light: 'rgba(0,94,255,.10)', dark: 'rgba(113,172,255,.14)' },
+      '--dsw-alias-state-business-primary': { light: '#005EFF', dark: '#71ACFF' },
+      '--dsw-alias-state-business-tertiary': { light: '#E4EFFF', dark: '#153367' },
     }
 
     function text(value) {
@@ -63,9 +63,9 @@ window.__ModuleLoader__.load({
       },
       h('defs', null,
         h('linearGradient', { id: 'hforge-mark-gradient', x1: '8', y1: '6', x2: '58', y2: '60', gradientUnits: 'userSpaceOnUse' },
-          h('stop', { offset: '0', stopColor: '#28C7B7' }),
-          h('stop', { offset: '.55', stopColor: '#1597A6' }),
-          h('stop', { offset: '1', stopColor: '#315FCB' })),
+          h('stop', { offset: '0', stopColor: '#39B5FF' }),
+          h('stop', { offset: '.55', stopColor: '#005EFF' }),
+          h('stop', { offset: '1', stopColor: '#284DDB' })),
         h('linearGradient', { id: 'hforge-mark-white', x1: '18', y1: '14', x2: '49', y2: '49', gradientUnits: 'userSpaceOnUse' },
           h('stop', { offset: '0', stopColor: '#F1FFFC' }),
           h('stop', { offset: '1', stopColor: '#C7FFF3' }))),
@@ -110,8 +110,15 @@ window.__ModuleLoader__.load({
         const label = text(cfg.languageLabel) || `${owner?.label ?? base} · HeteroForge`
         const offLanguage = locale.addLanguage({ id: variant, label, fallback: base })
         const offDictionary = locale.register(CONVERSATION_NS, variant, dict)
+        const offNotice = /^(zh|en)(-|$)/i.test(base) ? locale.register('settings.models', variant, {
+          welcomeTitle: isChinese ? '欢迎使用 HeteroForge' : 'Welcome to HeteroForge',
+          welcomeBody: isChinese
+            ? '智能体工作区仍处于预览阶段，功能和插件接口可能随版本更新而变化。\n\n选择工作区后即可开始对话。回复会自动跟随，向上滚动可暂停跟随。涉及代码修改或任务执行时，请检查操作范围和授权。'
+            : 'This workspace is in preview. Features and plugin interfaces may change.\n\nSelect a workspace to start. Scroll up to pause live following. Review scope and permissions before running tasks or changing code.',
+        }) : () => {}
         locale.setLocale(variant)
         return () => {
+          offNotice()
           offDictionary()
           offLanguage()
         }

@@ -1,3 +1,19 @@
+# HeteroForge 1.0.22
+
+492 tests passed. Frontend build, Chromium metrics import and CPU dual replay passed. RSInfer and gateway protocol tests only. No live GPU or production rollout.
+
+# HeteroForge 1.0.21
+
+478 tests passed. Production frontend build and Chromium API checks passed. 144 CPU layout comparisons. No production GPU or model quality certification.
+
+# HeteroForge 1.0.20
+
+456 tests passed. Frontend production build, Chromium registration and dependency resolution, SQLite upgrade from 1.0.19 and CPU replay passed. Six signed results, two Pareto points. No external GPU or production rollout.
+
+# HeteroForge 1.0.19
+
+431 tests passed. Production frontend build, Chromium DOM streaming checks and local Harness web profile smoke checks passed. No external model or production rollout. See docs-chat-v1.0.19.md.
+
 # HeteroForge 1.0.18 verification, 2026-12-18
 
 Based on 1.0.17. Database schema stays at 1.0.17.

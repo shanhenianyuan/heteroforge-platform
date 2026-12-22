@@ -72,7 +72,7 @@ async def lifespan(application: FastAPI):
 
 app = FastAPI(
     title="HeteroForge API",
-    version="1.0.18",
+    version="1.0.22",
     description="AI-native heterogeneous GPU model adaptation and optimization workbench",
     openapi_url="/api/openapi.json" if APP_ENV != "production" else None,
     docs_url="/api/docs" if APP_ENV != "production" else None,
@@ -269,7 +269,7 @@ def seed():
 @app.get("/api/health")
 @app.get("/api/health/live")
 def health():
-    return {"status": "ok", "service": "heteroforge-api", "version": "1.0.18", "time": utc_now().isoformat(), "probe": "liveness"}
+    return {"status": "ok", "service": "heteroforge-api", "version": "1.0.22", "time": utc_now().isoformat(), "probe": "liveness"}
 
 
 @app.get("/api/health/ready")
@@ -278,14 +278,14 @@ def readiness():
         with engine.connect() as connection:
             connection.execute(text("SELECT 1"))
         schema = assert_schema_current()
-        return {"status": "ready", "service": "heteroforge-api", "version": "1.0.18", "database": "ready", "schema": schema}
+        return {"status": "ready", "service": "heteroforge-api", "version": "1.0.22", "database": "ready", "schema": schema}
     except Exception as exc:
         return JSONResponse({"status": "not_ready", "reason": type(exc).__name__}, status_code=503)
 
 
 @app.get("/api/version")
 def version_info():
-    return {"name": "HeteroForge", "version": "1.0.18", "api_version": "v1", "schema_version": "1.0.17", "auth_enabled": AUTH_ENABLED}
+    return {"name": "HeteroForge", "version": "1.0.22", "api_version": "v1", "schema_version": "1.0.20", "auth_enabled": AUTH_ENABLED}
 
 
 @app.get("/api/dashboard")
@@ -672,6 +672,23 @@ def model_intelligence_atom(atom_key: str, db: Session = Depends(get_db)):
     result = get_atom(db, atom_key)
     if not result: raise HTTPException(404, "Model atom not found")
     return result
+
+
+@app.post("/api/model-intelligence/recurrent-depth")
+async def recurrent_depth_reference(request: Request):
+    from starlette.concurrency import run_in_threadpool
+    from .services.recurrent_depth import evaluate, Busy
+    raw=bytearray()
+    async for chunk in request.stream():
+        if len(raw)+len(chunk)>2**21:
+            raise HTTPException(413,"Recurrent depth input exceeds 2 MiB")
+        raw.extend(chunk)
+    try:
+        return await run_in_threadpool(lambda:evaluate(json.loads(raw)))
+    except Busy as exc:
+        raise HTTPException(429,str(exc),headers={"Retry-After":"1"}) from exc
+    except (ValueError,RecursionError,OverflowError) as exc:
+        raise HTTPException(422,str(exc)[:1024]) from exc
 
 
 @app.post("/api/model-intelligence/treecode-attention/reference",
@@ -1292,7 +1309,7 @@ def download_profiler_artifact(artifact_id: str, db: Session = Depends(get_db)):
 @app.get("/api/capabilities")
 def capabilities():
     return {
-        "platform": "HeteroForge", "version": "1.0.18",
+        "platform": "HeteroForge", "version": "1.0.22",
         "features": ["pluggable_agent_backend", "deepseek_harness_full_sdk_profile", "agent_turn_request_dto", "agent_server_owned_session_run_message_event", "legacy_agent_kernel_compatibility_backend", "model_factory_mcp_bridge", "atomic_multi_file_diff_approval", "project_scoped_evidence_model_router", "agent_worker_model_probe_queue", "versioned_vendor_execution_evidence_contract", "model_source_profile", "static_compatibility_scan", "evidence_based_adaptation_plan", "database_task_queue", "separate_worker", "agent_run_queue", "dedicated_agent_worker", "hardware_adapter_registry", "kernel_registry", "profiler_normalization", "workload_aware_inference_plan", "hardware_aware_model_lightening_plan", "hierarchical_agent_memory", "evidence_gated_memory_reflection", "working_memory_ttl_and_expiry", "evidence_preserving_context_compression", "bounded_agent_loop_controller", "otel_style_agent_spans_and_event_timeline", "agent_feedback_evaluation", "unified_hardware_aware_model_lightening", "pareto_candidate_selection_for_trusted_measurements", "difficulty_stratified_ucb_policy_learning", "dedicated_async_policy_worker", "immutable_policy_snapshot_cache", "nonblocking_run_hot_path_policy_selection", "central_super_agent_control_plane", "parallel_agent_runtime_oversight_rsi_coevolution_lanes", "safe_boundary_supervisory_directives", "evidence_backed_rsi_proposals", "cross_model_procedure_transfer", "model_factory_operator_optimization_domain", "model_factory_communication_context_optimization_domain", "model_factory_inference_flow_optimization_domain", "model_factory_task_scheduling_optimization_domain", "platform_owned_objective_metric_direction_and_nonregression_gates", "agent_server_session_contract_v1", "incremental_session_event_feed", "renderer_neutral_tool_call_evidence_contract"],
         "execution_capabilities": {"source_code_execution": False, "kernel_compile": False, "kernel_execute": False, "live_profiler_capture": False, "model_benchmark": False, "quantization_training": False, "pruning_execution": False, "distillation_training": False, "model_lightening_execution": False},
         "adapters": list_adapters(),
@@ -1364,7 +1381,7 @@ def agent_capabilities(db: Session = Depends(get_db)):
     catalog = load_catalog()
     return {
         "kernel": "HeteroForge Agent Server",
-        "version": "1.0.18",
+        "version": "1.0.22",
         "agent_backend": {**backend_health, "selected": selected_backend_name(),
                           "worker_ready": bool(worker_status.get("available") and backend_health.get("available"))},
         "architecture": [
@@ -1386,7 +1403,7 @@ def agent_capabilities(db: Session = Depends(get_db)):
             "hforge_compose_model_factory_pipeline", "hforge_search_hardware_profiles", "hforge_get_hardware_profile",
             "hforge_search_model_profiles", "hforge_get_model_profile", "hforge_inspect_model_artifacts", "hforge_build_model_ir",
             "hforge_evaluate_model_hardware_compatibility", "hforge_recommend_kernel_level",
-            "hforge_algorithm_evolution", "hforge_algorithm_atoms", "hforge_algorithm_reference", "hforge_treecode_reference", "hforge_list_atom_patterns", "hforge_plan_atom_patterns", "hforge_get_kernel_source_candidate",
+            "hforge_algorithm_evolution", "hforge_algorithm_atoms", "hforge_algorithm_reference", "hforge_recurrent_depth","hforge_treecode_reference", "hforge_list_atom_patterns", "hforge_plan_atom_patterns", "hforge_get_kernel_source_candidate",
             "hforge_inference_search_space", "hforge_kernel_rsi_action", "hforge_evaluate_kernel_validation_gate", "hforge_build_kernel_validation_plan",
         ],
         "model_routing": {"scope": "project", "configured_endpoints_managed_by": "project_admin",
@@ -1416,7 +1433,7 @@ def agent_mcp_tools():
     discovery: external plugin code is not loaded inside the API process.
     """
     from .agent_backends.mcp_server import _tool_specs
-    return {"server": "heteroforge-model-factory", "version": "1.0.18", "tools": _tool_specs()}
+    return {"server": "heteroforge-model-factory", "version": "1.0.22", "tools": _tool_specs()}
 
 
 @app.post("/api/agent/mcp/tools/call")
@@ -1432,12 +1449,12 @@ def agent_mcp_tool_call(body: dict, request: Request):
                "hforge_search_hardware_profiles", "hforge_get_hardware_profile", "hforge_search_model_profiles",
                "hforge_get_model_profile", "hforge_inspect_model_artifacts", "hforge_build_model_ir", "hforge_evaluate_model_hardware_compatibility",
                "hforge_recommend_kernel_level", "hforge_inference_search_space", "hforge_kernel_rsi_action", "hforge_evaluate_kernel_validation_gate", "hforge_build_kernel_validation_plan",
-               "hforge_algorithm_evolution", "hforge_algorithm_atoms", "hforge_algorithm_reference", "hforge_treecode_reference", "hforge_list_atom_patterns", "hforge_plan_atom_patterns", "hforge_get_kernel_source_candidate", "hforge_search_model_atoms", "hforge_get_model_atom_profile", "hforge_search_inference_engines",
+               "hforge_algorithm_evolution", "hforge_algorithm_atoms", "hforge_algorithm_reference", "hforge_recurrent_depth","hforge_treecode_reference", "hforge_list_atom_patterns", "hforge_plan_atom_patterns", "hforge_get_kernel_source_candidate", "hforge_search_model_atoms", "hforge_get_model_atom_profile", "hforge_search_inference_engines",
                "hforge_get_inference_engine_profile", "hforge_search_inference_operators", "hforge_get_model_knowledge_graph",
                "hforge_analyze_model_engine_hardware_path"}
     if name not in allowed:
         raise HTTPException(404, "Unknown HeteroForge MCP tool")
-    if name in {"hforge_treecode_reference","hforge_algorithm_reference"} and request.state.principal.role not in {"operator", "admin"}:
+    if name in {"hforge_recurrent_depth","hforge_treecode_reference","hforge_algorithm_reference"} and request.state.principal.role not in {"operator", "admin"}:
         raise HTTPException(403, "Operator role required for CPU reference computation")
     from .services.treecode_attention import ReferenceBusy
     try:

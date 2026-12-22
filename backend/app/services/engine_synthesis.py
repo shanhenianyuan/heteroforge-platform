@@ -128,9 +128,14 @@ def _validate(key, cap, hw):
     _obj(
         cap,
         ("backend", "devices", "components", "max_batch", "max_context", "version", "dtypes", "families"),
-        ("draft_hash", "model_features", "adapter_version"),
+        ("draft_hash", "model_features", "adapter_version", "hooks"),
         "runtime inventory",
     )
+    hooks = cap.get("hooks", [])
+    if not isinstance(hooks, list) or any(
+        not isinstance(h, str) or not re.fullmatch("[0-9a-f]{64}", h) for h in hooks
+    ):
+        raise ValueError("invalid hook digests")
     _int(cap["devices"], 1, 4096, "device count")
     _int(cap["max_batch"], 1, 8192, "batch limit")
     _int(cap["max_context"], 1, 2**24, "context limit")
@@ -161,7 +166,7 @@ def _validate(key, cap, hw):
         raise ValueError("unknown runtime component")
 
 
-def synthesize(db, hw, unit, graph, spec, mode):
+def synthesize(db, hw, unit, graph, spec, mode, *, batch_limit=8192):
     _obj(spec, ("trace", "slo"), ("engine", "require", "repetitions"), "runtime")
     from .inference_search_space import SEED
 
@@ -226,7 +231,7 @@ def synthesize(db, hw, unit, graph, spec, mode):
             if "speculative" in required:
                 _hash(cap.get("draft_hash"), "draft_hash")
             cpu = key == "cpu-linear"
-            limit = min(stats["count"], cap["max_batch"])
+            limit = min(stats["count"], cap["max_batch"], batch_limit)
             batches = list(dict.fromkeys([limit, max(1, limit // 2), 1]))
             schedules = ["priority", "fcfs"] if stats["priorities"] > 1 else ["fcfs", "priority"]
             chunks = (
@@ -347,4 +352,8 @@ def synthesize(db, hw, unit, graph, spec, mode):
 
 
 def materialize(space, recipe):
-    return {**recipe, **{k: space[k] for k in ("revision", "trace", "slo", "repetitions")}}
+    return {
+        **recipe,
+        **({"plugins": space["plugins"]} if "plugins" in space else {}),
+        **{k: space[k] for k in ("revision", "trace", "slo", "repetitions")},
+    }

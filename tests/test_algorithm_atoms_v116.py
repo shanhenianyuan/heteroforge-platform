@@ -60,8 +60,8 @@ def search_body(db,keys=("attention_dense_exact","attention_online_exact","atten
 
 
 def test_catalogue_and_three_layer_graph(db):
-    cat=aa.catalogue();assert cat["total"]==9
-    assert len([x for x in cat["profiles"] if x["numeric_semantics"]==APPROX])==4
+    cat=aa.catalogue();assert cat["total"]==11
+    assert len([x for x in cat["profiles"] if x["numeric_semantics"]==APPROX])==5
     assert get_atom(db,"treecode_attention")["atom_role"]=="legacy_algorithm_reference"
     assert get_atom(db,"treecode_attention")["canonical_algorithm"]=="attention_treecode_approx"
     g=get_atom(db,"gqa");assert len(g["algorithm_atom_associations"])==5
@@ -268,7 +268,7 @@ def test_migration_from_previous(tmp_path,monkeypatch):
     monkeypatch.setattr(migrations,"engine",engine)
     with pytest.raises(RuntimeError,match="Algorithm"): migrations.assert_current()
     assert migrations.upgrade()["schema_version"]==migrations.SCHEMA_VERSION
-    assert migrations.assert_current()["revision"]==migrations.EVOLUTION_REVISION
+    assert migrations.assert_current()["revision"]==migrations.PLUGIN_REVISION
     assert "algorithm_candidates" in inspect(engine).get_table_names()
     assert migrations.upgrade()["status"]=="upgraded"
     engine.dispose()
@@ -280,7 +280,7 @@ def test_api_mcp_reference_and_catalog(monkeypatch):
     monkeypatch.setattr(main,"_persist_audit_event",lambda *a:None)
     with TestClient(main.app) as client:
         r=client.get("/api/model-intelligence/algorithms")
-        assert r.status_code==200 and r.json()["total"]==9
+        assert r.status_code==200 and r.json()["total"]==11
         args={"algorithm":"matmul_direct_exact","inputs":{"a":[[2]],"b":[[3]]}}
         r=client.post("/api/model-intelligence/algorithms/reference",json=args)
         assert r.status_code==200 and r.json()["output"]==[[6.]]
@@ -288,7 +288,7 @@ def test_api_mcp_reference_and_catalog(monkeypatch):
         names={t["name"] for t in client.get("/api/agent/mcp/tools").json()["tools"]}
         assert {"hforge_algorithm_atoms","hforge_algorithm_reference"}<=names
         r=client.post("/api/agent/mcp/tools/call",json={"name":"hforge_algorithm_atoms","arguments":{"action":"catalog"}})
-        assert r.status_code==200 and r.json()["result"]["structuredContent"]["total"]==9
+        assert r.status_code==200 and r.json()["result"]["structuredContent"]["total"]==11
 
 
 def test_registered_binding_cannot_be_stripped(db):

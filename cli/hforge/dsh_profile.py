@@ -13,7 +13,7 @@ from pathlib import Path
 
 DSH_CLI_VERSION = "0.2.3-alpha.4"
 BRAND_PACKAGE = "hforge-dsh-web-brand"
-BRAND_VERSION = "1.0.9"
+BRAND_VERSION = "1.0.19"
 IDENTITY_SECTION_NAME = "heteroforge:product-identity"
 IDENTITY_SECTION_ORDER = 20000
 WEB_PROFILE = "web"

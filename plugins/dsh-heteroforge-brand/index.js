@@ -1,8 +1,8 @@
 const BRAND_CONFIG = Object.freeze({
   sidebarName: 'HeteroForge',
-  heroHeadlineZh: '面向异构算力的智能模型工厂',
+  heroHeadlineZh: '今天要解决什么问题？',
   heroHeadlineEn: 'AI Model Factory for Heterogeneous Compute',
-  heroBadgeZh: '训练优化 · 推理优化 · 模型轻量化 · 异构卡迁移',
+  heroBadgeZh: '训练优化 · 推理优化 · 模型迁移 · 知识迁移',
   heroBadgeEn: 'TRAINING · INFERENCE · LIGHTWEIGHTING · HETEROGENEOUS MIGRATION',
   browserTitle: 'HeteroForge · 智能化模型工厂',
 })

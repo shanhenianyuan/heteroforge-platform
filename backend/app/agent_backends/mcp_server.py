@@ -25,12 +25,14 @@ def _text_result(value: Any) -> dict[str, Any]:
 
 
 def _tool_specs() -> list[dict[str, Any]]:
+    from ..services.recurrent_depth import Request as DepthRequest
     from ..services.treecode_catalog import TREECODE_INPUT_SCHEMA
     obj = {"type": "object", "properties": {}, "additionalProperties": True}
     return [
-        {"name":"hforge_algorithm_evolution","description":"Read-only graph extraction, runtime_catalog, synthesize from spec.runtime, plan, list, inspect measured Pareto frontier, archives or TEC knowledge. Requires scoped project.","inputSchema":obj},
+        {"name":"hforge_algorithm_evolution","description":"Read-only graph extraction, runtime_catalog, dual_probe (two metrics snapshots in window), plugin_schema, plugin_list, plugin_resolve (plugins), plugin_derive (active digest), synthesize from spec.runtime, plan, list, inspect measured Pareto frontier, archives or TEC knowledge. Requires scoped project.","inputSchema":obj},
         {"name":"hforge_algorithm_atoms","description":"Read algorithm catalogue, scoped joint candidate search, candidate history or signed evidence audit. No campaign dispatch or deployment.","inputSchema":obj},
         {"name":"hforge_algorithm_reference","description":"Bounded CPU algorithm reference comparison, never model quality or GPU evidence.","inputSchema":obj},
+        {"name":"hforge_recurrent_depth","description":"Plan recurrent depth memory and execution constraints or evaluate supplied CPU tensors. No deployment.","inputSchema":DepthRequest.model_json_schema()},
         {"name":"hforge_treecode_reference","description":"Bounded CPU Treecode Attention comparison on caller-supplied causal Q/K/V tensors; no GPU, model, or deployment evidence.","inputSchema":TREECODE_INPUT_SCHEMA},
         {"name":"hforge_list_atom_patterns","description":"List execution pattern definitions and conceptual model-atom relations; no hardware compatibility claims.","inputSchema":{"type":"object","properties":{"query":{"type":"string"},"model_atom":{"type":"string"}},"additionalProperties":False}},
         {"name":"hforge_get_kernel_source_candidate","description":"Retrieve exact existing Kernel source by ID and expected SHA256 from execution plan. Never executes source.","inputSchema":{"type":"object","properties":{"kernel_id":{"type":"integer"},"expected_source_hash":{"type":"string"}},"required":["kernel_id","expected_source_hash"],"additionalProperties":False}},
@@ -204,6 +206,9 @@ def _call_tool(name: str, arguments: dict[str, Any], *, project_id_override: int
             return read_action(db,arguments,project_id or None)
     if name == "hforge_algorithm_reference":
         from ..services.algorithm_reference import evaluate
+        return evaluate(arguments)
+    if name == "hforge_recurrent_depth":
+        from ..services.recurrent_depth import evaluate
         return evaluate(arguments)
     if name == "hforge_treecode_reference":
         from ..services.treecode_attention import evaluate
@@ -401,7 +406,7 @@ def _dispatch(message: dict[str, Any]) -> dict[str, Any] | None:
         return {"jsonrpc": "2.0", "id": request_id, "result": {
             "protocolVersion": selected,
             "capabilities": {"tools": {"listChanged": False}},
-            "serverInfo": {"name": "heteroforge-model-factory", "version": "1.0.18"},
+            "serverInfo": {"name": "heteroforge-model-factory", "version": "1.0.22"},
         }}
     if method == "ping":
         return {"jsonrpc": "2.0", "id": request_id, "result": {}}

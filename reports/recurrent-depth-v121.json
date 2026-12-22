@@ -1,0 +1,264 @@
+{
+  "seed": 21,
+  "numpy": "2.2.6",
+  "layout_pairs": 144,
+  "max_layout_abs": 5.960464477539063e-08,
+  "examples": {
+    "routed": {
+      "atom": "recurrent_depth_block",
+      "plan": {
+        "unique_groups": 2,
+        "logical_parameters": 8,
+        "unshared_parameters": 16,
+        "weight_bytes_saved": 32,
+        "parameter_basis": "square_reference",
+        "memory_bytes": {
+          "weights": 32,
+          "anchor_and_two_states": 72,
+          "control": 48,
+          "act_accumulator": 0,
+          "compact_buffers": 72,
+          "kv": 0,
+          "workspace": 0
+        },
+        "estimated_bytes": 224,
+        "max_serial_steps": 4,
+        "maximum_position_updates": 12,
+        "blockers": [],
+        "status": "unprofiled",
+        "model_quality_required": true,
+        "changed_from_full_depth": true,
+        "deployment_authorized": false,
+        "hardware_verified": false
+      },
+      "deployment_authorized": false,
+      "reference": {
+        "cell": "affine_tanh",
+        "baseline_kv": "none",
+        "output": [
+          [
+            0.0996679961681366,
+            -0.0996679961681366
+          ],
+          [
+            0.3346286416053772,
+            0.3346286416053772
+          ],
+          [
+            0.05389267951250076,
+            -0.05389267951250076
+          ]
+        ],
+        "full_output": [
+          [
+            0.015887614339590073,
+            -0.015887614339590073
+          ],
+          [
+            0.43311959505081177,
+            0.43311959505081177
+          ],
+          [
+            0.05389267951250076,
+            -0.05389267951250076
+          ]
+        ],
+        "trace": [
+          {
+            "step": 1,
+            "group": 0,
+            "active": 3,
+            "exited": 1,
+            "evaluated": 3,
+            "max_relative_change": 411978279229.7423
+          },
+          {
+            "step": 2,
+            "group": 1,
+            "active": 2,
+            "exited": 1,
+            "evaluated": 2,
+            "max_relative_change": 0.7207966532410283
+          },
+          {
+            "step": 3,
+            "group": 0,
+            "active": 1,
+            "exited": 0,
+            "evaluated": 1,
+            "max_relative_change": 3.033583895295457
+          },
+          {
+            "step": 4,
+            "group": 1,
+            "active": 1,
+            "exited": 1,
+            "evaluated": 1,
+            "max_relative_change": 0.8357298168284942
+          }
+        ],
+        "depths": [
+          1,
+          2,
+          4
+        ],
+        "exit_reasons": [
+          "routed",
+          "routed",
+          "routed"
+        ],
+        "act_mass": null,
+        "active_updates": 7,
+        "evaluated_updates": 7,
+        "max_abs": 0.09849095344543457,
+        "relative_l2": 0.2960612654630671,
+        "model_quality_validated": false
+      }
+    },
+    "kv": {
+      "atom": "recurrent_depth_block",
+      "plan": {
+        "unique_groups": 1,
+        "logical_parameters": 4,
+        "unshared_parameters": 16,
+        "weight_bytes_saved": 48,
+        "parameter_basis": "square_reference",
+        "memory_bytes": {
+          "weights": 16,
+          "anchor_and_two_states": 72,
+          "control": 0,
+          "act_accumulator": 0,
+          "compact_buffers": 0,
+          "kv": 48,
+          "workspace": 0
+        },
+        "estimated_bytes": 136,
+        "max_serial_steps": 4,
+        "maximum_position_updates": 12,
+        "blockers": [
+          "cross_depth_kv_requires_model_validation"
+        ],
+        "status": "blocked",
+        "model_quality_required": true,
+        "changed_from_full_depth": true,
+        "deployment_authorized": false,
+        "hardware_verified": false
+      },
+      "deployment_authorized": false,
+      "reference": {
+        "cell": "causal_identity_kv",
+        "baseline_kv": "per_depth",
+        "output": [
+          [
+            0.29131263494491577,
+            0.0
+          ],
+          [
+            0.5022308230400085,
+            0.19444558024406433
+          ],
+          [
+            0.23085789382457733,
+            -0.003718061139807105
+          ]
+        ],
+        "full_output": [
+          [
+            0.6499422788619995,
+            -0.6809263229370117
+          ],
+          [
+            0.7309904098510742,
+            -0.12138630449771881
+          ],
+          [
+            0.40452882647514343,
+            0.13507471978664398
+          ]
+        ],
+        "trace": [
+          {
+            "step": 1,
+            "group": 0,
+            "active": 3,
+            "exited": 0,
+            "evaluated": 3,
+            "max_relative_change": 1.1251689714860342
+          },
+          {
+            "step": 2,
+            "group": 0,
+            "active": 3,
+            "exited": 0,
+            "evaluated": 3,
+            "max_relative_change": 0.21066018450308235
+          },
+          {
+            "step": 3,
+            "group": 0,
+            "active": 3,
+            "exited": 0,
+            "evaluated": 3,
+            "max_relative_change": 0.01571991555139058
+          },
+          {
+            "step": 4,
+            "group": 0,
+            "active": 3,
+            "exited": 3,
+            "evaluated": 3,
+            "max_relative_change": 0.0010724175604679375
+          }
+        ],
+        "depths": [
+          4,
+          4,
+          4
+        ],
+        "exit_reasons": [
+          "fixed",
+          "fixed",
+          "fixed"
+        ],
+        "act_mass": null,
+        "active_updates": 12,
+        "evaluated_updates": 12,
+        "max_abs": 0.6809263229370117,
+        "relative_l2": 0.7006288154748497,
+        "model_quality_validated": false
+      }
+    },
+    "plan": {
+      "atom": "recurrent_depth_block",
+      "plan": {
+        "unique_groups": 1,
+        "logical_parameters": 100663296,
+        "unshared_parameters": 805306368,
+        "weight_bytes_saved": 1409286144,
+        "parameter_basis": "declared",
+        "memory_bytes": {
+          "weights": 201326592,
+          "anchor_and_two_states": 100663296,
+          "control": 65536,
+          "act_accumulator": 0,
+          "compact_buffers": 0,
+          "kv": 134217728,
+          "workspace": 268435456
+        },
+        "estimated_bytes": 704708608,
+        "max_serial_steps": 8,
+        "maximum_position_updates": 32768,
+        "blockers": [
+          "rank_exit_consensus_required",
+          "static_capture_requires_fixed_shapes_and_depth"
+        ],
+        "status": "blocked",
+        "model_quality_required": true,
+        "changed_from_full_depth": true,
+        "deployment_authorized": false,
+        "hardware_verified": false
+      },
+      "deployment_authorized": false
+    }
+  }
+}

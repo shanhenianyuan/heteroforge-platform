@@ -1,0 +1,609 @@
+{
+  "$defs": {
+    "Algorithm": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "algorithm",
+          "title": "Kind",
+          "type": "string"
+        },
+        "algorithms": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_.-]{0,95}$",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "title": "Algorithms",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "algorithms"
+      ],
+      "title": "Algorithm",
+      "type": "object"
+    },
+    "Baseline": {
+      "additionalProperties": false,
+      "properties": {
+        "reference": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Reference",
+          "type": "string"
+        },
+        "engine_config": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Engine Config",
+          "type": "string"
+        },
+        "metric": {
+          "enum": [
+            "request_p95_ms",
+            "ttft_p95_ms",
+            "requests_per_second",
+            "goodput_rps"
+          ],
+          "title": "Metric",
+          "type": "string"
+        },
+        "min_speedup": {
+          "exclusiveMinimum": 0,
+          "maximum": 1000,
+          "title": "Min Speedup",
+          "type": "number"
+        }
+      },
+      "required": [
+        "reference",
+        "engine_config",
+        "metric",
+        "min_speedup"
+      ],
+      "title": "Baseline",
+      "type": "object"
+    },
+    "Communication": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "communication",
+          "title": "Kind",
+          "type": "string"
+        },
+        "parallel": {
+          "enum": [
+            "tp",
+            "ep",
+            "pp"
+          ],
+          "title": "Parallel",
+          "type": "string"
+        },
+        "overlap": {
+          "default": false,
+          "title": "Overlap",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "parallel"
+      ],
+      "title": "Communication",
+      "type": "object"
+    },
+    "Graph": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "graph",
+          "title": "Kind",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "eager",
+            "graph_capture"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "rewrite": {
+          "default": "none",
+          "enum": [
+            "none",
+            "fuse_bias"
+          ],
+          "title": "Rewrite",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "mode"
+      ],
+      "title": "Graph",
+      "type": "object"
+    },
+    "Hardware": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "hardware",
+          "title": "Kind",
+          "type": "string"
+        },
+        "backend": {
+          "enum": [
+            "nvidia",
+            "ascend",
+            "muxi",
+            "mthreads",
+            "native",
+            "cpu"
+          ],
+          "title": "Backend",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "backend"
+      ],
+      "title": "Hardware",
+      "type": "object"
+    },
+    "Kernel": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "kernel",
+          "title": "Kind",
+          "type": "string"
+        },
+        "backend": {
+          "pattern": "^[a-z][a-z0-9_.-]{0,95}$",
+          "title": "Backend",
+          "type": "string"
+        },
+        "tiles": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "title": "Tiles",
+          "type": "array"
+        },
+        "knowledge": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Knowledge"
+        },
+        "fusion": {
+          "default": "none",
+          "enum": [
+            "none",
+            "local"
+          ],
+          "title": "Fusion",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "backend",
+        "tiles"
+      ],
+      "title": "Kernel",
+      "type": "object"
+    },
+    "Memory": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "memory",
+          "title": "Kind",
+          "type": "string"
+        },
+        "prefetch_blocks": {
+          "anyOf": [
+            {
+              "maximum": 256,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prefetch Blocks"
+        },
+        "components": {
+          "items": {
+            "enum": [
+              "prefix",
+              "paged",
+              "tiered",
+              "kv_fp8",
+              "rolling_state"
+            ],
+            "type": "string"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "title": "Components",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "components"
+      ],
+      "title": "Memory",
+      "type": "object"
+    },
+    "Patch": {
+      "additionalProperties": false,
+      "properties": {
+        "tree": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Tree",
+          "type": "string"
+        },
+        "file": {
+          "maxLength": 220,
+          "pattern": "^[a-zA-Z0-9_-]+(/[a-zA-Z0-9_-]+)*\\.(py|cu|cpp|h|cc|cuh)$",
+          "title": "File",
+          "type": "string"
+        },
+        "before": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Before",
+          "type": "string"
+        },
+        "after": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "After",
+          "type": "string"
+        },
+        "find": {
+          "maxLength": 8192,
+          "minLength": 1,
+          "title": "Find",
+          "type": "string"
+        },
+        "replace": {
+          "maxLength": 8192,
+          "title": "Replace",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tree",
+        "file",
+        "before",
+        "after",
+        "find",
+        "replace"
+      ],
+      "title": "Patch",
+      "type": "object"
+    },
+    "Scheduler": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "scheduler",
+          "title": "Kind",
+          "type": "string"
+        },
+        "recipe_hash": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Recipe Hash"
+        },
+        "experiment_hash": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Experiment Hash"
+        },
+        "policy": {
+          "enum": [
+            "priority",
+            "fcfs"
+          ],
+          "title": "Policy",
+          "type": "string"
+        },
+        "prefill": {
+          "enum": [
+            "full",
+            "chunked",
+            "pipeline_prefill"
+          ],
+          "title": "Prefill",
+          "type": "string"
+        },
+        "max_batch": {
+          "maximum": 8192,
+          "minimum": 1,
+          "title": "Max Batch",
+          "type": "integer"
+        },
+        "decode": {
+          "enum": [
+            "dynamic_batch",
+            "single",
+            "speculative"
+          ],
+          "title": "Decode",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "policy",
+        "prefill",
+        "max_batch",
+        "decode"
+      ],
+      "title": "Scheduler",
+      "type": "object"
+    },
+    "Scope": {
+      "additionalProperties": false,
+      "properties": {
+        "atoms": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_.-]{0,95}$",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "title": "Atoms",
+          "type": "array"
+        },
+        "dtypes": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_.-]{0,95}$",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "title": "Dtypes",
+          "type": "array"
+        },
+        "models": {
+          "items": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Models",
+          "type": "array"
+        },
+        "vendors": {
+          "items": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "title": "Vendors",
+          "type": "array"
+        },
+        "devices": {
+          "items": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Devices",
+          "type": "array"
+        },
+        "engine": {
+          "pattern": "^[a-z][a-z0-9_.-]{0,95}$",
+          "title": "Engine",
+          "type": "string"
+        },
+        "versions": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Versions",
+          "type": "string"
+        }
+      },
+      "required": [
+        "atoms",
+        "dtypes",
+        "vendors",
+        "engine",
+        "versions"
+      ],
+      "title": "Scope",
+      "type": "object"
+    },
+    "Tests": {
+      "additionalProperties": false,
+      "properties": {
+        "max_abs": {
+          "maximum": 1000000.0,
+          "minimum": 0,
+          "title": "Max Abs",
+          "type": "number"
+        },
+        "max_kl": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Max Kl",
+          "type": "number"
+        },
+        "max_accuracy_drop": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Max Accuracy Drop",
+          "type": "number"
+        },
+        "min_samples": {
+          "maximum": 100000000,
+          "minimum": 32,
+          "title": "Min Samples",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "max_abs",
+        "max_kl",
+        "max_accuracy_drop",
+        "min_samples"
+      ],
+      "title": "Tests",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "api": {
+      "const": "heteroforge.inference/v1",
+      "title": "Api",
+      "type": "string"
+    },
+    "name": {
+      "pattern": "^[a-z][a-z0-9_.-]{0,95}$",
+      "title": "Name",
+      "type": "string"
+    },
+    "version": {
+      "maxLength": 40,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "title": "Version",
+      "type": "string"
+    },
+    "scope": {
+      "$ref": "#/$defs/Scope"
+    },
+    "tests": {
+      "$ref": "#/$defs/Tests"
+    },
+    "baseline": {
+      "$ref": "#/$defs/Baseline"
+    },
+    "depends": {
+      "items": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "maxItems": 16,
+      "title": "Depends",
+      "type": "array"
+    },
+    "conflicts": {
+      "items": {
+        "pattern": "^[a-z][a-z0-9_.-]{0,95}$",
+        "type": "string"
+      },
+      "maxItems": 32,
+      "title": "Conflicts",
+      "type": "array"
+    },
+    "rollback": {
+      "const": "restore_baseline",
+      "title": "Rollback",
+      "type": "string"
+    },
+    "effect": {
+      "discriminator": {
+        "mapping": {
+          "algorithm": "#/$defs/Algorithm",
+          "communication": "#/$defs/Communication",
+          "graph": "#/$defs/Graph",
+          "hardware": "#/$defs/Hardware",
+          "kernel": "#/$defs/Kernel",
+          "memory": "#/$defs/Memory",
+          "scheduler": "#/$defs/Scheduler"
+        },
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Kernel"
+        },
+        {
+          "$ref": "#/$defs/Algorithm"
+        },
+        {
+          "$ref": "#/$defs/Memory"
+        },
+        {
+          "$ref": "#/$defs/Scheduler"
+        },
+        {
+          "$ref": "#/$defs/Communication"
+        },
+        {
+          "$ref": "#/$defs/Graph"
+        },
+        {
+          "$ref": "#/$defs/Hardware"
+        }
+      ],
+      "title": "Effect"
+    },
+    "patch": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Patch"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "api",
+    "name",
+    "version",
+    "scope",
+    "tests",
+    "baseline",
+    "depends",
+    "conflicts",
+    "rollback",
+    "effect"
+  ],
+  "title": "Plugin",
+  "type": "object"
+}

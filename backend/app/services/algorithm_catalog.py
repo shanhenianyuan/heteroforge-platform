@@ -68,6 +68,18 @@ _ROWS = [
          ["dense_matmul","projection"], ["rank < min(K,N)", "model quality required"]),
 ]
 
+for key, label, semantics, steps in [
+    ("depth_fixed", "Fixed recurrent unroll", EXACT, ["state_handoff","shared_cell","publish"]),
+    ("depth_adaptive", "Adaptive depth against full unroll", APPROX, ["state_handoff","shared_cell","halt_or_continue","freeze"]),
+]:
+    _ROWS.append({
+        **_row(key,label,"depth_recurrence",["recurrent_depth_block"],semantics,
+               "以指定的全深度递推为基准；动态退出、ACT 加权或路由预算需独立验证。",
+               {},steps,[],["independent positions in CPU reference","no implicit KV sharing"]),
+        "execution_atoms":["exec_depth_loop"] + (["exec_halt_mask"] if semantics==APPROX else []),
+        "execution_axes":{}, "reference":"bounded_depth_fp32", "search_scope":"reference_only"
+    })
+
 def builtin_algorithms():
     return deepcopy(_ROWS)
 

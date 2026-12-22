@@ -7,7 +7,7 @@ from ..services.runtime_trace import describe, summarize, SIDES
 from ..services.engine_synthesis import CPU, REVISION
 
 
-def replay(requests, config, forward, shape, candidate, clock=time.perf_counter_ns):
+def replay(requests, config, forward, shape, candidate, clock=time.perf_counter_ns, *, workspace=None):
     m, k, vocab = shape
     if k % vocab or not 1 <= k // vocab <= 256 or any(max(r["prompt"]) >= vocab for r in requests):
         raise ValueError("runtime requires context × vocab one-hot inputs")
@@ -58,7 +58,17 @@ def replay(requests, config, forward, shape, candidate, clock=time.perf_counter_
         # Each turn consumes at most a prefill chunk or one decode step per row.
         todo = list(live)
         for _ in range(chunk or max(1, max(len(a["r"]["prompt"]) - a["pos"] for a in todo))):
-            z = np.zeros((m, k), np.float32)
+            if workspace is None:
+                z = np.zeros((m, k), np.float32)
+            else:
+                if (
+                    workspace.shape != (m, k)
+                    or workspace.dtype != np.float32
+                    or not workspace.flags.c_contiguous
+                ):
+                    raise ValueError("incompatible replay workspace")
+                z = workspace
+                z.fill(0)
             for i, a in enumerate(todo):
                 p = a["r"]["prompt"]
                 if a["pos"] < len(p):

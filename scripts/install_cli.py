@@ -130,7 +130,7 @@ def write_npm_runtime_manifest(dsh_root: Path) -> Path:
     dsh_root.mkdir(parents=True, exist_ok=True)
     manifest = {
         "name": "heteroforge-dsh-runtime",
-        "version": "1.0.9",
+        "version": "1.0.19",
         "private": True,
         "description": "Pinned DeepSeek Harness runtime for HeteroForge",
         "dependencies": {
@@ -256,6 +256,7 @@ def main() -> int:
         env = os.environ.copy()
         env["PATH"] = str(node_modules / ".bin") + os.pathsep + env.get("PATH", "")
         env["DSH_HOME"] = str(dsh_home)
+        env["HFORGE_WORKSPACE_ROOT"] = str(Path(env.get("HFORGE_WORKSPACE_ROOT") or Path.home() / ".heteroforge" / "workspaces").expanduser().resolve())
         # System-level installation cannot initialize an eventual user's home
         # as root. Both profiles self-validate on first launch/doctor instead.
         if not system:

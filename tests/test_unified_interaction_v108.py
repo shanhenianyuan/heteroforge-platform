@@ -20,7 +20,7 @@ def test_compose_provides_host_gateway_for_reverse_proxy():
 
 def test_frontend_has_first_party_agent_console_entry_and_visual_graph():
     source = (ROOT / "frontend/src/App.jsx").read_text(encoding="utf-8")
-    assert "function AgentConsolePage()" in source
+    assert "function AgentConsolePage(" in source
     assert 'hforge_embed=1' in source and 'title="HeteroForge Agent Console"' in source
     assert "function KnowledgeGraphCanvas({graph})" in source
     assert "graph.edges" in source
@@ -28,7 +28,7 @@ def test_frontend_has_first_party_agent_console_entry_and_visual_graph():
     assert "function ModelStructureMap" in source
     assert "Agent 控制台" in source
     assert "请检查 DSH Web Runtime" not in source
-    assert "INTEGRATED SURFACE" in source
+    assert "connectConversation" in source and "active={nativeChat}" in source and "回到最新并跟随" in source
     assert "模型原子库" in source
     assert "推理引擎与算子库" in source
 

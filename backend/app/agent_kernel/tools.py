@@ -570,7 +570,7 @@ def build_registry(db, session_id: int, project_id: int | None, run_id: int | No
         try: return action(db,args,project_id,read_only=True)
         except (ValueError,TypeError,KeyError,IndexError,AttributeError) as exc:
             return {"error":"evolution_rejected","message":str(exc)}
-    r.register(Tool("algorithm_evolution","Extract graph units, runtime_catalog, synthesize runtime from spec.runtime trace and SLO, plan, list or inspect real-device Pareto experiments, archives and trusted knowledge.",OBJ,evolution_read_tool))
+    r.register(Tool("algorithm_evolution","Extract graph units, runtime_catalog, dual_probe (two metrics snapshots in window), plugin_schema, plugin_list, plugin_resolve (plugins), plugin_derive (active digest), synthesize runtime from spec.runtime trace and SLO, plan, list or inspect real-device Pareto experiments, archives and trusted knowledge.",OBJ,evolution_read_tool))
 
     def algorithm_read_tool(args, _):
         from ..services.algorithm_atoms import read_action
@@ -585,6 +585,11 @@ def build_registry(db, session_id: int, project_id: int | None, run_id: int | No
         except (ValueError,TypeError,ReferenceBusy) as exc: return {"error":"algorithm_reference_rejected","message":str(exc)}
     r.register(Tool("algorithm_reference", "Run a bounded CPU mathematical reference and exact comparison. No model quality or device evidence.", OBJ, algorithm_reference_tool))
 
+    from ..services import recurrent_depth
+    def depth_tool(args,_):
+        try: return recurrent_depth.evaluate(args)
+        except (ValueError, TypeError, recurrent_depth.Busy) as exc: return {"error":"depth_rejected","message":str(exc)[:1024]}
+    r.register(Tool("recurrent_depth","Estimate depth state memory and execution barriers, optionally run bounded CPU recurrence.",recurrent_depth.Request.model_json_schema(),depth_tool))
     from ..services.treecode_catalog import TREECODE_INPUT_SCHEMA
     def treecode_reference_tool(args, _):
         from ..services.treecode_attention import evaluate, ReferenceBusy

@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="HeteroForge">
   <defs>
     <linearGradient id="hforge-gradient" x1="8" y1="6" x2="58" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#28C7B7"/>
-      <stop offset="0.55" stop-color="#1597A6"/>
-      <stop offset="1" stop-color="#315FCB"/>
+      <stop offset="0" stop-color="#39B5FF"/>
+      <stop offset="0.55" stop-color="#005EFF"/>
+      <stop offset="1" stop-color="#284DDB"/>
     </linearGradient>
     <linearGradient id="hforge-glow" x1="18" y1="14" x2="49" y2="49" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#F1FFFC"/>

@@ -36,6 +36,24 @@ def _reference(body):
         _obj(budget,("max_abs","max_relative_l2"),name="operator budget")
         _number(budget["max_abs"],0,1e12,"max_abs");_number(budget["max_relative_l2"],0,1e12,"max_relative_l2")
     data=body["inputs"]
+    if algo["semantic_family"]=="depth_recurrence":
+        from .recurrent_depth import evaluate as depth
+        if not isinstance(params,dict) or not isinstance(data,dict):
+            raise ValueError("depth parameters and tensors required")
+        res=depth({"block":params,"inputs":data})["reference"]
+        if params.get("kv_policy")=="shared": raise ValueError("cross-depth KV requires the dedicated differential probe")
+        if (key=="depth_fixed") != (params["policy"]["kind"]=="fixed"):
+            raise ValueError("depth policy does not match algorithm")
+        candidate=np.asarray(res["output"])
+        exact=np.asarray(res["full_output"])
+        delta=candidate-exact
+        errors=[{"row":i,"max_abs":float(np.max(np.abs(v))),"relative_l2":float(np.linalg.norm(v)/max(np.linalg.norm(exact[i]),1e-12))} for i,v in enumerate(delta)]
+        ok=budget is not None and all(v["max_abs"]<=budget["max_abs"] and v["relative_l2"]<=budget["max_relative_l2"] for v in errors)
+        return {"algorithm":key,"numeric_semantics":algo["numeric_semantics"],"errors":errors,
+                "candidate_output":res["output"],"exact_output":res["full_output"],"trace":res["trace"],
+                "output":res["output"] if ok else res["full_output"],"status":"cpu_reference_only",
+                "operator_budget_status":"passed" if ok else "not_requested" if budget is None else "failed",
+                "model_quality_validated":False,"gpu_verified":False,"execution_authorized":False,"deployment_authorized":False}
     if key=="attention_treecode_approx":
         _obj(data,("q","k","v"),("leaves","prefill_queries"),"Treecode inputs")
         result=treecode_evaluate({**data,"parameters":params,**({"quality_budget":budget} if budget is not None else {})})

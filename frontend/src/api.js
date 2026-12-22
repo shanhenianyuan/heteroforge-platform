@@ -192,6 +192,7 @@ export const api = {
   proposeExecutionAtom: (data) => request('/model-intelligence/execution-atoms/proposals', json('POST', data)),
   reviewExecutionAtom: (id, data) => request(`/model-intelligence/execution-atoms/proposals/${id}/review`, json('POST', data)),
   learnExecutionAtom: (data) => request('/model-intelligence/execution-atoms/evidence', json('POST', data)),
+  recurrentDepth: (data) => request('/model-intelligence/recurrent-depth', json('POST', data)),
   treecodeReference: (data) => request('/model-intelligence/treecode-attention/reference', json('POST', data)),
   modelAtom: (key) => request(`/model-intelligence/atoms/${encodeURIComponent(key)}`),
   reviewModelAtomCandidate: (key, data) => request(`/model-intelligence/atoms/${encodeURIComponent(key)}/review`, json('POST', data)),

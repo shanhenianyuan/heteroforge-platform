@@ -69,6 +69,15 @@ def verify(folder):
             check(sha((base / filename).read_bytes()) == expected)
         cfg = contract["evolution"].get("runtime")
         if cfg:
+            if "plugins" in cfg:
+                from app.services.inference_plugins import validate
+
+                validate(
+                    contract,
+                    result,
+                    result["algorithm_validation_report"],
+                    {sha((base / "plugins.json").read_bytes())},
+                )
             check(digest(cfg) == sha((base / "runtime.json").read_bytes()) == result["observed_runtime_hash"])
             check(point["runtime"] == cfg and point["timing_hash"] == result["timing_hash"])
         check_timings(result, base, cfg)
@@ -81,6 +90,36 @@ def verify(folder):
         )
         for k, value in measured.items():
             check(np.isclose(value, point["quality"][k], atol=1e-12, rtol=1e-10))
+    if "lab" in report or "lab_report" in report["run"]:
+        from app.services.runtime_trace import summarize, validate_trace
+        from app.adapters.live_experiment import evaluate_shadow
+
+        hot = report["lab"]
+        check(hot == report["run"]["lab_report"])
+        best = min((h for h in hot["trials"] if h["eligible"]), key=lambda h: h["ratio"])
+        check(hot["best"] == best["id"] == digest(best["choice"]))
+        check(best["change"]["kernel"] == point["source_hash"])
+        check(digest(cfg["trace"]) == hot["trace_hash"])
+        check(
+            any(
+                e["manifest"]["effect"].get("experiment_hash") == digest(hot)
+                and e["manifest"]["effect"].get("recipe_hash") == digest(best["choice"]["recipe"])
+                for e in cfg["plugins"]
+            )
+        )
+        governance = report["governance"]
+        ticket = governance["shadow"]
+        raw = governance["shadow_raw"]
+        trace = validate_trace(governance["shadow_trace"])
+        check(trace != cfg["trace"] and governance["canary_rollback"])
+        result = summarize(raw, dict(trace=trace, slo=cfg["slo"], repetitions=5))
+        check(
+            ticket["passed"]
+            and ticket
+            == evaluate_shadow(
+                dict(contract=contract, key=ticket["key"], fence=ticket["fence"]), result, digest(raw)
+            )
+        )
     return {"signed_measurements": len(points), "frontier": len(report["run"]["frontier"])}
 
 

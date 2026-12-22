@@ -1073,3 +1073,14 @@ class AlgorithmKnowledge(Base):
     candidate_id: Mapped[int] = mapped_column(ForeignKey("algorithm_candidates.id"))
     manifest_json: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=now_utc)
+
+
+class InferencePlugin(Base):
+    __tablename__ = "inference_plugins"
+    __table_args__ = (UniqueConstraint("project_id","name","version",name="uq_inference_plugin_version"),)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id"), primary_key=True)
+    digest: Mapped[str] = mapped_column(String(64),primary_key=True)
+    name: Mapped[str] = mapped_column(String(96))
+    version: Mapped[str] = mapped_column(String(40))
+    manifest_json: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=now_utc)

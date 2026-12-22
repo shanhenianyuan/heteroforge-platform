@@ -139,9 +139,9 @@ def export_span(row) -> bool:
     body = {"resourceSpans": [{
         "resource": {"attributes": [
             {"key": "service.name", "value": {"stringValue": os.getenv("HETEROFORGE_OTEL_SERVICE_NAME", "heteroforge-agent")}},
-            {"key": "service.version", "value": {"stringValue": os.getenv("HETEROFORGE_SERVICE_VERSION", "1.0.18")}},
+            {"key": "service.version", "value": {"stringValue": os.getenv("HETEROFORGE_SERVICE_VERSION", "1.0.22")}},
         ]},
-        "scopeSpans": [{"scope": {"name": "heteroforge.agent_kernel", "version": os.getenv("HETEROFORGE_SERVICE_VERSION", "1.0.18")}, "spans": [span]}],
+        "scopeSpans": [{"scope": {"name": "heteroforge.agent_kernel", "version": os.getenv("HETEROFORGE_SERVICE_VERSION", "1.0.22")}, "spans": [span]}],
     }]}
     headers = {"Content-Type": "application/json"}
     raw_headers = os.getenv("HETEROFORGE_OTEL_EXPORTER_OTLP_HEADERS", "")

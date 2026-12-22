@@ -1,9 +1,10 @@
+import { connectConversation, followTranscript } from './conversation'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Activity, ArrowDownToLine, ArrowRight, ArrowUpRight, AlertTriangle, BarChart3, Bot, Boxes,
   BrainCircuit, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, Clock3, Code2, Cpu,
   Database, FileCode2, FileSearch, FileText, Gauge, GitBranch, HardDrive, History, BookOpen, Layers,
-  LayoutDashboard, LoaderCircle, Menu, Minimize2, Microscope, MoreHorizontal, Play, Plus,
+  LayoutDashboard, LoaderCircle, Menu, Maximize2, Minimize2, Microscope, MoreHorizontal, Play, Plus,
   RefreshCw, Rocket, Scan, Settings2, ShieldCheck, SlidersHorizontal, Sparkles,
   Upload, Workflow, X, Zap, Terminal, Monitor, Command, MessageSquare, Send, Square,
   Search, PanelLeft, PanelRight, FolderOpen, CircleDot, Network, Wrench, Shield,
@@ -208,10 +209,18 @@ function AgentWorkspace({mode,projects,selectedProject,setSelectedProject,setNot
   const [terminalInput,setTerminalInput]=useState('')
   const [terminalHistory,setTerminalHistory]=useState(()=>{try{return JSON.parse(sessionStorage.getItem('hf.terminalHistory')||'[]').slice(0,100)}catch{return []}})
   const [historyIndex,setHistoryIndex]=useState(-1)
-  const [terminalLines,setTerminalLines]=useState(()=>{try{const saved=JSON.parse(sessionStorage.getItem('hf.terminalLines')||'null');return Array.isArray(saved)?saved.slice(-300):[{kind:'system',text:'HeteroForge Agent Shell  v1.0.10\n安全的智能研发终端 · 输入 /help 查看命令'}]}catch{return [{kind:'system',text:'HeteroForge Agent Shell  v1.0.10\n安全的智能研发终端 · 输入 /help 查看命令'}]}})
+  const [terminalLines,setTerminalLines]=useState(()=>{try{const saved=JSON.parse(sessionStorage.getItem('hf.terminalLines')||'null');return Array.isArray(saved)?saved.slice(-300):[{kind:'system',text:'HeteroForge Agent Shell  v1.0.22\n安全的智能研发终端 · 输入 /help 查看命令'}]}catch{return [{kind:'system',text:'HeteroForge Agent Shell  v1.0.22\n安全的智能研发终端 · 输入 /help 查看命令'}]}})
   const [showRightRail,setShowRightRail]=useState(true)
   const terminalEnd=useRef(null),terminalInputRef=useRef(null),chatEnd=useRef(null)
-  useEffect(()=>{chatEnd.current?.scrollIntoView({behavior:'smooth',block:'end'})},[agent.messages.length,agent.busy,mode])
+  const [reading,setReading]=useState(false),followRef=useRef(null)
+  useEffect(()=>{
+    const el=chatEnd.current?.parentElement
+    if(!el)return
+    setReading(false)
+    const follower=followTranscript(el,el,setReading)
+    followRef.current=follower
+    return ()=>follower.stop()
+  },[mode,agent.sessionId])
   useEffect(()=>{terminalEnd.current?.scrollIntoView({behavior:'smooth',block:'end'})},[terminalLines.length])
   useEffect(()=>{try{sessionStorage.setItem('hf.terminalHistory',JSON.stringify(terminalHistory.slice(0,100)))}catch{}},[terminalHistory])
   useEffect(()=>{try{sessionStorage.setItem('hf.terminalLines',JSON.stringify(terminalLines.slice(-300)))}catch{}},[terminalLines])
@@ -266,7 +275,7 @@ function AgentWorkspace({mode,projects,selectedProject,setSelectedProject,setNot
       <section className="hf-chat-column"><div className="hf-chat-head"><div className="hf-agent-avatar"><BrainCircuit size={19}/></div><div><strong>HeteroForge SuperAgent</strong><small>{agent.sessionId?`会话 #${agent.sessionId}`:'正在建立会话'} · 自动规划与执行</small></div><div className="hf-chat-head-actions"><select aria-label="选择会话" value={agent.sessionId||''} onChange={e=>agent.switchSession(e.target.value)} disabled={agent.busy}><option value="">当前会话</option>{agent.sessions.filter(s=>(s.project_id||null)===(selectedProject?Number(selectedProject):null)).map(s=><option key={s.id} value={s.id}>#{s.id} · {s.title}</option>)}</select><button title="新建会话" onClick={agent.newSession} disabled={agent.busy}><Plus size={16}/></button></div></div>
         <div className="hf-chat-messages">{agent.messages.length?agent.messages.map((m,i)=><article key={m.id||`local-${i}`} className={`hf-message ${m.role==='user'?'user':'assistant'}`}><div className="hf-message-avatar">{m.role==='user'?'YOU':<Sparkles size={16}/>}</div><div className="hf-message-main"><div className="hf-message-meta"><strong>{m.role==='user'?'你的目标':'SuperAgent'}</strong>{m.metadata?.provider&&<span>{m.metadata.provider}</span>}{m.created_at&&<time>{new Date(m.created_at).toLocaleTimeString()}</time>}</div><div className="hf-message-content">{m.content}</div>{m.metadata?.tool_events?.length>0&&<ToolExecutionList events={m.metadata.tool_events}/>}</div></article>):<div className="hf-agent-welcome"><div className="hf-welcome-orbit"><div className="hf-orbit-ring ring-one"/><div className="hf-orbit-ring ring-two"/><div className="hf-orbit-core"><BrainCircuit size={30}/></div><i/><i/><i/></div><div className="hf-welcome-kicker">YOUR AUTONOMOUS ENGINEERING TEAM</div><h2>今天要解决什么研发问题？</h2><p>无需手动组织专家、上传流程或选择工具。直接描述最终目标，平台会理解现有项目上下文，组织执行并在必要时请求确认。</p><div className="hf-prompt-suggestions">{['分析当前模型在目标 GPU 上的适配风险，并给出执行方案','定位推理时延瓶颈，制定可验证的优化实验','评估模型量化、剪枝和蒸馏的硬件适配路线','检查最近失败任务，归纳根因并提出修复策略'].map((x,i)=><button key={i} onClick={()=>setDraft(x)} disabled={agent.busy}><Sparkles size={13}/>{x}</button>)}</div></div>}
           {agent.busy&&<div className="hf-live-thinking"><span className="hf-thinking-pulse"/><div><strong>中枢正在协调执行</strong><small>Runtime 执行、监督审查、RSI 和协同进化按各自职责并行运行。</small></div><Status status="running">RUN #{agent.activeRun?.id||'QUEUED'}</Status></div>}
-          <div ref={chatEnd}/></div>
+          <div ref={chatEnd}/></div>{reading&&<button className="studio-resume" onClick={()=>followRef.current?.resume()}>↓ 回到最新并跟随</button>}
         <div className="hf-composer-wrap"><div className="hf-composer"><textarea value={draft} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendDesktop()}}} placeholder="描述目标即可，例如：把这个模型适配到沐曦 GPU，并优化首 token 时延……" disabled={agent.busy||agent.initializing}/><div className="hf-composer-bottom"><div><span><CircleCheck size={13}/> 项目上下文自动关联</span><span><Shield size={13}/> 高风险操作需确认</span><span><Command size={13}/> Enter 发送</span></div><button className="hf-send-button" onClick={sendDesktop} disabled={agent.busy||agent.initializing||!draft.trim()}>{agent.busy?<LoaderCircle size={17} className="spin"/>:<Send size={16}/>}<span>{agent.busy?'执行中':'交给智能体'}</span></button></div></div><div className="hf-composer-note">Agent 会自主规划与调用能力；只有权限审批、风险决策或必要输入会请求你介入。</div></div>
       </section>
       <aside className={cx('hf-agent-rail',!showRightRail&&'collapsed')}><div className="hf-rail-head"><div><strong>实时协作面板</strong><small>执行状态与需要你处理的事项</small></div><button onClick={()=>setShowRightRail(!showRightRail)} title={showRightRail?'收起侧栏':'展开侧栏'}>{showRightRail?<PanelRight size={16}/>:<PanelLeft size={16}/>}</button></div>{showRightRail&&<>
@@ -283,7 +292,8 @@ function AgentWorkspace({mode,projects,selectedProject,setSelectedProject,setNot
 
 export default function App() {
   const [surface,setSurface]=useState('desktop')
-  const [desktopMode,setDesktopMode]=useState(()=>{try{return new URLSearchParams(window.location.search).get('hforge_view')==='agent_console'?'console':'agent'}catch{return 'agent'}})
+  const [desktopMode,setDesktopMode]=useState('agent')
+  const nativeChat=surface==='desktop'&&desktopMode==='agent'
   const [page,setPage]=useState('overview')
   const [dashboard,setDashboard]=useState(null),[projects,setProjects]=useState([]),[hardware,setHardware]=useState([]),[tasks,setTasks]=useState([]),[kernels,setKernels]=useState([]),[experiments,setExperiments]=useState([])
   const [selectedProject,setSelectedProject]=useState(()=>{try{return localStorage.getItem('hf.selectedProject')||''}catch{return ''}}),[projectDetail,setProjectDetail]=useState(null),[activeTask,setActiveTask]=useState(null)
@@ -304,7 +314,7 @@ export default function App() {
   const currentTaskCount=tasks.filter(t=>t.status==='running'||t.status==='queued').length
   const startTask=async payload=>{try{const result=await api.createTask(payload);setActiveTask(result);setNotice({type:'success',text:`任务 #${result.id} 已进入执行队列`});await refresh();return result}catch(err){setNotice({type:'error',text:err.message});throw err}}
   const navigate=id=>{setPage(id);setDesktopMode('control')}
-  const switchSurface=next=>{if(next==='desktop'||next==='terminal')setSurface(next);else if(next==='control'){setSurface('desktop');setDesktopMode('control')}else if(next==='console'){setSurface('desktop');setDesktopMode('console')}else if(next==='agent'){setSurface('desktop');setDesktopMode('agent')}}
+  const switchSurface=next=>{if(next==='desktop'||next==='terminal')setSurface(next);else if(next==='control'){setSurface('desktop');setDesktopMode('control')}else if(next==='console'){setSurface('desktop');setDesktopMode('agent')}else if(next==='agent'){setSurface('desktop');setDesktopMode('agent')}}
   const common={projects,hardware,tasks,kernels,experiments,selectedProject,setSelectedProject,selectedProjectObj,projectDetail,setProjectDetail,startTask,refresh,setNotice,setModal,setActiveTask,activeTask,navigate}
   const renderControlPage=()=>{
     switch(page){
@@ -315,12 +325,14 @@ export default function App() {
   const filteredGroups=useMemo(()=>CONTROL_GROUPS.map(group=>({...group,items:group.items.filter(item=>!controlQuery||`${item.label} ${item.desc} ${group.title}`.toLowerCase().includes(controlQuery.toLowerCase()))})).filter(g=>g.items.length),[controlQuery])
   const openControl=id=>{setPage(id);setDesktopMode('control')}
   useEffect(()=>{const onKeys=e=>{const target=e.target;const editing=target?.matches?.('input,textarea,select,[contenteditable=\"true\"]');if(!editing&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setSurface('desktop');setDesktopMode('agent')}if(!editing&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='j'){e.preventDefault();setSurface('terminal')}if(e.key==='/'&&!editing&&surface==='desktop'&&desktopMode==='control'){e.preventDefault();controlSearchRef.current?.focus()}if(e.key==='Escape'&&modal)setModal(null)};window.addEventListener('keydown',onKeys);return()=>window.removeEventListener('keydown',onKeys)},[modal,surface,desktopMode])
-  return <div className="hf-app-v08">
-    <aside className="hf-global-rail"><div className="hf-brand-lockup"><div className="hf-brand-glyph">HF</div><span>HeteroForge</span></div><div className="hf-global-nav"><button aria-label="桌面交互" className={surface==='desktop'?'active':''} onClick={()=>switchSurface('desktop')}><Monitor size={18}/><span>桌面</span></button><button aria-label="Agent Shell 终端" className={surface==='terminal'?'active':''} onClick={()=>switchSurface('terminal')}><Terminal size={18}/><span>终端</span></button></div><div className="hf-global-spacer"/><div className={`hf-rail-health ${apiOnline?'online':'offline'}`} title={apiOnline?'平台 API 已连接':'平台 API 未连接'}><span/><small>{apiOnline?'ONLINE':'OFFLINE'}</small></div><button className="hf-global-settings" onClick={()=>setConnectionOpen(true)} title="连接与身份"><Settings size={18}/></button><div className="hf-global-version">v1.0.10</div></aside>
-    <div className="hf-app-main"><header className="hf-topbar"><div className="hf-topbar-context"><span className="hf-topbar-app">{surface==='terminal'?'AGENT TERMINAL':'DESKTOP WORKSPACE'}</span><span className="hf-topbar-sep">/</span><strong>{surface==='terminal'?'安全研发 Shell':desktopMode==='agent'?'智能体工作区':desktopMode==='console'?'Agent 控制台':'平台管控中心'}</strong></div><div className="hf-topbar-actions">{surface==='desktop'&&desktopMode==='control'&&<label className="hf-top-project"><FolderOpen size={14}/><select value={selectedProject||''} onChange={e=>setSelectedProject(e.target.value)} disabled={agentBusy}><option value="">全局工作区</option>{projects.map(p=><option value={p.id} key={p.id}>{p.name}</option>)}</select></label>}<span className={`hf-top-status ${apiOnline?'online':'offline'}`}><i/>{apiOnline?'平台在线':'连接中断'}</span><button title="刷新平台状态" onClick={refresh}><RefreshCw size={15}/></button><button title="连接设置" onClick={()=>setConnectionOpen(true)}><ShieldCheck size={16}/></button></div></header>
+  return <div className={cx("hf-app-v08",nativeChat&&"with-studio")}>
+    <aside className="hf-global-rail"><div className="hf-brand-lockup"><div className="hf-brand-glyph">HF</div><span>HeteroForge</span></div><div className="hf-global-nav"><button aria-label="桌面交互" className={surface==='desktop'?'active':''} onClick={()=>switchSurface('desktop')}><Monitor size={18}/><span>桌面</span></button><button aria-label="Agent Shell 终端" className={surface==='terminal'?'active':''} onClick={()=>switchSurface('terminal')}><Terminal size={18}/><span>终端</span></button></div><div className="hf-global-spacer"/><div className={`hf-rail-health ${apiOnline?'online':'offline'}`} title={apiOnline?'平台 API 已连接':'平台 API 未连接'}><span/><small>{apiOnline?'ONLINE':'OFFLINE'}</small></div><button className="hf-global-settings" onClick={()=>setConnectionOpen(true)} title="连接与身份"><Settings size={18}/></button><div className="hf-global-version">v1.0.22</div></aside>
+    <div className="hf-app-main">
+      <AgentConsolePage active={nativeChat} onSettings={()=>setConnectionOpen(true)} onNavigate={next=>next==='project'?setDesktopMode('project'):switchSurface(next)}/>
+      <header className="hf-topbar"><div className="hf-topbar-context"><span className="hf-topbar-app">{surface==='terminal'?'AGENT TERMINAL':'DESKTOP WORKSPACE'}</span><span className="hf-topbar-sep">/</span><strong>{surface==='terminal'?'安全研发 Shell':desktopMode==='agent'?'智能体工作区':desktopMode==='project'?'项目协作':'平台管控中心'}</strong></div><div className="hf-topbar-actions">{surface==='desktop'&&desktopMode==='control'&&<label className="hf-top-project"><FolderOpen size={14}/><select value={selectedProject||''} onChange={e=>setSelectedProject(e.target.value)} disabled={agentBusy}><option value="">全局工作区</option>{projects.map(p=><option value={p.id} key={p.id}>{p.name}</option>)}</select></label>}<span className={`hf-top-status ${apiOnline?'online':'offline'}`}><i/>{apiOnline?'平台在线':'连接中断'}</span><button title="刷新平台状态" onClick={refresh}><RefreshCw size={15}/></button><button title="连接设置" onClick={()=>setConnectionOpen(true)}><ShieldCheck size={16}/></button></div></header>
       {surface==='terminal'?<AgentWorkspace ready={!loading} onBusyChange={setAgentBusy} mode="terminal" projects={projects} selectedProject={selectedProject} setSelectedProject={setSelectedProject} setNotice={setNotice} refresh={refresh} onSwitch={switchSurface}/>:<>
-        <div className="hf-desktop-tabs"><button className={desktopMode==='agent'?'active':''} onClick={()=>setDesktopMode('agent')}><Sparkles size={15}/> Agent 工作区 <span>目标驱动</span></button><button className={desktopMode==='control'?'active':''} onClick={()=>setDesktopMode('control')}><PanelTop size={15}/> 管控中心 <span>系统可视化</span></button><button className={desktopMode==='console'?'active':''} onClick={()=>setDesktopMode('console')}><Bot size={15}/> Agent 控制台 <span>Runtime UI</span></button><div className="hf-tabs-spacer"/><button className="hf-open-terminal" onClick={()=>setSurface('terminal')}><Terminal size={14}/> 打开终端 <kbd>Ctrl/⌘ J</kbd></button></div>
-        {desktopMode==='agent'?<AgentWorkspace ready={!loading} onBusyChange={setAgentBusy} mode="desktop" projects={projects} selectedProject={selectedProject} setSelectedProject={setSelectedProject} setNotice={setNotice} refresh={refresh} onSwitch={switchSurface}/>:desktopMode==='console'?<AgentConsolePage/>:<div className="hf-control-layout"><aside className="hf-control-nav"><div className="hf-control-nav-head"><div><small>CONTROL CENTER</small><strong>平台管控</strong></div><span>{currentTaskCount} 活跃</span></div><label className="hf-control-search"><Search size={14}/><input ref={controlSearchRef} value={controlQuery} onChange={e=>setControlQuery(e.target.value)} placeholder="搜索管控功能…"/><kbd>/</kbd></label><div className="hf-control-groups">{filteredGroups.map(group=><section key={group.id}><div className="hf-control-group-label">{group.title}</div>{group.items.map(item=><button key={item.id} className={page===item.id?'active':''} onClick={()=>openControl(item.id)}><item.icon size={15}/><span>{item.label}</span>{item.id==='tasks'&&currentTaskCount>0&&<b>{currentTaskCount}</b>}</button>)}</section>)}{!filteredGroups.length&&<div className="hf-control-no-results">没有匹配的管控功能</div>}</div><div className="hf-control-nav-foot"><span className={apiOnline?'online':''}/><div><strong>{apiOnline?'平台服务正常':'服务连接异常'}</strong><small>HeteroForge Control Plane</small></div></div></aside><main className="hf-control-main"><div className="hf-control-heading"><div><div className="hf-kicker">{CONTROL_GROUPS.find(g=>g.items.some(i=>i.id===page))?.title||'CONTROL CENTER'}</div><h1>{activeControl.label}</h1><p>{activeControl.desc}</p></div><div className="hf-control-heading-actions"><button onClick={()=>setDesktopMode('agent')}><Sparkles size={14}/> 返回智能体</button><button onClick={refresh}><RefreshCw size={14}/> 刷新</button></div></div>{renderControlPage()}</main></div>}
+        <div className="hf-desktop-tabs"><button className={desktopMode==='agent'?'active':''} onClick={()=>setDesktopMode('agent')}><Sparkles size={15}/> 智能体对话</button><button className={desktopMode==='control'?'active':''} onClick={()=>setDesktopMode('control')}><PanelTop size={15}/> 管控中心 <span>系统可视化</span></button><button className={desktopMode==='project'?'active':''} onClick={()=>setDesktopMode('project')}><FolderOpen size={15}/> 项目协作 <span>任务与审批</span></button><div className="hf-tabs-spacer"/><button className="hf-open-terminal" onClick={()=>setSurface('terminal')}><Terminal size={14}/> 打开终端 <kbd>Ctrl/⌘ J</kbd></button></div>
+        {desktopMode==='agent'?null:desktopMode==='project'?<AgentWorkspace ready={!loading} onBusyChange={setAgentBusy} mode="desktop" projects={projects} selectedProject={selectedProject} setSelectedProject={setSelectedProject} setNotice={setNotice} refresh={refresh} onSwitch={switchSurface}/>:<div className="hf-control-layout"><aside className="hf-control-nav"><div className="hf-control-nav-head"><div><small>CONTROL CENTER</small><strong>平台管控</strong></div><span>{currentTaskCount} 活跃</span></div><label className="hf-control-search"><Search size={14}/><input ref={controlSearchRef} value={controlQuery} onChange={e=>setControlQuery(e.target.value)} placeholder="搜索管控功能…"/><kbd>/</kbd></label><div className="hf-control-groups">{filteredGroups.map(group=><section key={group.id}><div className="hf-control-group-label">{group.title}</div>{group.items.map(item=><button key={item.id} className={page===item.id?'active':''} onClick={()=>openControl(item.id)}><item.icon size={15}/><span>{item.label}</span>{item.id==='tasks'&&currentTaskCount>0&&<b>{currentTaskCount}</b>}</button>)}</section>)}{!filteredGroups.length&&<div className="hf-control-no-results">没有匹配的管控功能</div>}</div><div className="hf-control-nav-foot"><span className={apiOnline?'online':''}/><div><strong>{apiOnline?'平台服务正常':'服务连接异常'}</strong><small>HeteroForge Control Plane</small></div></div></aside><main className="hf-control-main"><div className="hf-control-heading"><div><div className="hf-kicker">{CONTROL_GROUPS.find(g=>g.items.some(i=>i.id===page))?.title||'CONTROL CENTER'}</div><h1>{activeControl.label}</h1><p>{activeControl.desc}</p></div><div className="hf-control-heading-actions"><button onClick={()=>setDesktopMode('agent')}><Sparkles size={14}/> 返回智能体</button><button onClick={refresh}><RefreshCw size={14}/> 刷新</button></div></div>{renderControlPage()}</main></div>}
       </>}
     </div>
     {notice&&<div className={`hf-toast toast-${notice.type}`}><span>{notice.type==='error'?<AlertTriangle size={16}/>:notice.type==='success'?<CheckCircle2 size={16}/>:<CircleHelp size={16}/>}</span>{notice.text}<button onClick={()=>setNotice(null)}><X size={14}/></button></div>}
@@ -330,38 +342,80 @@ export default function App() {
 }
 
 
-function AgentConsolePage() {
-  const [launchToken] = useState(() => {
-    try { return new URLSearchParams(window.location.search).get('hforge_dsh_token') || '' } catch { return '' }
+function AgentConsolePage({active,onNavigate,onSettings}) {
+  const [source]=useState(()=>{
+    const token=new URLSearchParams(location.search).get('hforge_dsh_token')
+    return token?`/dsh/?hforge_embed=1&token=${encodeURIComponent(token)}`:'/dsh/?hforge_embed=1'
   })
-  const [frameLoaded,setFrameLoaded]=useState(false)
-  const [frameError,setFrameError]=useState(false)
-  const [reloadKey,setReloadKey]=useState(0)
-  const source = launchToken ? `/dsh/?token=${encodeURIComponent(launchToken)}` : '/dsh/'
-  const handleLoad = () => {
-    setFrameLoaded(true); setFrameError(false)
-    try {
-      const url = new URL(window.location.href)
-      if (url.searchParams.has('hforge_dsh_token') || url.searchParams.has('hforge_view')) {
-        url.searchParams.delete('hforge_dsh_token'); url.searchParams.delete('hforge_view')
-        window.history.replaceState({}, '', url.pathname + url.search + url.hash)
+  const [font,setFont]=useState(()=>{try{return Math.min(24,Math.max(14,Number(localStorage.getItem('hf.chat.size'))||17))}catch{return 17}})
+  const [focus,setFocus]=useState(false)
+  const [status,setStatus]=useState('loading')
+  const [paused,setPaused]=useState(false)
+  const [attempt,retry]=useState(0)
+  const bridge=useRef(null)
+  useEffect(()=>{
+    const url=new URL(location.href)
+    if(url.searchParams.has('hforge_dsh_token')||url.searchParams.has('hforge_view')){
+      url.searchParams.delete('hforge_dsh_token');url.searchParams.delete('hforge_view')
+      history.replaceState(history.state,'',url)
+    }
+    const escape=e=>{if(e.key==='Escape')setFocus(false)}
+    window.addEventListener('keydown',escape)
+    return ()=>{window.removeEventListener('keydown',escape);bridge.current?.stop()}
+  },[])
+  useEffect(()=>{
+    if(status!=='loading')return
+    const timer=setTimeout(()=>setStatus('slow'),12000)
+    return ()=>clearTimeout(timer)
+  },[attempt,status])
+  useEffect(()=>{
+    bridge.current?.font(font)
+    try{localStorage.setItem('hf.chat.size',String(font))}catch{}
+  },[font])
+  function loaded(e){
+    bridge.current?.stop();bridge.current=null;setPaused(false)
+    try{
+      const doc=e.currentTarget.contentDocument
+      if(!doc?.body||doc.body.dataset.portalProxyError||doc.querySelector('#root .hf-app-v08')||!doc.querySelector('script,form,input,[data-conversation-content]')){
+        setStatus('error');return
       }
-    } catch { /* Browser URL cleanup must never block the embedded workspace. */ }
+      bridge.current=connectConversation(doc,()=>setStatus('ready'),setPaused,()=>setFocus(false))
+      bridge.current.font(font)
+      if(doc.querySelector('form,input'))setStatus('ready')
+    }catch{setStatus('error')}
   }
-  return <div className="hf-dsh-console-page">
-    <div className="hf-dsh-console-head">
-      <div className="hf-dsh-console-emblem"><Bot size={23}/></div>
-      <div className="hf-dsh-console-title"><div className="hf-kicker">HETEROFORGE · AGENT RUNTIME SURFACE</div><h1>智能体控制台</h1><p>统一门户中的 Agent 工作界面。会话由 HeteroForge Agent Server 管理，底层运行时作为可替换执行组件。</p></div>
-      <div className="hf-dsh-console-meta"><span className={frameLoaded&&!frameError?'ready':''}><i/>{frameError?'连接异常':frameLoaded?'同源工作区已加载':'正在连接'}</span><button onClick={()=>{setFrameLoaded(false);setFrameError(false);setReloadKey(x=>x+1)}}><RefreshCw size={14}/> 重新连接</button></div>
+  function reconnect(){
+    bridge.current?.stop();bridge.current=null;setStatus('loading');setPaused(false);retry(n=>n+1)
+  }
+  return <section className={cx('hf-studio',focus&&'immersive',!active&&'parked')} aria-label="Agent 控制台" inert={active?undefined:''}>
+    <div className="studio-bar">
+      <strong><span>HF</span> HeteroForge</strong>
+      <nav aria-label="工作区切换">
+        <span aria-current="page"><MessageSquare size={16}/>对话</span>
+        <button onClick={()=>onNavigate('project')}><FolderOpen size={16}/>项目协作</button>
+        <button onClick={()=>onNavigate('control')}><PanelTop size={16}/>管控中心</button>
+        <button onClick={()=>onNavigate('terminal')}><Terminal size={16}/>终端</button>
+      </nav>
+      <div className="studio-tools">
+        <button aria-label="减小字号" disabled={font<=14} onClick={()=>setFont(font-1)}>A−</button>
+        <button title="恢复默认字号" aria-label="恢复默认字号" onClick={()=>setFont(17)}>{font}px</button>
+        <button aria-label="增大字号" disabled={font>=24} onClick={()=>setFont(font+1)}>A+</button>
+        <button title="连接设置" aria-label="连接设置" onClick={onSettings}><Settings size={16}/></button>
+      </div>
     </div>
-    <div className="hf-dsh-console-frame-shell">
-      <div className="hf-dsh-console-framebar"><span><i/><i/><i/></span><b>AGENT WORKSPACE <small>INTEGRATED SURFACE</small></b><em>SECURE SAME-ORIGIN BRIDGE</em></div>
-      <iframe key={reloadKey} title="HeteroForge Agent Console" src={`${source}${source.includes('?')?'&':'?'}hforge_embed=1`} onLoad={handleLoad} onError={()=>{setFrameError(true);setFrameLoaded(false)}} referrerPolicy="same-origin" allow="clipboard-read; clipboard-write; fullscreen" />
-      {!frameLoaded&&<div className="hf-dsh-console-loading"><span className="hf-console-pulse"/><strong>正在建立 Agent 工作区连接</strong><small>通过同源反向代理连接 /dsh/，请确认 Agent Web Runtime 已由 hforge web 启动。</small></div>}
-      {frameError&&<div className="hf-dsh-console-error"><AlertTriangle size={20}/><strong>Agent 工作区暂时不可用</strong><p>请检查 Agent Web Runtime、HeteroForge 反向代理和监听端口，然后重试。</p></div>}
+    <div className="studio-body">
+      <iframe title="HeteroForge Agent Console" key={attempt} src={source} onLoad={loaded} onError={()=>setStatus('error')} referrerPolicy="no-referrer" allow="clipboard-read; clipboard-write; fullscreen"/>
+      {status!=='ready'&&<div className="studio-status" role="status">
+        {status==='loading'?<><LoaderCircle className="spin" size={25}/>正在打开智能体工作区…</>:<>
+          <AlertTriangle size={26}/><strong>{status==='slow'?'会话连接时间较长':'暂时无法连接对话服务'}</strong>
+          <p>请确认已启动 <code>hforge web</code>，并检查门户的 /dsh/ 代理。首次访问请使用启动命令给出的门户链接。</p>
+          <div><button onClick={reconnect}>重新连接</button><button onClick={()=>onNavigate('project')}>打开项目协作</button>{status==='slow'&&<button onClick={()=>setStatus('ready')}>查看原始页面</button>}</div>
+        </>}
+      </div>}
+      {paused&&<button className="studio-resume" onClick={()=>bridge.current?.resume()}><ArrowDownToLine size={15}/>回到最新并跟随</button>}
     </div>
-    <div className="hf-dsh-console-foot"><span><ShieldCheck size={13}/> Same-origin · WebSocket · Cookie Path Isolation</span><span>Runtime 由 HeteroForge 部署层托管，更新不修改平台业务前端</span></div>
-  </div>
+    <button className="studio-focus" aria-label={focus?'退出专注模式':'专注模式'} title={focus?'退出专注模式 (Esc)':'专注模式'} onClick={()=>setFocus(!focus)}>{focus?<Minimize2 size={17}/>:<Maximize2 size={17}/>}</button>
+  </section>
 }
 
 function ConnectionModal({initial,onClose,onSaved}) {
@@ -558,6 +612,81 @@ function TreecodeReferencePanel({profile}) {
   </div>
 }
 
+const depthKV = {
+  "block": {
+    "positions": 3, "hidden": 2, "max_depth": 4,
+    "groups": [0, 0, 0, 0], "policy": {"kind": "fixed"},
+    "kv_policy": "shared", "kv_bytes_per_depth": 48
+  },
+  "inputs": {
+    "initial": [[0.1, 0.3], [0.4, -0.1], [0.5, -0.8]],
+    "anchor": [[0.2, -0.3], [0.3, 0.1], [-0.1, 0.2]],
+    "weights": [[[0.6, 0.1], [0.2, 0.5]]]
+  }
+}
+
+const depthSample = {
+  "block": {
+    "positions": 3,
+    "hidden": 2,
+    "max_depth": 4,
+    "groups": [0, 1, 0, 1],
+    "layout": "compact",
+    "policy": {"kind": "routed", "budgets": [1, 2, 4]}
+  },
+  "inputs": {
+    "initial": [[0, 0], [0, 0], [0, 0]],
+    "anchor": [[0.1, -0.1], [0.2, 0.2], [0.3, -0.3]],
+    "weights": [[[0.5, 0], [0, 0.5]], [[0, 0.75], [0.75, 0]]]
+  }
+}
+
+const depthPlan = {
+  "block": {
+    "positions": 4096, "hidden": 4096, "dtype": "bf16",
+    "max_depth": 8, "groups": [0, 0, 0, 0, 0, 0, 0, 0],
+    "policy": {"kind": "residual", "minimum": 2, "tolerance": 0.001, "patience": 2},
+    "parameters_per_group": 100663296, "kv_policy": "per_depth", "kv_bytes_per_depth": 16777216
+  },
+  "target": {
+    "free_bytes": 8589934592, "workspace_bytes": 268435456,
+    "dtypes": ["bf16", "fp32"], "ranks": 4, "capture": "static"
+  }
+}
+
+function DepthLab(){
+  const [raw,setRaw]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[data,setData]=useState(null)
+  const change=text=>{setRaw(text);setData(null);setError('')}
+  const run=async()=>{
+    setBusy(true);setError('');setData(null)
+    try{setData(await api.recurrentDepth(JSON.parse(raw)))}
+    catch(e){setError(e.message)}finally{setBusy(false)}
+  }
+  const r=data?.reference,p=data?.plan
+  const labels={rank_exit_consensus_required:'多卡需要同步退出决策',static_capture_requires_fixed_shapes_and_depth:'静态图需要固定形状和深度',insufficient_memory:'可用内存不足',unsupported_dtype:'目标不支持所选精度',compaction_unavailable:'目标未声明活跃位置压缩能力',conditional_capture_unavailable:'目标未声明条件图执行能力',cross_depth_kv_requires_model_validation:'跨深度共享 KV 需要模型验证'}
+  return <Panel title="递归深度计算块 · 执行分析" subtitle="仅填写 block 和可选 target 可估算每卡资源。提供 inputs 后运行 FP32 递推或单序列因果注意力对照。">
+    <div className="panel-footer-actions">
+      <Button variant="secondary" disabled={busy} onClick={()=>change(JSON.stringify(depthPlan,null,2))}>载入资源估算示例</Button>
+      <Button variant="secondary" disabled={busy} onClick={()=>change(JSON.stringify(depthSample,null,2))}>载入数值测试示例</Button>
+      <Button variant="secondary" disabled={busy} onClick={()=>change(JSON.stringify(depthKV,null,2))}>对照跨深度 KV</Button>
+    </div>
+    <Field label="递归契约 JSON"><textarea disabled={busy} rows={9} className="hf-code-textarea" value={raw} onChange={e=>change(e.target.value)}/></Field>
+    <Button disabled={busy||!raw.trim()} onClick={run}>分析递归深度</Button>
+    {error&&<p role="alert">{error}</p>}
+    {p&&<div aria-live="polite">
+      <h4>{p.unique_groups} 组参数 · 最多 {p.max_serial_steps} 步 · 估算 {p.estimated_bytes.toLocaleString()} 字节 / 卡</h4>
+      <p>独立参数 {p.logical_parameters.toLocaleString()} · 不共享时 {p.unshared_parameters.toLocaleString()} · {p.parameter_basis==='declared'?'按声明参数量':'按方阵参考单元'}</p>
+      {p.blockers.map(x=><p key={x} role="alert">{labels[x]||x}</p>)}
+      <p>{p.status==='unprofiled'?'尚未提供设备约束。':'约束检查仅使用输入声明。'}仍需实机性能和模型质量验证。</p>
+      {r&&<><h4>有效更新 {r.active_updates} 次 · 候选计算 {r.evaluated_updates} 次 · 最大绝对偏差 {r.max_abs.toPrecision(4)}</h4>
+        <div style={{maxHeight:320,overflow:'auto'}}>{r.trace.map(t=><div key={t.step} className="detail-kv">
+          <span>第 {t.step} 步 · 组 {t.group}</span><progress value={t.active} max={r.depths.length} aria-label={'第'+t.step+'步活跃数'}/><strong>{t.active} 活跃 · {t.exited} 退出</strong>
+        </div>)}</div></>}
+      <details><summary>查看完整结果</summary><pre style={{maxHeight:320,overflow:'auto'}}>{JSON.stringify(data,null,2)}</pre></details>
+    </div>}
+  </Panel>
+}
+
 function ModelAtomicLibraryPage({setNotice}) {
   const [overview,setOverview]=useState(null),[atoms,setAtoms]=useState([]),[query,setQuery]=useState(''),[category,setCategory]=useState('')
   const [selected,setSelected]=useState('csa'),[detail,setDetail]=useState(null),[busy,setBusy]=useState(false),[showCandidates,setShowCandidates]=useState(false),[reviewKey,setReviewKey]=useState(''),[reviewName,setReviewName]=useState(''),[reviewCategory,setReviewCategory]=useState('model_component'),[reviewSummary,setReviewSummary]=useState(''),[reviewMechanism,setReviewMechanism]=useState(''),[reviewing,setReviewing]=useState(false)
@@ -575,11 +704,12 @@ function ModelAtomicLibraryPage({setNotice}) {
     <div className="metric-grid"><Metric label="已收录原子" value={overview?.atoms??'—'} icon={Boxes}/><Metric label="引擎节点" value={overview?.engines??'—'} icon={Gauge}/><Metric label="知识关系" value={overview?.relations??'—'} icon={Network}/><Metric label="待审核候选" value={overview?.pending_atoms??'—'} icon={ShieldCheck}/></div>
     <div className="two-column-layout"><div className="main-column">
       <Panel title="原子单元目录" subtitle={`${atoms.length} 个${showCandidates?'正式原子与审核候选':'已审核目录单元'} · 选择单元查看机制和适用边界`} action={<div className="panel-footer-actions"><Button variant={showCandidates?'primary':'secondary'} size="sm" onClick={()=>setShowCandidates(v=>!v)}>{showCandidates?'返回正式原子':'查看待审核候选'}</Button><Button variant="secondary" size="sm" icon={RefreshCw} onClick={load}>刷新</Button></div>}>
-        <div className="toolbar-row"><input className="hf-search-input" value={query} onChange={e=>setQuery(e.target.value)} placeholder="搜索 MLA / CSA / HCA / mHC / CED…"/><select className="hf-select" value={category} onChange={e=>setCategory(e.target.value)}><option value="">全部类别</option>{[...new Set(atoms.map(x=>x.category))].map(x=><option key={x} value={x}>{x}</option>)}</select></div>
+        <div className="toolbar-row"><input className="hf-search-input" value={query} onChange={e=>setQuery(e.target.value)} placeholder="搜索递归深度 / MLA / CSA / HCA…"/><select className="hf-select" value={category} onChange={e=>setCategory(e.target.value)}><option value="">全部类别</option>{[...new Set(atoms.map(x=>x.category))].map(x=><option key={x} value={x}>{x}</option>)}</select></div>
         <div className="hf-atom-list">{atoms.map(atom=><button key={atom.key} className={`hf-atom-row ${selected===atom.key?'active':''}`} onClick={()=>choose(atom.key)}><div><strong>{atom.name}</strong><small>{atom.key} · {atom.category} · {atom.status}</small></div><Status status={atom.status==='candidate'?'warning':atom.verification_status==='publisher_model_card'||atom.verification_status==='publisher_architecture_documentation'?'success':'warning'}>{atom.status==='candidate'?'待审核候选':atom.verification_status}</Status><ChevronRight size={15}/></button>)}{!atoms.length&&<Empty icon={Boxes} title="没有匹配的原子" desc="调整搜索词或类别过滤。"/>}</div>
       </Panel>
     </div><div className="side-column"><Panel title={detail?.name||'原子画像'} subtitle={detail?.key||'选择左侧原子查看画像'}>{detail?<div className="hf-intelligence-detail"><div className="detail-kv"><span>原子类别</span><strong>{detail.category}</strong></div><div className="detail-kv"><span>证据状态</span><strong>{detail.verification_status}</strong></div><h4>功能定位</h4><p>{prof.summary||'—'}</p><h4>核心机制</h4><p>{prof.mechanism||'—'}</p><h4>关联计算算法（需语义验证）</h4><div className="hf-tag-list">{(detail.algorithm_atom_associations||[]).map(x=><span key={x.algorithm_atom}>{x.algorithm_atom} · {x.numeric_semantics}</span>)}</div>{detail.atom_role==='legacy_algorithm_reference'&&<p>兼容历史条目；规范算法：{detail.canonical_algorithm}</p>}<h4>关联执行原子（历史概念映射）</h4><div className="hf-tag-list">{(detail.execution_atom_associations||[]).map(x=><span key={x.execution_atom}>{x.execution_atom}</span>)}</div><h4>原子机制链路</h4><div className="hf-atom-mechanism-flow"><div><small>INPUT</small>{(prof.inputs||[]).slice(0,3).map(x=><span key={`i-${x}`}>{x}</span>)}{!(prof.inputs||[]).length&&<span>输入定义待补全</span>}</div><b>›</b><div className="core"><small>MECHANISM</small><span>{prof.summary||detail.name}</span></div><b>›</b><div><small>OUTPUT</small>{(prof.outputs||[]).slice(0,3).map(x=><span key={`o-${x}`}>{x}</span>)}{!(prof.outputs||[]).length&&<span>输出定义待补全</span>}</div></div><h4>输入 / 输出契约</h4><div className="hf-tag-list">{(prof.inputs||[]).map(x=><span key={`i-${x}`}>IN · {x}</span>)}{(prof.outputs||[]).map(x=><span key={`o-${x}`}>OUT · {x}</span>)}</div><h4>状态与缓存契约</h4><pre>{toolPayload(prof.state_contract||{},3000)}</pre><h4>正确性与适用约束</h4><ul>{(prof.constraints||[]).map(x=><li key={x}>{x}</li>)}</ul><h4>调优参数</h4><div className="hf-tag-list">{(prof.tuning_knobs||[]).map(x=><span key={x}>{x}</span>)}</div>{detail.key==='treecode_attention'&&prof.research_evidence&&<TreecodeReferencePanel key={detail.key} profile={prof}/>}<h4>来源与模型谱系</h4><div className="hf-source-links">{(detail.sources||[]).map(url=><a key={url} href={url} target="_blank" rel="noreferrer">{url}</a>)}</div><small>模型关联：{(prof.model_lineage||[]).join('、')||'尚无已关联条目'}</small>{detail.status==='candidate'&&<div className="hf-review-form"><h4>候选原子人工审核</h4><p>系统只识别出层类型名称，未推断其执行语义。正式入库前需补充可核验的机制描述；否则应拒绝或继续保留候选。</p><Field label="规范 Atom Key"><input className="hf-text-input" value={reviewKey} onChange={e=>setReviewKey(e.target.value)} placeholder="canonical_atom_key"/></Field><Field label="规范名称"><input className="hf-text-input" value={reviewName} onChange={e=>setReviewName(e.target.value)} placeholder="Canonical Atom Name"/></Field><Field label="类别"><input className="hf-text-input" value={reviewCategory} onChange={e=>setReviewCategory(e.target.value)} placeholder="attention_kv / moe_routing / ..."/></Field><Field label="功能摘要"><textarea className="hf-code-textarea" rows={2} value={reviewSummary} onChange={e=>setReviewSummary(e.target.value)}/></Field><Field label="核心机制（必须有证据支撑）"><textarea className="hf-code-textarea" rows={4} value={reviewMechanism} onChange={e=>setReviewMechanism(e.target.value)}/></Field><div className="panel-footer-actions"><Button disabled={reviewing||!reviewKey||!reviewName||!reviewSummary||!reviewMechanism} onClick={reviewCandidate}>{reviewing?'提交审核中…':'确认审核并正式入库'}</Button><Button variant="secondary" disabled={reviewing} onClick={rejectCandidate}>拒绝候选</Button></div></div>}</div>:<Empty icon={Boxes} title="选择一个原子" desc="查看完整画像和来源证据。"/>}</Panel></div></div>
-    <Panel title="新模型自动解析与沉淀" subtitle="固定 commit 下读取 config.json，并对受限的架构 Python 文件执行 AST 静态符号扫描；不 import/执行远程代码，不下载权重。">
+    {detail?.key==='recurrent_depth_block'&&<DepthLab/>}
+    <Panel title="新模型自动解析与沉淀"  subtitle="固定 commit 下读取 config.json，并对受限的架构 Python 文件执行 AST 静态符号扫描；不 import/执行远程代码，不下载权重。">
       <div className="form-grid"><Field label="模型仓库 ID"><input className="hf-text-input" value={repository} onChange={e=>setRepository(e.target.value)} placeholder="owner/model-repository"/></Field><Field label="不可变 revision（Commit SHA）"><input className="hf-text-input" value={revision} onChange={e=>setRevision(e.target.value)} placeholder="7–64 位十六进制 commit"/></Field><Field label="模型 ID（可选）"><input className="hf-text-input" value={modelId} onChange={e=>setModelId(e.target.value)} placeholder="canonical-model-id"/></Field><Field label="模型名称（可选）"><input className="hf-text-input" value={modelName} onChange={e=>setModelName(e.target.value)} placeholder="模型显示名称"/></Field></div>
       <Field label="config.json（JSON）"><textarea className="hf-code-textarea" rows={8} value={config} onChange={e=>setConfig(e.target.value)} placeholder={'粘贴真实模型仓库对应 revision 的 config.json 内容'} /></Field>
       <div className="panel-footer-actions"><Button icon={discovering?LoaderCircle:HardDriveDownload} disabled={discovering||ingesting||!repository||!revision} onClick={discover}>{discovering?'读取公开仓库中…':'从固定 revision 自动发现（config + AST）'}</Button><Button variant="secondary" icon={ingesting?LoaderCircle:Scan} disabled={ingesting||discovering||!repository||!revision||!config.trim()} onClick={ingest}>{ingesting?'解析并沉淀中…':'使用粘贴的 config.json 解析'}</Button><small>自动发现读取公开仓库 config.json，并可扫描最多 8 个架构 Python 文件（单文件 256 KiB、总计 1 MiB）；只用 AST 读取类名，不 import/执行 remote code、不下载权重；固定 commit + config SHA256 幂等去重。</small></div>
@@ -590,10 +720,88 @@ function ModelAtomicLibraryPage({setNotice}) {
 }
 
 
+function DualEngine({call,execute,busy,history}){
+  const [engine,setEngine]=useState("vllm"),[model,setModel]=useState("")
+  const [before,setBefore]=useState(null),[after,setAfter]=useState(null)
+  const [result,setResult]=useState(null),[seconds,setSeconds]=useState(60)
+  const [targets,setTargets]=useState({ttft_ms:500,tpot_ms:50,e2e_ms:5000})
+  async function analyze(){
+    if(before.size>4194304||after.size>4194304)throw Error("单份指标文件不能超过 4 MiB")
+    setResult(await call('dual_probe',{window:{engine,model:model.trim(),before:await before.text(),after:await after.text(),interval_s:Number(seconds),slo:targets}}))
+  }
+  const labels={prefill:"首 Token 延迟",decode:"解码间隔",scheduler:"端到端延迟"}
+  return <>
+    <details className="hf-tool-call" onChange={()=>setResult(null)}>
+      <summary>双引擎优化 · 生产指标诊断</summary>
+      <p>导入同一副本先后两次 /metrics 文本快照。使用直方图区间下界判断是否超标，单次诊断不会启动任务。</p>
+      <fieldset disabled={busy} className="form-grid">
+        <Field label="生产引擎"><select className="hf-select" value={engine} onChange={e=>setEngine(e.target.value)}><option value="vllm">vLLM</option><option value="sglang">SGLang</option></select></Field>
+        <Field label="模型标签 model_name"><input className="hf-text-input" value={model} onChange={e=>setModel(e.target.value)}/></Field>
+        <Field label="起始快照"><input type="file" onChange={e=>setBefore(e.target.files[0])}/></Field>
+        <Field label="结束快照"><input type="file" onChange={e=>setAfter(e.target.files[0])}/></Field>
+        <Field label="窗口秒数"><input type="number" value={seconds} onChange={e=>setSeconds(e.target.value)}/></Field>
+        {Object.entries(targets).map(([k,v])=><Field key={k} label={k+' · P95 目标'}><input type="number" value={v} onChange={e=>setTargets({...targets,[k]:Number(e.target.value)})}/></Field>)}
+      </fieldset>
+      <Button disabled={busy||!before||!after||!model.trim()} onClick={()=>execute(analyze)}>分析窗口</Button>
+      {result&&<div aria-live="polite"><h4>{result.trigger?'优先排查'+labels[result.hypothesis]:'当前桶精度下无法确认超标'}</h4>
+        {Object.keys(targets).map(k=><p key={k}>{k} · {result.p95_lower_ms[k]} – {result.p95_upper_ms[k]} ms · {result.samples[k]} 个观测</p>)}</div>}
+    </details>
+    {history&&Array.isArray(history.trials)&&<details open className="hf-tool-call">
+      <summary>常驻实验记录 · {history.trials.length} 轮 · {labels[history.signal?.hypothesis]}</summary>
+      <p>下方为热测记录，冷启动复验和可信晋级状态以独立评测证据为准。</p>
+      {history.trials.map((t,i)=><div key={i} className="hf-atom-row"><div><strong>第 {i+1} 轮 · Batch {String(t.choice?.recipe?.batch)} · {t.id===history.best?'送交复验':t.eligible?'备选':'未达标'}</strong>
+      <small>变更耗时 {Number(t.change?.apply_ms).toFixed(2)} ms · 目标延迟 / 基线 {t.ratio==null?'输出不一致':Number(t.ratio).toFixed(3)}</small></div></div>)}
+    </details>}
+  </>
+}
+
+function OptimizationPlugins({call,execute,busy,selected,onChange}) {
+  const [rows,setRows]=useState(null), [draft,setDraft]=useState('')
+  const [preview,setPreview]=useState(null), [source,setSource]=useState('')
+  const reload=async()=>setRows(await call('plugin_list'))
+  function toggle(id){
+    setPreview(null)
+    onChange(selected.includes(id)?selected.filter(d=>d!==id):[...selected,id])
+  }
+  return <details className="hf-tool-call" onToggle={e=>{
+    if(e.currentTarget===e.target&&e.currentTarget.open&&rows===null) execute(reload)
+  }}>
+    <summary>推理优化插件库 · 已选 {selected.length} 个根插件</summary>
+    <p>选择版本后预览依赖。注册仅保存研究资产，创建实验时再检查模型、设备、引擎与基线。</p>
+    <div className="panel-footer-actions">
+      <Button variant="secondary" disabled={busy} onClick={()=>execute(reload)}>刷新插件</Button>
+      <Button disabled={busy||!selected.length} onClick={()=>execute(async()=>setPreview(await call('plugin_resolve',{plugins:selected})))}>解析组合</Button>
+      <Button variant="secondary" disabled={busy} onClick={()=>execute(async()=>setPreview(await call('plugin_schema')))}>查看规范</Button>
+    </div>
+    {rows?.length===0&&<p>当前项目尚无插件。可粘贴清单注册，或从可信知识中提取。</p>}
+    {rows?.map(row=><label key={row.digest} className="hf-atom-row">
+      <input type="checkbox" disabled={busy} checked={selected.includes(row.digest)} onChange={()=>toggle(row.digest)}/>
+      <div><strong>{row.name} · v{row.version}</strong><small>{row.kind} · {row.digest.slice(0,16)}</small></div>
+      <Button variant="secondary" disabled={busy} onClick={()=>execute(async()=>{
+        const chain=await call('plugin_resolve',{plugins:[row.digest]})
+        setPreview(chain)
+        setDraft(JSON.stringify(chain.at(-1).manifest,null,2))
+      })}>载入清单</Button>
+    </label>)}
+    <details><summary>提取与注册</summary>
+      <Field label="已生效的 TEC 知识摘要"><input className="hf-input" value={source} onChange={e=>setSource(e.target.value.trim())}/></Field>
+      <Button variant="secondary" disabled={busy||!source} onClick={()=>execute(async()=>setPreview(await call('plugin_derive',{digest:source})))}>提取插件清单</Button>
+      <Field label="单个插件清单 JSON"><textarea className="hf-code-textarea" rows={9} value={draft} onChange={e=>setDraft(e.target.value)}/></Field>
+      <Button disabled={busy||!draft.trim()} onClick={()=>execute(async()=>{
+        const item=await call('plugin_register',{manifest:JSON.parse(draft)})
+        setPreview(item)
+        await reload()
+      })}>注册不可变版本</Button>
+    </details>
+    {preview&&<pre style={{maxHeight:360,overflow:'auto'}}>{JSON.stringify(preview,null,2)}</pre>}
+  </details>
+}
+
 function RuntimePlan({space}){
   const w=space.workload
   return <div className="hf-intelligence-detail"><strong>运行时组合 · {space.choices.length} 个待验证方案</strong>
     <p>{w.count} 个请求 · 最长上下文 {w.max_context} · {w.prefix_repeats} 次前缀重复 · {space.repetitions} 轮配对回放</p>
+    {space.plugins?.map(({digest,manifest:m},i)=><div key={digest} className="hf-atom-row"><div><strong>{i+1} · {m.name} v{m.version}</strong><small>{m.scope.engine} {m.scope.versions} · {m.baseline.metric} ≥ {m.baseline.min_speedup}× · {m.patch?'隔离补丁':'声明式配置'}</small></div></div>)}
     {Object.entries(space.blocked).map(([k,v])=><p key={k}>{k} 已排除 · {v}</p>)}
     <details><summary>组件与引擎参数</summary>{space.choices.map((c,i)=><div key={i} className="hf-atom-row"><div><strong>{c.engine} {c.version} · {c.backend} · Batch {c.batch}</strong><small>{c.components.join(' · ')}</small><pre>{JSON.stringify(c.args,null,2)}</pre></div></div>)}</details>
   </div>
@@ -601,6 +809,7 @@ function RuntimePlan({space}){
 function EvolutionPanel({projects,selectedProject,hardware,serving=false}) {
   const [project,setProject]=useState(String(selectedProject||'')),[device,setDevice]=useState('')
   const [graph,setGraph]=useState(null),[units,setUnits]=useState(null),[target,setTarget]=useState('')
+  const [pluginIds,setPluginIds]=useState([])
   const [options,setOptions]=useState(''),[state,setState]=useState(null),[runs,setRuns]=useState([])
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[detail,setDetail]=useState(null)
   const execute=async fn=>{if(busy)return;setBusy(true);setError('');try{await fn()}catch(e){setError(e.message)}finally{setBusy(false)}}
@@ -617,6 +826,10 @@ function EvolutionPanel({projects,selectedProject,hardware,serving=false}) {
   }
   function specification(){
     const spec={...JSON.parse(options),hardware_id:Number(device),graph_document:graph,unit_id:target}
+    if(serving&&pluginIds.length){
+      if(spec.plugins)throw Error('已在界面选择插件，请移除 JSON 中的 plugins 字段')
+      spec.plugins=pluginIds
+    }
     if(serving&&!spec.runtime)throw Error('请提供 runtime.trace 和 runtime.slo')
     return spec
   }
@@ -627,13 +840,16 @@ function EvolutionPanel({projects,selectedProject,hardware,serving=false}) {
   }
   return <Panel title={serving?"推理引擎自主合成":"算法实施与自主进化"} subtitle="导入 ONNX 转换出的带类型计算图，选择可替换单元。实验使用同一模型、基线与评测集。">
     <div className="form-grid">
-      <Field label="项目"><select className="hf-select" disabled={busy} value={project} onChange={e=>{setProject(e.target.value);setDevice('');setRuns([]);setState(null);setDetail(null)}}><option value="">选择项目</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+      <Field label="项目"><select className="hf-select" disabled={busy} value={project} onChange={e=>{setProject(e.target.value);setDevice('');setRuns([]);setState(null);setDetail(null);setPluginIds([]);setOptions('');setUnits(null);setGraph(null);setTarget('')}}><option value="">选择项目</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
       <Field label="目标硬件"><select className="hf-select" disabled={busy} value={device} onChange={e=>{setDevice(e.target.value);setDetail(null)}}><option value="">选择设备</option>{hardware.filter(h=>!h.is_demo).map(h=><option key={h.id} value={h.id}>{h.name} · {h.status}</option>)}</select></Field>
     </div>
+    {serving&&project&&<DualEngine key={"dual"+project} call={call} execute={execute} busy={busy} history={state?.lab_report}/>}
+    {serving&&project&&<OptimizationPlugins key={project} call={call} busy={busy} execute={execute} selected={pluginIds} onChange={ids=>{setPluginIds(ids);setDetail(null)}}/>}
     <details className="hf-tool-call"><summary>新建子图实验</summary>
       <Field label="计算图 JSON"><input disabled={busy} type="file" accept=".json" onChange={e=>execute(()=>upload(e.target.files[0]))}/></Field>
       {units&&<><Field label={'可替换单元 · '+units.units.length}><select className="hf-select" value={target} onChange={e=>{setTarget(e.target.value);setDetail(null)}}>{units.units.map(u=><option key={u.unit_id} value={u.unit_id}>{u.nodes.join(' → ')} · {u.model_atom} · {u.workload.dtype}</option>)}</select></Field>
       <pre>{JSON.stringify(units.units.find(u=>u.unit_id===target)?.workload,null,2)}</pre>
+      {units.depth_blocks?.map(b=><p key={b.output}>已识别递归深度块 · 展开 {b.depth} 步 · 共享 {b.weights.length} 组权重 · 需要整块验证</p>)}
       <details><summary>未匹配或受限节点 · {units.blocked.length}</summary><pre>{JSON.stringify(units.blocked,null,2)}</pre></details></>}
       <Field label="评测制品、数值政策与搜索预算 JSON"><textarea className="hf-code-textarea" rows={6} value={options} onChange={e=>{setOptions(e.target.value);setDetail(null)}} placeholder="artifacts、numeric_mode、quality_policy、generator、round_size、max_rounds"/></Field>
       {serving&&<p>使用 scripts/runtime_trace.py 在本地从评测集生成 runtime 字段。只提交脱敏元数据和 SLO。组合预览不会启动硬件任务。</p>}

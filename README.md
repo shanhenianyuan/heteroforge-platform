@@ -26,14 +26,18 @@ Modern AI infrastructure is fragmented: diverse accelerators, toolchains, kernel
 
 **Two agent entry points, one shared state.** `hforge` launches the DSH native TUI; `hforge web` launches the official DSH Web UI. Both use the same `DSH_HOME` (sessions, model config, credentials) and the same HeteroForge MCP overlay exposing project context, capability matching, and pipeline composition.
 
-### Recent capability waves (v1.0.8 → v1.0.18)
+### Recent capability waves (v1.0.8 → v1.0.22)
 
-HeteroForge has been expanding the model factory's own intelligence across three consecutive waves:
+HeteroForge has been expanding the model factory's own intelligence across consecutive waves:
 
 - **Unified portal & native shell (v1.0.8).** An integrated business Web workbench joins the DSH TUI/Web agent surfaces; project/run/pipeline management, algorithm workbench entry, and visualization land in one place.
 - **Computational algorithm atoms & joint optimization (v1.0.16).** Nine versioned computational algorithms (five conditional math-equivalent, four approximate-replacement), structural-semantic portraits for Attention/MatMul, five hardware-scheduling execution modes, and a model-structure → computational-algorithm → execution-mode knowledge graph. Joint search is explicit-semantics based, constrained by real project/device/candidate domains, deterministically bounded, and backed by a candidate database with enforcements that forbid generic-RSI bypasses during approximation.
 - **Autonomous evolution engine (v1.0.17).** Typed ONNX import, static-semantic subgraph extraction, a built-in Kernel source generator, resumable native plan execution, signed model quality & timing verification, Pareto-frontier selection, knowledge versioning, and an independent TEC (trusted evolution/comparison) bridge.
 - **Inference-engine self-synthesis (v1.0.18).** Reuses engine profiles, three-level atoms, inference-optimization campaigns, and TEC to add ten classes of runtime components, capability constraints, engine-config generation with live version checks, token-trace import, a CPU autoregressive scheduler, trusted-device plugin streaming replay, per-request timing recomputation, seven-dimensional Pareto, and promoted-knowledge retrieval.
+- **Native conversation workspace (v1.0.19).** A dedicated native chat workspace joins the agent surfaces, bringing project/run context directly into conversation workflows.
+- **Inference optimization plugin library (v1.0.20).** An extensible plugin library for inference optimizations, with capability constraints and engine-config generation integrated into the self-synthesis pipeline.
+- **Recursive deep computation blocks (v1.0.21).** RSInfer recursive-depth computation blocks for structurally deep models, with gateway protocol support for signed, replay-verifiable runs.
+- **Dual-engine inference optimization (v1.0.22).** Dual-engine (RSInfer + gateway) inference optimization on CPU-verifiable paths: metrics import, dual replay, and protocol-level testing — release evidence stays bounded to what was actually executed (492 tests, no live GPU claims).
 
 Execution autonomy and evidence boundaries are documented in the English design docs below (Chinese-language internal docs are intentionally excluded from this repository).
 

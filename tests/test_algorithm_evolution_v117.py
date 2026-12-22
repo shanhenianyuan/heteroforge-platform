@@ -406,9 +406,9 @@ def test_schema_revision_on_existing_v116(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="Evolution"):
         migrations.assert_current()
     for _ in range(2):
-        assert migrations.upgrade()["revision"] == migrations.EVOLUTION_REVISION
+        assert migrations.upgrade()["revision"] == migrations.PLUGIN_REVISION
     assert {"algorithm_knowledge", "algorithm_evolution_runs"} <= set(inspect(engine).get_table_names())
-    assert migrations.assert_current()["schema_version"] == "1.0.17"
+    assert migrations.assert_current()["schema_version"] == "1.0.20"
 
 
 def test_auto_unit_selects_only_one(session):

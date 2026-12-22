@@ -1,0 +1,44 @@
+{
+  "api": "heteroforge.inference/v1",
+  "baseline": {
+    "engine_config": "72790ec950712881a57ff1ae6cbf5c6315d9829aa22cd9ddd12e48679b72fe5e",
+    "metric": "requests_per_second",
+    "min_speedup": 1.0,
+    "reference": "f72ff7063241db0347fa9cb14736b3e35656301fe6ac9cdebd6e519b6986ba87"
+  },
+  "conflicts": [],
+  "depends": [
+    "18ee3ba784eec18e1869cb0d82665adb0afaaf00eb3dc2e46116bee3cdbcc9a7"
+  ],
+  "effect": {
+    "algorithms": [
+      "matmul_direct_exact",
+      "matmul_splitk_exact"
+    ],
+    "kind": "algorithm"
+  },
+  "name": "replay.algorithm",
+  "rollback": "restore_baseline",
+  "scope": {
+    "atoms": [
+      "matmul_semantics"
+    ],
+    "devices": [],
+    "dtypes": [
+      "fp32"
+    ],
+    "engine": "cpu-linear",
+    "models": [],
+    "vendors": [
+      "HeteroForge CPU"
+    ],
+    "versions": ">=1,<2"
+  },
+  "tests": {
+    "max_abs": 0.001,
+    "max_accuracy_drop": 0.0,
+    "max_kl": 1e-05,
+    "min_samples": 320
+  },
+  "version": "1.0.0"
+}

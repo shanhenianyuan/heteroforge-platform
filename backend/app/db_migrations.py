@@ -13,7 +13,9 @@ from sqlalchemy.engine import Connection
 from .db import Base, engine
 from . import models as _models  # noqa: F401 - register all mapped tables
 
-SCHEMA_VERSION = "1.0.17"
+SCHEMA_VERSION = "1.0.20"
+PLUGIN_REVISION = "2026-12-21-0008-inference-plugins"
+PLUGIN_CHECKSUM = hashlib.sha256((PLUGIN_REVISION+"-immutable-manifests-v1").encode()).hexdigest()
 PREVIOUS_REVISION = "2026-12-03-0002-production-reconciliation-hardening"
 PREVIOUS_REVISION_PLAN = (
     "workflow-definition-generation-reconciliation",
@@ -131,6 +133,8 @@ def upgrade() -> dict:
                     raise RuntimeError("Algorithm atom migration checksum mismatch")
                 if known.get(EVOLUTION_REVISION, EVOLUTION_CHECKSUM) != EVOLUTION_CHECKSUM:
                     raise RuntimeError("Evolution migration checksum mismatch")
+                if known.get(PLUGIN_REVISION,PLUGIN_CHECKSUM)!=PLUGIN_CHECKSUM:
+                    raise RuntimeError("Plugin migration checksum mismatch")
                 current_checksum = known.get(REVISION)
                 if current_checksum and current_checksum != REVISION_CHECKSUM:
                     raise RuntimeError("current schema migration checksum mismatch; refuse to continue")
@@ -157,7 +161,9 @@ def upgrade() -> dict:
                     connection.execute(text("INSERT INTO schema_migrations (revision, checksum, applied_at) VALUES (:revision, :checksum, :applied_at)"), {"revision":ALGORITHM_ATOM_REVISION,"checksum":ALGORITHM_ATOM_CHECKSUM,"applied_at":datetime.now(timezone.utc)})
                 if not connection.execute(text("SELECT 1 FROM schema_migrations WHERE revision=:r"),{"r":EVOLUTION_REVISION}).scalar():
                     connection.execute(text("INSERT INTO schema_migrations (revision,checksum,applied_at) VALUES (:r,:c,:t)"),{"r":EVOLUTION_REVISION,"c":EVOLUTION_CHECKSUM,"t":datetime.now(timezone.utc)})
-            return {"schema_version": SCHEMA_VERSION, "revision": EVOLUTION_REVISION, "status": "upgraded"}
+                if not connection.execute(text("SELECT 1 FROM schema_migrations WHERE revision=:r"),{"r":PLUGIN_REVISION}).scalar():
+                    connection.execute(text("INSERT INTO schema_migrations (revision,checksum,applied_at) VALUES (:r,:c,:t)"),{"r":PLUGIN_REVISION,"c":PLUGIN_CHECKSUM,"t":datetime.now(timezone.utc)})
+            return {"schema_version": SCHEMA_VERSION, "revision": PLUGIN_REVISION, "status": "upgraded"}
         finally:
             if lock_acquired:
                 connection.execute(text("SELECT pg_advisory_unlock(817263501)"))
@@ -185,7 +191,9 @@ def assert_current() -> dict:
         raise RuntimeError("Algorithm atom schema migration required")
     if known.get(EVOLUTION_REVISION)!=EVOLUTION_CHECKSUM or not {"algorithm_evolution_runs","algorithm_knowledge"}.issubset(inspector.get_table_names()):
         raise RuntimeError("Evolution schema migration required")
+    if known.get(PLUGIN_REVISION)!=PLUGIN_CHECKSUM or "inference_plugins" not in inspector.get_table_names():
+        raise RuntimeError("Plugin migration required")
     matched = {revision for revision, checksum in rows if revision == REVISION and checksum == REVISION_CHECKSUM}
     if not matched:
         raise RuntimeError(f"Database schema is not at required revision {REVISION}; run migrations")
-    return {"schema_version": SCHEMA_VERSION, "revision": EVOLUTION_REVISION, "status": "ready"}
+    return {"schema_version": SCHEMA_VERSION, "revision": PLUGIN_REVISION, "status": "ready"}

@@ -1,0 +1,12 @@
+{
+  "block": {
+    "positions": 4096, "hidden": 4096, "dtype": "bf16",
+    "max_depth": 8, "groups": [0, 0, 0, 0, 0, 0, 0, 0],
+    "policy": {"kind": "residual", "minimum": 2, "tolerance": 0.001, "patience": 2},
+    "parameters_per_group": 100663296, "kv_policy": "per_depth", "kv_bytes_per_depth": 16777216
+  },
+  "target": {
+    "free_bytes": 8589934592, "workspace_bytes": 268435456,
+    "dtypes": ["bf16", "fp32"], "ranks": 4, "capture": "static"
+  }
+}

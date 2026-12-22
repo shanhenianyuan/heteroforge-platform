@@ -60,10 +60,12 @@ SRC = {
     "tgi_docs": "https://huggingface.co/docs/text-generation-inference/index",
 }
 
+from .recurrent_depth import ATOM as DEPTH_ATOM
 from .treecode_catalog import TREECODE_ATOM
 from .algorithm_catalog import STRUCTURAL_ATOMS
 
 ATOM_SEEDS: list[dict[str, Any]] = [
+    DEPTH_ATOM,
     TREECODE_ATOM,
     *STRUCTURAL_ATOMS,
     {"key":"mla","name":"Multi-head Latent Attention (MLA)","category":"attention_kv",
@@ -530,6 +532,9 @@ def seed_model_intelligence_catalog(db: Session) -> dict[str, int]:
                 db.add(EngineOperatorBinding(engine_key=engine_key, operator_key=op_key, support_status=state,
                     constraints_json=_dump({"version_scope":"upstream documentation; exact release must be pinned"}),
                     evidence_json=_dump({"source":source,"local_runtime_verified":False}))); counts["bindings"] += 1
+    for url in DEPTH_ATOM["sources"]:
+        _add_relation(db,"atom",DEPTH_ATOM["key"],"described_in","research_paper",
+                      "arxiv:"+url.split("/")[-1],{"source":url,"scope":"architecture_research"})
     _add_relation(db, "atom", "treecode_attention", "described_in", "research_paper",
                   "arxiv:2612.18616v1", {"source": TREECODE_ATOM["sources"][0],
                   "evidence_scope": "preprint_not_runtime_support"})
@@ -699,7 +704,7 @@ def list_atoms(db: Session, query: str = "", category: str = "", limit: int = 10
     data = [{**atom_to_dict(x), **({"atom_role":"legacy_algorithm_reference","canonical_algorithm":"attention_treecode_approx"} if x.atom_key=="treecode_attention" else {"atom_role":"model_semantics"})} for x in rows]
     if query:
         needle = _normal(query)
-        data = [x for x in data if needle in _normal(x["key"]+x["name"]+" ".join(x["aliases"])+x["category"]+_dump(x["profile"] ))]
+        data = [x for x in data if (needle and needle in _normal(_dump(x))) or query.casefold() in _dump(x).casefold()]
     return {"total":len(data),"profiles":data}
 
 
@@ -716,7 +721,8 @@ def get_atom(db: Session, key: str) -> dict[str, Any] | None:
     if row: return detail(row)
     needle = _normal(key)
     for row in db.query(ModelAtomProfile).filter_by(status="active").all():
-        if needle in {_normal(row.atom_key),_normal(row.canonical_name),*[_normal(x) for x in json.loads(row.aliases_json or "[]")]}:
+        names = [row.atom_key, row.canonical_name, *json.loads(row.aliases_json or "[]")]
+        if key in names or (needle and needle in {_normal(x) for x in names}):
             return detail(row)
     return None
 
@@ -913,6 +919,11 @@ def _extract_atoms(config: dict[str, Any], source_symbols: list[str] | None = No
     if (str(config.get("attention_type", "")).casefold() in declared_treecode
             or isinstance(declared_types, list) and any(isinstance(x, str) and x.casefold() in declared_treecode for x in declared_types)):
         matches.add("treecode_attention")
+    explicit = [config.get("block_type"), config.get("recurrence_type"), *source_symbols]
+    if isinstance(declared_types, list):
+        explicit.extend(declared_types)
+    if any(isinstance(x,str) and _normal(x) in {"recurrentdepthblock","recursivedepthblock"} for x in explicit):
+        matches.add("recurrent_depth_block")
     candidates=[]
     # Known but unmodelled layer names are not promoted into the reviewed atom corpus.
     layer_types = config.get("layer_types")
@@ -926,7 +937,7 @@ def _extract_atoms(config: dict[str, Any], source_symbols: list[str] | None = No
         for item in layer_types:
             value=str(item).strip().casefold()
             norm=_normal(value)
-            if value and value not in known and norm not in candidate_seen:
+            if value and value not in known and norm not in known and norm not in candidate_seen:
                 candidates.append({"name":str(item)[:120],"reason":"unknown_layer_type_requires_review"})
                 candidate_seen.add(norm)
     # Static source scanning provides class identifiers, not executable behavior.

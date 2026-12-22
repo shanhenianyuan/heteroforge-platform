@@ -7,7 +7,7 @@ import tempfile
 import json
 
 
-def check_governance(db, root, pid, spec, archived):
+def check_governance(db, root, pid, spec, archived, replay=None):
     """Exercise independent protocol roles using ephemeral test identities."""
     from app.trusted_evolution.controller import Controller, canonical, digest
     from app.services.evolution_governance import REQUIRED, bridge, active, proposal
@@ -84,6 +84,29 @@ def check_governance(db, root, pid, spec, archived):
 
     confirm()
     trusted = active(db, pid, key)
+    if spec.get("plugins"):
+        exported = ae.action(db, dict(action="plugin_derive", digest=key), scope=pid, read_only=True)
+        if exported["assets"] != trusted["implementation"]["evolution"]["runtime"]["plugins"]:
+            raise RuntimeError("plugin export changed")
+        from app.services.inference_plugins import register
+
+        deps = []
+        for entry in exported["assets"]:
+            m = entry["manifest"]
+            effect = m["effect"]
+            if effect["kind"] == "kernel":
+                effect = {**effect, "knowledge": key}
+            item = register(db, pid, {**m, "version": "1.0.1", "effect": effect, "depends": deps})
+            deps = [item["digest"]]
+        locked = {**spec, "plugins": deps, "experiment": "reuse-approved-implementation", "max_rounds": 1}
+        pinned_run = ae.create(db, locked)
+        selected = ae.advance(db, pid, pinned_run["run_id"], 0)
+        if (
+            len(selected) != 1
+            or selected[0]["source_hash"]
+            != trusted["implementation"]["evolution"]["implementation"]["source_hash"]
+        ):
+            raise RuntimeError("approved kernel reuse failed")
     run = ae.create(db, {**spec, "trusted_seed": key, "experiment": "reuse"})
     parent = ae.advance(db, pid, run["run_id"], 0)[0]["parent"]
     if parent != digest(trusted["implementation"]):
@@ -105,9 +128,53 @@ def check_governance(db, root, pid, spec, archived):
         ):
             raise RuntimeError("invalid transfer lineage")
         transfer = dict(new_plan=new_run["identity"], inherited_parent=parent, pending_revalidation=True)
+    if replay:
+        from app.adapters.live_experiment import release, Canary, evaluate_shadow
+        from app.services.runtime_trace import summarize, describe
+        from app.adapters.resident_lab import ResidentCPU
+
+        rel = release(db, pid, key)
+        c = rel["contract"]
+        cfg = c["evolution"]["runtime"]
+        model, requests = replay
+        holdout = [{**r, "prompt": r["prompt"] + [(i + 7) % 32]} for i, r in enumerate(requests)]
+        replica = ResidentCPU(root / "replica", holdout, model.coef_.T, model.intercept_, 16)
+        choice = dict(recipe=cfg, tile=c["execution_config"]["tile"])
+        with replica.trial(choice) as change:
+            if (
+                change["binary"] != rel["binary"]
+                or change["kernel"] != c["evolution"]["implementation"]["source_hash"]
+            ):
+                raise ValueError("replica build differs")
+            raw = {"baseline": [], "candidate": []}
+            for i in range(5):
+                for side in list(raw)[:: 1 if i % 2 else -1]:
+                    raw[side].append(replica.run(None if side == "baseline" else choice))
+            stats = summarize(raw, dict(trace=describe(holdout), slo=cfg["slo"], repetitions=5))
+            ticket = evaluate_shadow(rel, stats, digest(raw))
+
+            def check():
+                return active(db, pid, key)["fence"] == rel["fence"]
+
+            canary = Canary(rel, None, choice, check)
+            if not canary.observe(ticket, lambda *_: True):
+                raise ValueError("failed holdout")
+            bucket = next(i for i in range(1024) if canary.select(i) is choice)
+            if replica.run(canary.select(bucket))[0]["output_hash"] != raw["baseline"][0][0]["output_hash"]:
+                raise ValueError("canary drift")
     tec.rollback(signed("administrator", "rollback", evolution=eid))
     confirm()
     unavailable()
+    if replay and canary.select(bucket) is not None:
+        raise ValueError("revoked release served traffic")
+    if spec.get("plugins"):
+        try:
+            ae.plan(db, locked)
+        except ValueError as exc:
+            if "TEC has not confirmed" not in str(exc):
+                raise
+        else:
+            raise RuntimeError("revoked pinned kernel accepted")
     if transfer and ae.plan(db, new)["transfer_seed"] is not None:
         raise RuntimeError("rolled back transfer selected")
     return dict(
@@ -115,6 +182,16 @@ def check_governance(db, root, pid, spec, archived):
         state=tec.snapshot()["evolutions"][0]["state"],
         verified_parent=parent,
         transfer=transfer,
+        **(
+            {"reused_kernel": selected[0]["source_hash"], "revoked_kernel_rejected": True}
+            if spec.get("plugins")
+            else {}
+        ),
+        **(
+            {"shadow": ticket, "canary_rollback": True, "shadow_raw": raw, "shadow_trace": describe(holdout)}
+            if replay
+            else {}
+        ),
         rollback_invalidated=True,
         ledger=tec.audit(),
     )
@@ -160,7 +237,7 @@ def character_data(request_path):
     return train, test, labels, truth, requests
 
 
-def experiment(root, export=None, runtime=False, request_path=None):
+def experiment(root, export=None, runtime=False, request_path=None, plugins=False, dual=False):
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     import numpy as np
     from onnx import helper as oh, numpy_helper, TensorProto as T
@@ -295,6 +372,63 @@ def experiment(root, export=None, runtime=False, request_path=None):
         spec["runtime"] = dict(trace=describe(requests), slo=dict(ttft_ms=120, tpot_ms=40, e2e_ms=250))
         policy["system"]["min_cases"] = min(40, len(requests) * 5)
     with db.SessionLocal() as s:
+        hot = None
+        if dual:
+            from app.adapters.resident_lab import ResidentCPU
+            from app.services.dual_engine import sweep, freeze
+
+            lab = ResidentCPU(root / "lab", requests, model.coef_.T, model.intercept_, 16)
+            space = ae.plan(s, spec)["runtime_space"]
+            options = [
+                dict(recipe=r, tile=t) for t in [16, 32, 64] for r in space["choices"] if r["batch"] > 1
+            ]
+            hot = sweep(lab, requests, dict(ttft_ms=5, tpot_ms=40, e2e_ms=250), options)
+            spec = freeze(s, spec, hot)
+        elif plugins:
+            from app.services.inference_plugins import register
+
+            effects = [
+                dict(kind="hardware", backend="cpu"),
+                dict(kind="algorithm", algorithms=["matmul_direct_exact", "matmul_splitk_exact"]),
+                dict(kind="kernel", backend="native", tiles=[16, 32, 64]),
+                dict(kind="memory", components=["prefix"]),
+                dict(
+                    kind="scheduler", policy="fcfs", prefill="chunked", decode="dynamic_batch", max_batch=32
+                ),
+                dict(kind="graph", mode="eager"),
+            ]
+            deps = []
+            for effect in effects:
+                item = register(
+                    s,
+                    pid,
+                    dict(
+                        api="heteroforge.inference/v1",
+                        name="replay." + effect["kind"],
+                        version="1.0.0",
+                        scope=dict(
+                            atoms=[unit["model_atom"]],
+                            dtypes=["fp32"],
+                            vendors=[CPU_VENDOR],
+                            engine="cpu-linear",
+                            versions=">=1,<2",
+                        ),
+                        effect=effect,
+                        depends=deps,
+                        conflicts=[],
+                        tests=dict(max_abs=0.001, max_kl=0.00001, max_accuracy_drop=0, min_samples=320),
+                        baseline=dict(
+                            reference=ref,
+                            engine_config=digest(ENGINE),
+                            metric="requests_per_second",
+                            min_speedup=1,
+                        ),
+                        rollback="restore_baseline",
+                    ),
+                )
+                deps = [item["digest"]]
+            spec["plugins"] = deps
+            spec["round_size"] = 3
         rid = ae.create(s, spec)["run_id"]
         s.commit()
     results = []
@@ -316,7 +450,11 @@ def experiment(root, export=None, runtime=False, request_path=None):
             raise RuntimeError(results)
         archived = [ae.archive(s, pid, rid, p["candidate_id"]) for p in state["frontier"]]
         s.commit()
-        governance = check_governance(s, root, pid, spec, archived[0]) if archived else None
+        governance = (
+            check_governance(s, root, pid, spec, archived[0], (model, requests) if dual else None)
+            if archived
+            else None
+        )
         if export:
             import shutil
 
@@ -329,6 +467,7 @@ def experiment(root, export=None, runtime=False, request_path=None):
                 (path / "request.json").write_text(job.request_json)
                 (path / "result.json").write_text(job.result_json)
                 for name in (
+                    *(["plugins.json"] if plugins else []),
                     *(["runtime.json"] if runtime else []),
                     "candidate.c",
                     "timing.json",
@@ -341,6 +480,7 @@ def experiment(root, export=None, runtime=False, request_path=None):
                 ):
                     shutil.copyfile(root / "artifacts" / "hardware" / str(job.id) / name, path / name)
         return dict(
+            **({"lab": hot} if hot else {}),
             governance=governance,
             dataset=(
                 "local token replay" if request_path else "controlled trace from held-out repository source"
@@ -378,14 +518,19 @@ if __name__ == "__main__":
 
         parser = argparse.ArgumentParser()
         parser.add_argument("export", type=Path, nargs="?")
+        parser.add_argument("--dual", action="store_true")
+        parser.add_argument("--plugins", action="store_true")
         parser.add_argument("--runtime", action="store_true")
         parser.add_argument("--requests", type=Path)
         args = parser.parse_args()
-        if args.requests and not args.runtime:
+        args.plugins = args.plugins or args.dual
+        if args.requests and not (args.runtime or args.plugins):
             parser.error("--requests requires --runtime")
         export = args.export
         report = json.dumps(
-            experiment(root, export, args.runtime, args.requests), ensure_ascii=False, indent=2
+            experiment(root, export, args.runtime or args.plugins, args.requests, args.plugins, args.dual),
+            ensure_ascii=False,
+            indent=2,
         )
         if export:
             (export / "experiment.json").write_text(report)

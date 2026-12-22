@@ -21,7 +21,7 @@ class HForgeCliTests(unittest.TestCase):
             "dsh_entry": dsh, "dsh_version": "0.2.3-alpha.4", "dsh_ready": True,
             "dsh_home": str(home), "expected_dsh_version": "0.2.3-alpha.4",
             "brand_source": "/opt/hforge/plugins/hforge-dsh-web-brand",
-            "brand_plugin_ready": True, "brand_plugin_version": "1.0.9", "expected_brand_plugin_version": "1.0.9",
+            "brand_plugin_ready": True, "brand_plugin_version": "1.0.19", "expected_brand_plugin_version": "1.0.19",
         }
 
     def test_cli_uses_first_party_shell_and_official_web_profile_without_dsh_tui_dependency(self):
