@@ -26,7 +26,7 @@ Modern AI infrastructure is fragmented: diverse accelerators, toolchains, kernel
 
 **Two agent entry points, one shared state.** `hforge` launches the DSH native TUI; `hforge web` launches the official DSH Web UI. Both use the same `DSH_HOME` (sessions, model config, credentials) and the same HeteroForge MCP overlay exposing project context, capability matching, and pipeline composition.
 
-### Recent capability waves (v1.0.8 → v1.0.27)
+### Recent capability waves (v1.0.8 → v1.0.34)
 
 HeteroForge has been expanding the model factory's own intelligence across consecutive waves:
 
@@ -43,6 +43,13 @@ HeteroForge has been expanding the model factory's own intelligence across conse
 - **Global optimization budget allocator (v1.0.25).** Budget combination/member tables, global candidate allocation, and an approval worker.
 - **Unified hardware execution contract (v1.0.26).** Nine contract classes, combined-capability judgment, pre-execution review, and receipt audit for hardware adapters.
 - **Signed portal session & embedded console verification (v1.0.27).** 557 tests; built dist and verified the signed portal session across restart, against a real DSH Web and Agent Worker with a local streaming-protocol fixture.
+- **RSI resource hub (v1.0.28).** Centralized hub for recursive-self-improvement resources and experiments.
+- **Engine synthesis (v1.0.29).** Synthesis pipeline refinements across engine profiles and runtime components.
+- **Serving monitor (v1.0.30).** Serving-focused monitoring and observability views.
+- **Request lengths (v1.0.31).** Request-length profiling and budget handling for inference workloads.
+- **Dense feedback (v1.0.32).** Dense human/measurement feedback capture into the improvement loop.
+- **State IR (v1.0.33).** State-level intermediate representation alignment across the model-factory pipeline.
+- **Failure atoms (v1.0.34).** Failure-atom modelling with Chromium failure-detail fixtures; 607 tests, SQLite schema upgraded from 1.0.33. No vendor-GPU fault injection or conversation-service validation claimed.
 
 Execution autonomy and evidence boundaries are documented in the English design docs below (Chinese-language internal docs are intentionally excluded from this repository).
 

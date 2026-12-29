@@ -81,4 +81,8 @@ def advance(db, episode, trial):
             trial.report_json=json.dumps(report)
             return {'state':'blocked','report':report}
     job=dispatch(db,episode,trial,op,request)
-    return {'state':'dispatched','operation':op,'job_id':job.id}
+    result={'state':'dispatched','operation':op,'job_id':job.id}
+    if jobs:
+        result['dense_feedback']=report['dense_feedback']
+        trial.report_json=json.dumps(report)
+    return result

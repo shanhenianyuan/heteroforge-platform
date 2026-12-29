@@ -1,0 +1,6 @@
+.hf-hub .hub-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:18px 0}
+.hf-hub .hub-stats div{background:linear-gradient(135deg,#edf5ff,#f7faff);border:1px solid #deebff;border-radius:12px;color:#40587d;font-size:13px;padding:15px}
+.hf-hub .hub-stats b{display:block;color:#005eff;font:650 22px/1.6 system-ui;font-variant-numeric:tabular-nums}
+.hf-hub pre{background:#f5f8ff;color:#203758;white-space:pre-wrap;max-height:340px;overflow:auto;padding:12px}
+.hf-hub h4{margin:18px 0 8px;font-size:15px;color:#132f56}
+.hf-hub [role=alert]{color:#ad2f36}

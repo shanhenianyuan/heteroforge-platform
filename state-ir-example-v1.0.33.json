@@ -1,0 +1,1103 @@
+{
+  "evidence": "synthetic_contract_only",
+  "before": {
+    "weights": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "device": "ascend/0",
+    "slots": [
+      {
+        "name": "attention",
+        "kind": "kv",
+        "semantic": "kv.v1",
+        "shape": [
+          8192,
+          128
+        ],
+        "growth": "growing",
+        "token_axis": 0,
+        "update": "append",
+        "layers": [
+          0
+        ],
+        "depends": [],
+        "token_scope": "prefix",
+        "rollback": "truncate",
+        "pd": "copy",
+        "migration": "convert",
+        "algorithm": "kv.algo1",
+        "kernel": "1111111111111111111111111111111111111111111111111111111111111111",
+        "storage": {
+          "dtype": "bf16",
+          "layout": "row_major",
+          "strides": [
+            128,
+            1
+          ],
+          "alignment": 128,
+          "sharding": "replica",
+          "encoding": "plain",
+          "abi": "state.v1"
+        }
+      },
+      {
+        "name": "conv",
+        "kind": "conv_window",
+        "semantic": "conv_window.v1",
+        "shape": [
+          4,
+          128
+        ],
+        "growth": "window",
+        "token_axis": 0,
+        "update": "overwrite",
+        "layers": [
+          1
+        ],
+        "depends": [],
+        "token_scope": "window",
+        "rollback": "snapshot",
+        "pd": "copy",
+        "migration": "convert",
+        "algorithm": "conv_window.algo1",
+        "kernel": "2222222222222222222222222222222222222222222222222222222222222222",
+        "storage": {
+          "dtype": "bf16",
+          "layout": "row_major",
+          "strides": [
+            128,
+            1
+          ],
+          "alignment": 128,
+          "sharding": "replica",
+          "encoding": "plain",
+          "abi": "state.v1"
+        }
+      },
+      {
+        "name": "memory",
+        "kind": "recurrent_matrix",
+        "semantic": "recurrent_matrix.v1",
+        "shape": [
+          128,
+          128
+        ],
+        "growth": "fixed",
+        "token_axis": null,
+        "update": "recurrence",
+        "layers": [
+          2
+        ],
+        "depends": [
+          "conv"
+        ],
+        "token_scope": "prefix",
+        "rollback": "snapshot",
+        "pd": "copy",
+        "migration": "convert",
+        "algorithm": "recurrent_matrix.algo1",
+        "kernel": "3333333333333333333333333333333333333333333333333333333333333333",
+        "storage": {
+          "dtype": "bf16",
+          "layout": "row_major",
+          "strides": [
+            128,
+            1
+          ],
+          "alignment": 128,
+          "sharding": "replica",
+          "encoding": "plain",
+          "abi": "state.v1"
+        }
+      },
+      {
+        "name": "table",
+        "kind": "lookup",
+        "semantic": "lookup.v1",
+        "shape": [
+          512,
+          64
+        ],
+        "growth": "fixed",
+        "token_axis": null,
+        "update": "overwrite",
+        "layers": [
+          3
+        ],
+        "depends": [],
+        "token_scope": "position",
+        "rollback": "recompute",
+        "pd": "copy",
+        "migration": "convert",
+        "algorithm": "lookup.algo1",
+        "kernel": "4444444444444444444444444444444444444444444444444444444444444444",
+        "storage": {
+          "dtype": "bf16",
+          "layout": "row_major",
+          "strides": [
+            64,
+            1
+          ],
+          "alignment": 128,
+          "sharding": "replica",
+          "encoding": "plain",
+          "abi": "state.v1"
+        }
+      }
+    ]
+  },
+  "after": {
+    "weights": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "device": "ascend/0",
+    "slots": [
+      {
+        "name": "attention",
+        "kind": "kv",
+        "semantic": "kv.v1",
+        "shape": [
+          8192,
+          128
+        ],
+        "growth": "growing",
+        "token_axis": 0,
+        "update": "append",
+        "layers": [
+          0
+        ],
+        "depends": [],
+        "token_scope": "prefix",
+        "rollback": "truncate",
+        "pd": "copy",
+        "migration": "convert",
+        "algorithm": "kv.algo1",
+        "kernel": "1111111111111111111111111111111111111111111111111111111111111111",
+        "storage": {
+          "dtype": "bf16",
+          "layout": "row_major",
+          "strides": [
+            128,
+            1
+          ],
+          "alignment": 128,
+          "sharding": "replica",
+          "encoding": "plain",
+          "abi": "state.v1"
+        }
+      },
+      {
+        "name": "conv",
+        "kind": "conv_window",
+        "semantic": "conv_window.v1",
+        "shape": [
+          4,
+          128
+        ],
+        "growth": "window",
+        "token_axis": 0,
+        "update": "overwrite",
+        "layers": [
+          1
+        ],
+        "depends": [],
+        "token_scope": "window",
+        "rollback": "snapshot",
+        "pd": "copy",
+        "migration": "convert",
+        "algorithm": "conv_window.algo1",
+        "kernel": "2222222222222222222222222222222222222222222222222222222222222222",
+        "storage": {
+          "dtype": "bf16",
+          "layout": "channel_major",
+          "strides": [
+            1,
+            4
+          ],
+          "alignment": 128,
+          "sharding": "replica",
+          "encoding": "plain",
+          "abi": "state.v1"
+        }
+      },
+      {
+        "name": "memory",
+        "kind": "recurrent_matrix",
+        "semantic": "recurrent_matrix.v1",
+        "shape": [
+          128,
+          128
+        ],
+        "growth": "fixed",
+        "token_axis": null,
+        "update": "recurrence",
+        "layers": [
+          2
+        ],
+        "depends": [
+          "conv"
+        ],
+        "token_scope": "prefix",
+        "rollback": "snapshot",
+        "pd": "copy",
+        "migration": "convert",
+        "algorithm": "recurrent_matrix.algo1",
+        "kernel": "3333333333333333333333333333333333333333333333333333333333333333",
+        "storage": {
+          "dtype": "bf16",
+          "layout": "row_major",
+          "strides": [
+            128,
+            1
+          ],
+          "alignment": 128,
+          "sharding": "replica",
+          "encoding": "plain",
+          "abi": "state.v1"
+        }
+      },
+      {
+        "name": "table",
+        "kind": "lookup",
+        "semantic": "lookup.v1",
+        "shape": [
+          512,
+          64
+        ],
+        "growth": "fixed",
+        "token_axis": null,
+        "update": "overwrite",
+        "layers": [
+          3
+        ],
+        "depends": [],
+        "token_scope": "position",
+        "rollback": "recompute",
+        "pd": "copy",
+        "migration": "convert",
+        "algorithm": "lookup.algo1",
+        "kernel": "4444444444444444444444444444444444444444444444444444444444444444",
+        "storage": {
+          "dtype": "bf16",
+          "layout": "row_major",
+          "strides": [
+            64,
+            1
+          ],
+          "alignment": 128,
+          "sharding": "replica",
+          "encoding": "plain",
+          "abi": "state.v1"
+        }
+      }
+    ]
+  },
+  "remote": {
+    "weights": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "device": "muxi/0",
+    "slots": [
+      {
+        "name": "attention",
+        "kind": "kv",
+        "semantic": "kv.v1",
+        "shape": [
+          8192,
+          128
+        ],
+        "growth": "growing",
+        "token_axis": 0,
+        "update": "append",
+        "layers": [
+          0
+        ],
+        "depends": [],
+        "token_scope": "prefix",
+        "rollback": "truncate",
+        "pd": "copy",
+        "migration": "convert",
+        "algorithm": "kv.algo1",
+        "kernel": "1111111111111111111111111111111111111111111111111111111111111111",
+        "storage": {
+          "dtype": "bf16",
+          "layout": "row_major",
+          "strides": [
+            128,
+            1
+          ],
+          "alignment": 128,
+          "sharding": "replica",
+          "encoding": "plain",
+          "abi": "state.v1"
+        }
+      },
+      {
+        "name": "conv",
+        "kind": "conv_window",
+        "semantic": "conv_window.v1",
+        "shape": [
+          4,
+          128
+        ],
+        "growth": "window",
+        "token_axis": 0,
+        "update": "overwrite",
+        "layers": [
+          1
+        ],
+        "depends": [],
+        "token_scope": "window",
+        "rollback": "snapshot",
+        "pd": "copy",
+        "migration": "convert",
+        "algorithm": "conv_window.algo1",
+        "kernel": "2222222222222222222222222222222222222222222222222222222222222222",
+        "storage": {
+          "dtype": "bf16",
+          "layout": "channel_major",
+          "strides": [
+            1,
+            4
+          ],
+          "alignment": 128,
+          "sharding": "replica",
+          "encoding": "plain",
+          "abi": "state.v1"
+        }
+      },
+      {
+        "name": "memory",
+        "kind": "recurrent_matrix",
+        "semantic": "recurrent_matrix.v1",
+        "shape": [
+          128,
+          128
+        ],
+        "growth": "fixed",
+        "token_axis": null,
+        "update": "recurrence",
+        "layers": [
+          2
+        ],
+        "depends": [
+          "conv"
+        ],
+        "token_scope": "prefix",
+        "rollback": "snapshot",
+        "pd": "copy",
+        "migration": "convert",
+        "algorithm": "recurrent_matrix.algo1",
+        "kernel": "3333333333333333333333333333333333333333333333333333333333333333",
+        "storage": {
+          "dtype": "bf16",
+          "layout": "row_major",
+          "strides": [
+            128,
+            1
+          ],
+          "alignment": 128,
+          "sharding": "replica",
+          "encoding": "plain",
+          "abi": "state.v1"
+        }
+      },
+      {
+        "name": "table",
+        "kind": "lookup",
+        "semantic": "lookup.v1",
+        "shape": [
+          512,
+          64
+        ],
+        "growth": "fixed",
+        "token_axis": null,
+        "update": "overwrite",
+        "layers": [
+          3
+        ],
+        "depends": [],
+        "token_scope": "position",
+        "rollback": "recompute",
+        "pd": "copy",
+        "migration": "convert",
+        "algorithm": "lookup.algo1",
+        "kernel": "4444444444444444444444444444444444444444444444444444444444444444",
+        "storage": {
+          "dtype": "bf16",
+          "layout": "row_major",
+          "strides": [
+            64,
+            1
+          ],
+          "alignment": 128,
+          "sharding": "replica",
+          "encoding": "plain",
+          "abi": "state.v1"
+        }
+      }
+    ]
+  },
+  "ir": {
+    "version": "state/1",
+    "status": "declared",
+    "manifest": {
+      "weights": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "device": "ascend/0",
+      "slots": [
+        {
+          "name": "attention",
+          "kind": "kv",
+          "semantic": "kv.v1",
+          "shape": [
+            8192,
+            128
+          ],
+          "growth": "growing",
+          "token_axis": 0,
+          "update": "append",
+          "layers": [
+            0
+          ],
+          "nodes": [],
+          "depends": [],
+          "token_scope": "prefix",
+          "rollback": "truncate",
+          "pd": "copy",
+          "migration": "convert",
+          "algorithm": "kv.algo1",
+          "kernel": "1111111111111111111111111111111111111111111111111111111111111111",
+          "storage": {
+            "dtype": "bf16",
+            "layout": "row_major",
+            "strides": [
+              128,
+              1
+            ],
+            "alignment": 128,
+            "block": 1,
+            "sharding": "replica",
+            "encoding": "plain",
+            "abi": "state.v1"
+          }
+        },
+        {
+          "name": "conv",
+          "kind": "conv_window",
+          "semantic": "conv_window.v1",
+          "shape": [
+            4,
+            128
+          ],
+          "growth": "window",
+          "token_axis": 0,
+          "update": "overwrite",
+          "layers": [
+            1
+          ],
+          "nodes": [],
+          "depends": [],
+          "token_scope": "window",
+          "rollback": "snapshot",
+          "pd": "copy",
+          "migration": "convert",
+          "algorithm": "conv_window.algo1",
+          "kernel": "2222222222222222222222222222222222222222222222222222222222222222",
+          "storage": {
+            "dtype": "bf16",
+            "layout": "row_major",
+            "strides": [
+              128,
+              1
+            ],
+            "alignment": 128,
+            "block": 1,
+            "sharding": "replica",
+            "encoding": "plain",
+            "abi": "state.v1"
+          }
+        },
+        {
+          "name": "memory",
+          "kind": "recurrent_matrix",
+          "semantic": "recurrent_matrix.v1",
+          "shape": [
+            128,
+            128
+          ],
+          "growth": "fixed",
+          "token_axis": null,
+          "update": "recurrence",
+          "layers": [
+            2
+          ],
+          "nodes": [],
+          "depends": [
+            "conv"
+          ],
+          "token_scope": "prefix",
+          "rollback": "snapshot",
+          "pd": "copy",
+          "migration": "convert",
+          "algorithm": "recurrent_matrix.algo1",
+          "kernel": "3333333333333333333333333333333333333333333333333333333333333333",
+          "storage": {
+            "dtype": "bf16",
+            "layout": "row_major",
+            "strides": [
+              128,
+              1
+            ],
+            "alignment": 128,
+            "block": 1,
+            "sharding": "replica",
+            "encoding": "plain",
+            "abi": "state.v1"
+          }
+        },
+        {
+          "name": "table",
+          "kind": "lookup",
+          "semantic": "lookup.v1",
+          "shape": [
+            512,
+            64
+          ],
+          "growth": "fixed",
+          "token_axis": null,
+          "update": "overwrite",
+          "layers": [
+            3
+          ],
+          "nodes": [],
+          "depends": [],
+          "token_scope": "position",
+          "rollback": "recompute",
+          "pd": "copy",
+          "migration": "convert",
+          "algorithm": "lookup.algo1",
+          "kernel": "4444444444444444444444444444444444444444444444444444444444444444",
+          "storage": {
+            "dtype": "bf16",
+            "layout": "row_major",
+            "strides": [
+              64,
+              1
+            ],
+            "alignment": 128,
+            "block": 1,
+            "sharding": "replica",
+            "encoding": "plain",
+            "abi": "state.v1"
+          }
+        }
+      ]
+    },
+    "contract_hash": "7c26f7a17e4ef106a323faa9901ec29fea48c055c0a4b2d3d0d0ab2819ee201d",
+    "lifecycle": [
+      "initialize",
+      "update",
+      "freeze",
+      "release"
+    ],
+    "order": [
+      "attention",
+      "conv",
+      "table",
+      "memory"
+    ],
+    "identities": {
+      "attention": {
+        "semantic_hash": "d8601212efef8688b5d716103affa39a274a416cd137362a481bc9be7d948e9b",
+        "layout_hash": "eb8f3bc35710f132b3ba7d08b5ff81be02cddbd0e12bfcb0236a05bca045547d",
+        "implementation_hash": "14827ec02b5e2296c5c9f8b8b1082b892f4cd8f5597e0921a5c2bc1a67f1b1d6"
+      },
+      "conv": {
+        "semantic_hash": "c0291de2568a9f27cbd716e95063b3ef69859104c56d54f3370296e059be94b5",
+        "layout_hash": "8f2919e85e0671091672618bc8edad254db1216caa9c2957f1698281b2606cbc",
+        "implementation_hash": "82864dc3de6bd8505f7854bc0e1010c5b1fed1ef6cba21cf344e53194450954f"
+      },
+      "table": {
+        "semantic_hash": "1818d9846d55c93b7b5a7ac7be37c32defc2c7f002b92f751a5daa9c6fb94b09",
+        "layout_hash": "12325181498e24bc75344a898253ee37eb246d75264aac87f64887fdf429c30a",
+        "implementation_hash": "4dd13ab3cf5741071cfd389b4b4fc4834311ab5584104227ccd00f1232dfdd74"
+      },
+      "memory": {
+        "semantic_hash": "f353592ddc615b3be4610891c62bb8efe1902e686e9e184a141a2d02a68c09a2",
+        "layout_hash": "f1c31cbdf6a62ea57cd2a981bf8c8fa1cc2b596977b9560adbba567e0e1d2609",
+        "implementation_hash": "02682d35c94ec25df5b5472fdb49a91bdec217de434a223b49a9f85c81c6b442"
+      }
+    },
+    "execution_authorized": false
+  },
+  "hot": {
+    "mode": "hot",
+    "states": {
+      "attention": {
+        "action": "retain",
+        "reasons": [],
+        "policies": []
+      },
+      "conv": {
+        "action": "recompute",
+        "reasons": [
+          "layout_hash"
+        ],
+        "policies": []
+      },
+      "table": {
+        "action": "retain",
+        "reasons": [],
+        "policies": []
+      },
+      "memory": {
+        "action": "recompute",
+        "reasons": [
+          "upstream"
+        ],
+        "policies": []
+      }
+    },
+    "retire": [],
+    "execution_authorized": false,
+    "layout_reusable": false,
+    "source": "7c26f7a17e4ef106a323faa9901ec29fea48c055c0a4b2d3d0d0ab2819ee201d",
+    "target": "f00464448841f6acd007d79ef65f26855ddd470a611dc546dd7041b1e5f49d09"
+  },
+  "pd": {
+    "mode": "pd",
+    "states": {
+      "attention": {
+        "action": "copy_after_check",
+        "reasons": [],
+        "policies": [
+          "copy",
+          "copy"
+        ]
+      },
+      "conv": {
+        "action": "recompute",
+        "reasons": [
+          "layout_hash"
+        ],
+        "policies": [
+          "copy",
+          "copy"
+        ]
+      },
+      "table": {
+        "action": "copy_after_check",
+        "reasons": [],
+        "policies": [
+          "copy",
+          "copy"
+        ]
+      },
+      "memory": {
+        "action": "recompute",
+        "reasons": [
+          "upstream"
+        ],
+        "policies": [
+          "copy",
+          "copy"
+        ]
+      }
+    },
+    "retire": [],
+    "execution_authorized": false,
+    "layout_reusable": false,
+    "source": "7c26f7a17e4ef106a323faa9901ec29fea48c055c0a4b2d3d0d0ab2819ee201d",
+    "target": "b9c8c2e0cebfad6e8e19edc26ab6988fa9187fc85dbf8d881a9b77ad43169384"
+  },
+  "migration": {
+    "mode": "migration",
+    "states": {
+      "attention": {
+        "action": "requires_verified_converter",
+        "reasons": [],
+        "policies": [
+          "convert",
+          "convert"
+        ]
+      },
+      "conv": {
+        "action": "requires_verified_converter",
+        "reasons": [
+          "layout_hash"
+        ],
+        "policies": [
+          "convert",
+          "convert"
+        ]
+      },
+      "table": {
+        "action": "requires_verified_converter",
+        "reasons": [],
+        "policies": [
+          "convert",
+          "convert"
+        ]
+      },
+      "memory": {
+        "action": "recompute",
+        "reasons": [
+          "upstream"
+        ],
+        "policies": [
+          "convert",
+          "convert"
+        ]
+      }
+    },
+    "retire": [],
+    "execution_authorized": false,
+    "layout_reusable": false,
+    "source": "7c26f7a17e4ef106a323faa9901ec29fea48c055c0a4b2d3d0d0ab2819ee201d",
+    "target": "b9c8c2e0cebfad6e8e19edc26ab6988fa9187fc85dbf8d881a9b77ad43169384"
+  },
+  "lifecycle": [
+    {
+      "event": "initialize",
+      "cursor": {
+        "contract": "7c26f7a17e4ef106a323faa9901ec29fea48c055c0a4b2d3d0d0ab2819ee201d",
+        "request": "example-request",
+        "phase": "active",
+        "tokens": 0,
+        "epoch": 0
+      },
+      "steps": [
+        {
+          "name": "attention",
+          "shape": [
+            0,
+            128
+          ],
+          "operation": "initialize"
+        },
+        {
+          "name": "conv",
+          "shape": [
+            0,
+            128
+          ],
+          "operation": "initialize"
+        },
+        {
+          "name": "table",
+          "shape": [
+            512,
+            64
+          ],
+          "operation": "initialize"
+        },
+        {
+          "name": "memory",
+          "shape": [
+            128,
+            128
+          ],
+          "operation": "initialize"
+        }
+      ],
+      "execution_authorized": false
+    },
+    {
+      "event": "update",
+      "cursor": {
+        "contract": "7c26f7a17e4ef106a323faa9901ec29fea48c055c0a4b2d3d0d0ab2819ee201d",
+        "request": "example-request",
+        "phase": "active",
+        "tokens": 3,
+        "epoch": 1
+      },
+      "steps": [
+        {
+          "name": "attention",
+          "shape": [
+            3,
+            128
+          ],
+          "operation": "append"
+        },
+        {
+          "name": "conv",
+          "shape": [
+            3,
+            128
+          ],
+          "operation": "overwrite"
+        },
+        {
+          "name": "table",
+          "shape": [
+            512,
+            64
+          ],
+          "operation": "overwrite"
+        },
+        {
+          "name": "memory",
+          "shape": [
+            128,
+            128
+          ],
+          "operation": "recurrence"
+        }
+      ],
+      "execution_authorized": false
+    },
+    {
+      "event": "freeze",
+      "cursor": {
+        "contract": "7c26f7a17e4ef106a323faa9901ec29fea48c055c0a4b2d3d0d0ab2819ee201d",
+        "request": "example-request",
+        "phase": "frozen",
+        "tokens": 3,
+        "epoch": 2
+      },
+      "steps": [
+        {
+          "name": "attention",
+          "shape": [
+            3,
+            128
+          ],
+          "operation": "freeze"
+        },
+        {
+          "name": "conv",
+          "shape": [
+            3,
+            128
+          ],
+          "operation": "freeze"
+        },
+        {
+          "name": "table",
+          "shape": [
+            512,
+            64
+          ],
+          "operation": "freeze"
+        },
+        {
+          "name": "memory",
+          "shape": [
+            128,
+            128
+          ],
+          "operation": "freeze"
+        }
+      ],
+      "execution_authorized": false
+    },
+    {
+      "event": "resume",
+      "cursor": {
+        "contract": "7c26f7a17e4ef106a323faa9901ec29fea48c055c0a4b2d3d0d0ab2819ee201d",
+        "request": "example-request",
+        "phase": "active",
+        "tokens": 3,
+        "epoch": 3
+      },
+      "steps": [
+        {
+          "name": "attention",
+          "shape": [
+            3,
+            128
+          ],
+          "operation": "resume"
+        },
+        {
+          "name": "conv",
+          "shape": [
+            3,
+            128
+          ],
+          "operation": "resume"
+        },
+        {
+          "name": "table",
+          "shape": [
+            512,
+            64
+          ],
+          "operation": "resume"
+        },
+        {
+          "name": "memory",
+          "shape": [
+            128,
+            128
+          ],
+          "operation": "resume"
+        }
+      ],
+      "execution_authorized": false
+    },
+    {
+      "event": "update",
+      "cursor": {
+        "contract": "7c26f7a17e4ef106a323faa9901ec29fea48c055c0a4b2d3d0d0ab2819ee201d",
+        "request": "example-request",
+        "phase": "active",
+        "tokens": 17,
+        "epoch": 4
+      },
+      "steps": [
+        {
+          "name": "attention",
+          "shape": [
+            17,
+            128
+          ],
+          "operation": "append"
+        },
+        {
+          "name": "conv",
+          "shape": [
+            4,
+            128
+          ],
+          "operation": "overwrite"
+        },
+        {
+          "name": "table",
+          "shape": [
+            512,
+            64
+          ],
+          "operation": "overwrite"
+        },
+        {
+          "name": "memory",
+          "shape": [
+            128,
+            128
+          ],
+          "operation": "recurrence"
+        }
+      ],
+      "execution_authorized": false
+    },
+    {
+      "event": "freeze",
+      "cursor": {
+        "contract": "7c26f7a17e4ef106a323faa9901ec29fea48c055c0a4b2d3d0d0ab2819ee201d",
+        "request": "example-request",
+        "phase": "frozen",
+        "tokens": 17,
+        "epoch": 5
+      },
+      "steps": [
+        {
+          "name": "attention",
+          "shape": [
+            17,
+            128
+          ],
+          "operation": "freeze"
+        },
+        {
+          "name": "conv",
+          "shape": [
+            4,
+            128
+          ],
+          "operation": "freeze"
+        },
+        {
+          "name": "table",
+          "shape": [
+            512,
+            64
+          ],
+          "operation": "freeze"
+        },
+        {
+          "name": "memory",
+          "shape": [
+            128,
+            128
+          ],
+          "operation": "freeze"
+        }
+      ],
+      "execution_authorized": false
+    },
+    {
+      "event": "rollback",
+      "cursor": {
+        "contract": "7c26f7a17e4ef106a323faa9901ec29fea48c055c0a4b2d3d0d0ab2819ee201d",
+        "request": "example-request",
+        "phase": "frozen",
+        "tokens": 3,
+        "epoch": 6
+      },
+      "steps": [
+        {
+          "name": "attention",
+          "shape": [
+            3,
+            128
+          ],
+          "operation": "truncate"
+        },
+        {
+          "name": "conv",
+          "shape": [
+            3,
+            128
+          ],
+          "operation": "snapshot"
+        },
+        {
+          "name": "table",
+          "shape": [
+            512,
+            64
+          ],
+          "operation": "recompute"
+        },
+        {
+          "name": "memory",
+          "shape": [
+            128,
+            128
+          ],
+          "operation": "snapshot"
+        }
+      ],
+      "execution_authorized": false
+    },
+    {
+      "event": "release",
+      "cursor": {
+        "contract": "7c26f7a17e4ef106a323faa9901ec29fea48c055c0a4b2d3d0d0ab2819ee201d",
+        "request": "example-request",
+        "phase": "released",
+        "tokens": 3,
+        "epoch": 7
+      },
+      "steps": [
+        {
+          "name": "memory",
+          "shape": null,
+          "operation": "release"
+        },
+        {
+          "name": "table",
+          "shape": null,
+          "operation": "release"
+        },
+        {
+          "name": "conv",
+          "shape": null,
+          "operation": "release"
+        },
+        {
+          "name": "attention",
+          "shape": null,
+          "operation": "release"
+        }
+      ],
+      "execution_authorized": false
+    }
+  ]
+}

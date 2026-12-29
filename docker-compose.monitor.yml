@@ -1,0 +1,16 @@
+services:
+  serving-collector:
+    build: ./backend
+    command: ["python", "-m", "app.serving_collector"]
+    environment:
+      HETEROFORGE_DATA_DIR: /var/lib/heteroforge
+      HETEROFORGE_ENV: production
+      HETEROFORGE_DATABASE_URL: ${HETEROFORGE_DATABASE_URL:-postgresql+psycopg://heteroforge:${POSTGRES_PASSWORD:-}@postgres:5432/heteroforge}
+      HFORGE_SERVING_POLICY: /etc/heteroforge/serving.json
+    env_file: ./serving.env
+    volumes:
+      - ./serving.json:/etc/heteroforge/serving.json:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped

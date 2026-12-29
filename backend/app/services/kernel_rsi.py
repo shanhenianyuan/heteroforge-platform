@@ -144,6 +144,14 @@ def compare_outputs(reference,candidate,*,atol=0.0,rtol=0.0,contract='numerical_
 def execute_action(db,body,project_scope=None):
     action=body.get('action'); pid=body.get('project_id')
     if project_scope is not None and pid not in (None,project_scope): raise ValueError('project scope violation')
+    if action=='feedback':
+        project=project_scope or pid
+        if type(project)!=int or project<1:raise ValueError('project required')
+        rows=db.query(KernelRSIEpisode,KernelRSITrial).join(KernelRSITrial,KernelRSITrial.episode_id==KernelRSIEpisode.id).filter(KernelRSIEpisode.project_id==project)
+        if body.get('episode_id') is not None:
+            rows=rows.filter(KernelRSIEpisode.id==body['episode_id'])
+        return [dict(episode=e.id,trial=t.id,status=t.status,kernel=json.loads(e.contract_json)['kernel_key'],
+                feedback=json.loads(t.report_json).get('dense_feedback')) for e,t in rows.order_by(KernelRSITrial.id.desc()).limit(30)]
     if action=='abba':
         from .kernel_rsi_metrics import abba
         return abba(body.get('blocks'))

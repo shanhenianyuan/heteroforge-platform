@@ -131,7 +131,17 @@ def decide(history, options, diagnosis, trace):
     if not diagnosis["trigger"]:
         return None
     seen = {h["id"] for h in history}
-    left = [x for x in options if digest(x) not in seen]
+    failed_tiles={h["choice"].get("tile") for h in history if h.get("rejection")=="kernel_numerics"}
+    left = [x for x in options if digest(x) not in seen and
+        not (x["recipe"].get("engine")=="cpu-linear" and x.get("tile") in failed_tiles)]
+    last=history[-1] if history else {}
+    action=last.get("dense_feedback",{}).get("next_action")
+    axis={"revise_batch":"batch","recover_goodput":"batch","revise_prefill":"chunk","revise_kernel":"tile"}.get(action)
+    if axis and not last.get("eligible"):
+        def value(opt):
+            return opt["tile"] if axis=="tile" else opt["recipe"][axis]
+        changed=[opt for opt in left if value(opt)!=value(last["choice"])]
+        left=changed or left
     if not left:
         return None
     wins = [h for h in history if h.get("eligible")]
@@ -176,38 +186,7 @@ def sweep(lab, requests, slo, options, signal=None, rounds=6, reps=5):
         choice = decide(history, options, diagnosis, trace)
         if not choice:
             break
-        row = {"id": digest(choice), "choice": choice, "eligible": False}
-        raw = {"baseline": [], "candidate": []}
-        # The adapter owns the critical section across update, drain, measurement and restore.
-        with lab.trial(choice) as change:
-            row["change"] = change
-            lab.run(choice)
-            for j in range(reps):
-                for side in ("baseline", "candidate") if j % 2 else ("candidate", "baseline"):
-                    raw[side].append(lab.run(choice if side == "candidate" else None))
-        restored = lab.run(None)
-
-        def hashes(events):
-            return [x["output_hash"] for x in events]
-
-        if hashes(restored) != hashes(initial[0]) or any(
-            hashes(r) != hashes(initial[0]) for r in raw["baseline"]
-        ):
-            raise ValueError("baseline changed, quarantine experiment")
-        if any(hashes(r) != hashes(initial[0]) for r in raw["candidate"]):
-            row["rejection"] = "greedy_output_drift"
-        else:
-            measured = summarize(raw, cfg)
-            a, b = measured["baseline"], measured["candidate"]
-            ratio = b[metric] / max(a[metric], 1e-12)
-            row.update(
-                metrics=measured,
-                ratio=ratio,
-                timing_hash=digest(raw),
-                eligible=ratio <= 0.95
-                and b["slo_hit_rate"] >= a["slo_hit_rate"]
-                and b["requests_per_second"] >= a["requests_per_second"],
-            )
+        row = measure_trial(lab, choice, cfg, initial, metric)
         history.append(row)
     wins = [h for h in history if h["eligible"]]
     winner = min(wins, key=lambda h: h["ratio"]) if wins else None
@@ -304,3 +283,66 @@ def freeze(db, spec, report):
         "round_size": 1,
         "max_rounds": 1,
     }
+
+def measure_trial(lab, choice, cfg, initial, metric):
+    """Shared hot trial. Always restore and check baseline before publishing results."""
+    reps = cfg["repetitions"]
+    row = {"id": digest(choice), "choice": choice, "eligible": False}
+    raw = {"baseline": [], "candidate": []}
+    # The adapter owns the critical section across update, drain, measurement and restore.
+    from . import dense_feedback as dense
+    def hashes(events):
+        return [x["output_hash"] for x in events]
+    expected=hashes(initial[0])
+    with lab.trial(choice) as change:
+        row["change"]=change
+        local=callable(getattr(type(lab),"dense_probe",None))
+        d=row["dense_feedback"]=lab.dense_probe() if local else dense.empty()
+        if local and not d["layers"]["kernel"]["passed"]:
+            row["rejection"]="kernel_numerics"
+        else:
+            if local:
+                stats=d["layers"]["engine"]
+                warm=lab.run(choice,stats=stats)
+            else:
+                warm=lab.run(choice)
+            if hashes(warm)!=expected:
+                row["rejection"]="greedy_output_drift"
+            else:
+                for j in range(reps):
+                    for side in ("baseline","candidate") if j%2 else ("candidate","baseline"):
+                        events=lab.run(choice if side=="candidate" else None)
+                        raw[side].append(events)
+                        if side=="candidate" and hashes(events)!=expected:
+                            row["rejection"]="greedy_output_drift"
+                            break
+                    if "rejection" in row:break
+        d["candidate_replays"]=len(raw["candidate"])
+        d["skipped_repetitions"]=reps-len(raw["candidate"])
+    restored = lab.run(None)
+
+    if hashes(restored) != hashes(initial[0]) or any(
+        hashes(r) != hashes(initial[0]) for r in raw["baseline"]
+    ):
+        raise ValueError("baseline changed, quarantine experiment")
+    if "rejection" in row:
+        if row["rejection"]=="greedy_output_drift":
+            d["next_action"]="repair_output"
+    else:
+        measured = summarize(raw, cfg)
+        dense.finish(d,measured)
+        a, b = measured["baseline"], measured["candidate"]
+        ratio = b[metric] / max(a[metric], 1e-12)
+        row.update(
+            metrics=measured,
+            ratio=ratio,
+            timing_hash=digest(raw),
+            eligible=ratio <= 0.95
+            and b["slo_hit_rate"] >= a["slo_hit_rate"]
+            and b["requests_per_second"] >= a["requests_per_second"],
+        )
+        if row["eligible"]:
+            d["next_action"]="verify_cold"
+        elif d["next_action"]=="verify_cold":
+            d["next_action"]="revise_batch"
+    return row

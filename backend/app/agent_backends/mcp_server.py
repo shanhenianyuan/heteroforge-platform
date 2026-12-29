@@ -30,7 +30,7 @@ def _tool_specs() -> list[dict[str, Any]]:
     from ..services.treecode_catalog import TREECODE_INPUT_SCHEMA
     obj = {"type": "object", "properties": {}, "additionalProperties": True}
     return [
-        {"name":"hforge_algorithm_evolution","description":"Read-only graph extraction, runtime_catalog, hardware_capabilities (hardware_id), hardware_contract (hardware_id and request), budget_preview (config), budget_list, budget_status (budget_id), workload_streams, workload_profile (stream and seconds), runtime_contract (before and after), dual_probe (two metrics snapshots in window), plugin_schema, plugin_list, plugin_resolve (plugins), plugin_derive (active digest), synthesize from spec.runtime, plan, list, inspect measured Pareto frontier, archives or TEC knowledge. Requires scoped project.","inputSchema":obj},
+        {"name":"hforge_algorithm_evolution","description":"Read-only graph extraction, runtime_catalog, hardware_capabilities (hardware_id), hardware_contract (hardware_id and request), failure_atoms (project failure evidence and retests), hub_list, hub_synthesis (run_id and limit), hub_options (run_id), hub_status (hub_id), hub_report (hub_id and ticket), budget_preview (config), budget_list, budget_status (budget_id), workload_streams, workload_profile (stream and seconds), state_compare (before and after state manifests and mode), state_transition (step), runtime_contract (before and after), dual_probe (two metrics snapshots in window), plugin_schema, plugin_list, plugin_resolve (plugins), plugin_derive (active digest), synthesize from spec.runtime, plan, list, inspect measured Pareto frontier, archives or TEC knowledge. Requires scoped project.","inputSchema":obj},
         {"name":"hforge_algorithm_atoms","description":"Read algorithm catalogue, scoped joint candidate search, candidate history or signed evidence audit. No campaign dispatch or deployment.","inputSchema":obj},
         {"name":"hforge_algorithm_reference","description":"Bounded CPU algorithm reference comparison, never model quality or GPU evidence.","inputSchema":obj},
         {"name":"hforge_recurrent_depth","description":"Plan recurrent depth memory and execution constraints or evaluate supplied CPU tensors. No deployment.","inputSchema":DepthRequest.model_json_schema()},
@@ -39,7 +39,7 @@ def _tool_specs() -> list[dict[str, Any]]:
         {"name":"hforge_get_kernel_source_candidate","description":"Retrieve exact existing Kernel source by ID and expected SHA256 from execution plan. Never executes source.","inputSchema":{"type":"object","properties":{"kernel_id":{"type":"integer"},"expected_source_hash":{"type":"string"}},"required":["kernel_id","expected_source_hash"],"additionalProperties":False}},
         {"name":"hforge_plan_atom_patterns","description":"Classify actual explicit model graph nodes, preserve dependencies and retrieve existing Kernel source references and re-audited historical RSI evidence. Unknown ops remain unmapped. Read-only.","inputSchema":obj},
         {"name":"hforge_inference_search_space","description":"Inference strategy catalog, extend, history, generate, learn; project scoped, research only.","inputSchema":obj},
-        {"name":"hforge_kernel_rsi_action","description":"Persistent Kernel RSI episode: create, get, propose, submit, advance, dispatch, evaluate or offline compare/abba/native_bits. Requires project scope; dispatch queues real Worker jobs.","inputSchema":obj},
+        {"name":"hforge_kernel_rsi_action","description":"Persistent Kernel RSI episode: feedback (recent project trials, optional episode_id), create, get, propose, submit, advance, dispatch, evaluate or offline compare/abba/native_bits. Requires project scope; dispatch queues real Worker jobs.","inputSchema":obj},
         {
             "name": "hforge_get_project_context",
             "description": "Read the current HeteroForge project and model-factory context. Does not modify resources.",
@@ -91,7 +91,7 @@ def _tool_specs() -> list[dict[str, Any]]:
         },
         {
             "name": "hforge_build_model_ir",
-            "description": "Build a typed unified model IR from explicit config and optional exported graph; validates dependencies, cycles, dtypes and dynamic control flow and never invents graph nodes.",
+            "description": "Build a typed unified model IR from explicit config and optional exported graph; supports explicit model_config.state_manifest, validates dependencies, cycles, dtypes and dynamic control flow and never invents graph nodes.",
             "inputSchema": {"type":"object","properties":{"model_id":{"type":"string"},"model_config":{"type":"object"},"graph_document":{"type":"object"}},"required":["model_config"],"additionalProperties":True},
         },
         {

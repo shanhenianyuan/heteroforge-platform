@@ -62,6 +62,7 @@ def create_control_plane(db, run: AgentRun, session: AgentSession, assessment: d
             "safety_and_correctness_override_performance": True,
         },
         "budgets": budgets,
+        "rsi_resource_hub":hub_summary(db,session.project_id),
         "optimization_planning": {"allocator":"Global Optimization Budget Allocator",
             "objective":"weighted_request_p95_reduction","operator_approval":True,
             "budgets":budget_list(db,session.project_id) if session.project_id else []},
@@ -171,6 +172,7 @@ def overview(db, project_id: int | None = None) -> dict:
                       ("operator", "communication_context", "inference_flow", "task_scheduling")}
     return {
         "controller": CONTROLLER_VERSION,
+        "rsi_resource_hub":hub_summary(db,project_id),
         "optimization_budgets":budget_list(db,project_id) if project_id else [],
         "lanes": {"runtime": sum(json.loads(x.lane_states_json or "{}").get("runtime") in {"queued", "active", "running"} for x in rows),
                   "oversight": sum(json.loads(x.lane_states_json or "{}").get("oversight") in {"watching", "intervention"} for x in rows),
@@ -209,4 +211,13 @@ def budget_list(db,pid):
 
 def optimization_action(db,pid,args,read_only=False):
     from .optimization_budget import action
+    return action(db,pid,args,read_only)
+
+def hub_summary(db,pid):
+    from .resource_hub import summary
+    return summary(db,pid) if pid else None
+
+
+def resource_action(db,pid,args,read_only=False):
+    from .resource_hub import action
     return action(db,pid,args,read_only)

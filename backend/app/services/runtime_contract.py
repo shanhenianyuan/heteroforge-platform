@@ -3,8 +3,11 @@
 from typing import Literal, Annotated
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from .execution_atoms import digest
+from .state_ir import Manifest, compare
 
-Tag = Annotated[str, Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_.:/+-]+$")]
+Tag = Annotated[
+    str, Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_.:/+-]+$")
+]
 Hash = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
 
 
@@ -14,7 +17,14 @@ class Frozen(BaseModel):
 
 class Collective(Frozen):
     group: Tag
-    op: Literal["all_reduce", "all_gather", "reduce_scatter", "all_to_all", "broadcast", "barrier"]
+    op: Literal[
+        "all_reduce",
+        "all_gather",
+        "reduce_scatter",
+        "all_to_all",
+        "broadcast",
+        "barrier",
+    ]
     dtype: Tag
     count: int = Field(ge=0, le=2**48)
     reduction: Literal["sum", "max", "min", "none"] = "none"
@@ -44,10 +54,15 @@ class State(Frozen):
     scheduler: Hash
     shape: Hash
     graph: Literal["off", "cpu_plan", "cann_ri", "maca_graph"]
+    state_manifest: Manifest | None = Field(
+        default=None, exclude_if=lambda x: x is None
+    )
     collectives: list[Collective] = Field(max_length=512)
 
     @model_validator(mode="after")
     def valid(self):
+        if self.state_manifest and self.state_manifest.weights != self.weights:
+            raise ValueError("state weights mismatch")
         if self.graph not in (
             "off",
             {"cpu": "cpu_plan", "ascend": "cann_ri", "muxi": "maca_graph"}[self.vendor],
@@ -62,10 +77,13 @@ class State(Frozen):
 OWNERS = {
     "context": ("worker", ["vendor", "sdk", "driver", "architecture"]),
     "model": ("worker", ["weights", "context", "topology", "world"]),
-    "pool": ("worker", ["layout", "context", "model"]),
+    "pool": ("worker", ["layout", "context", "model", "state_manifest"]),
     "communicator": ("rank_group", ["context", "world", "topology", "collectives"]),
     "module": ("loader", ["abi", "kernel", "context"]),
-    "compute_graph": ("executor", ["module", "pool", "model", "communicator", "shape", "graph"]),
+    "compute_graph": (
+        "executor",
+        ["module", "pool", "model", "communicator", "shape", "graph"],
+    ),
     "dispatch": ("epoch", ["compute_graph", "scheduler"]),
     "kv": ("replay", ["pool", "dispatch"]),
 }
@@ -81,7 +99,7 @@ def closure(fields):
 
 def plan(old, new):
     a, b = old.model_dump(), new.model_dump()
-    changed = sorted(k for k in a if a[k] != b[k])
+    changed = sorted(k for k in a.keys() | b.keys() if a.get(k) != b.get(k))
     affected = closure(changed)
     cold = sorted(
         set(changed)
@@ -94,11 +112,14 @@ def plan(old, new):
             "world",
             "topology",
             "layout",
+            "state_manifest",
             "abi",
             "collectives",
             "graph",
         }
     )
+    if (old.state_manifest or new.state_manifest) and "kernel" in changed:
+        cold.append("state_reader_changed")
     if new.graph == "cann_ri" and "compute_graph" in affected:
         cold.append("unapproved_cann_capture")
     return dict(
@@ -106,7 +127,15 @@ def plan(old, new):
         changed=changed,
         rebuild_reasons=cold,
         invalidated=affected,
-        reset_every_replay=["requests", "kv", "scratch"],
+        state_check=compare(a["state_manifest"], b["state_manifest"], "hot")
+        if old.state_manifest and new.state_manifest
+        else None,
+        reset_every_replay=["requests", "kv", "scratch"]
+        + (
+            ["state:" + s.name for s in reversed(new.state_manifest.ordered())]
+            if new.state_manifest
+            else []
+        ),
         recapture="compute_graph" in affected and new.graph != "off",
         collective_digest=digest(b["collectives"]),
         target=digest(b),
@@ -115,12 +144,17 @@ def plan(old, new):
 
 
 def preview(before, after):
-    return {**plan(State.model_validate(before), State.model_validate(after)), "owners": OWNERS}
+    return {
+        **plan(State.model_validate(before), State.model_validate(after)),
+        "owners": OWNERS,
+    }
 
 
 def graph_key(state, bindings):
     # Local addresses/handle generations must be checked on their own rank, never compared between devices.
-    return digest([{k: v for k, v in state.model_dump().items() if k != "scheduler"}, bindings])
+    return digest(
+        [{k: v for k, v in state.model_dump().items() if k != "scheduler"}, bindings]
+    )
 
 
 def check_votes(state, rows, *, session, epoch, phase, revision, namespace, bindings):
@@ -133,7 +167,16 @@ def check_votes(state, rows, *, session, epoch, phase, revision, namespace, bind
             raise ValueError("bad rank")
         seen.add(rank)
         local = bindings[str(rank)]
-        if set(local) != {"context", "weights", "pool", "comm", "incarnation"} or not all(
+        expected_keys = {
+            "context",
+            "weights",
+            "pool",
+            "comm",
+            "incarnation",
+        }
+        if state.state_manifest:
+            expected_keys.add("state_allocations")
+        if set(local) != expected_keys or not all(
             isinstance(s, str) and s for s in local.values()
         ):
             raise ValueError("missing state identity")
@@ -151,6 +194,11 @@ def check_votes(state, rows, *, session, epoch, phase, revision, namespace, bind
             kv_entries=0,
             streams_idle=True,
         )
-        if any(k not in row or digest(row[k]) != digest(v) for k, v in required.items()):
+        if state.state_manifest:
+            required["state_manifest_hash"] = digest(state.state_manifest.model_dump())
+            required["state_entries"] = {s.name: 0 for s in state.state_manifest.slots}
+        if any(
+            k not in row or digest(row[k]) != digest(v) for k, v in required.items()
+        ):
             raise ValueError("rank state or fence mismatch")
     return digest(sorted(rows, key=lambda r: r["rank"]))

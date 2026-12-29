@@ -884,6 +884,18 @@ def model_intelligence_plan(body: dict[str, Any], db: Session = Depends(get_db))
         raise HTTPException(422, str(exc)) from exc
 
 
+@app.post("/api/profiles/state-ir")
+def state_ir_preview(body: dict[str, Any]):
+    from .services.state_ir import compare,transition
+    try:
+        if body.get("action")=="compare":
+            return compare(body["before"],body["after"],body["mode"])
+        if body.get("action")=="transition":
+            return transition(**body["step"])
+        raise ValueError("invalid state action")
+    except (ValueError,TypeError,KeyError,OverflowError) as exc:
+        raise HTTPException(422,str(exc))
+
 @app.post("/api/profiles/model-ir")
 def create_unified_model_ir(body: dict[str, Any]):
     from .services.model_hardware_profiles import build_unified_model_ir

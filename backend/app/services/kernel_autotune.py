@@ -64,7 +64,9 @@ def run_bounded_autotune(adapter, request: dict[str, Any]) -> dict[str, Any]:
             metrics=benchmark["metrics"]
             viable.append({"config":config,"correctness":correctness,"benchmark":benchmark,
                 "p50_us":float(metrics["p50_us"]),"p95_us":float(metrics["p95_us"])})
-            attempts.append({"index":index,"config":config,"status":"passed","p50_us":float(metrics["p50_us"])})
+            attempts.append({"index":index,"config":config,"status":"passed","p50_us":float(metrics["p50_us"]),
+                "p95_us":float(metrics["p95_us"]),"max_abs_error":correctness["max_abs_error"],
+                "max_rel_error":correctness["max_rel_error"]})
         except Exception as exc:
             attempts.append({"index":index,"config":config,"status":"rejected","reason":f"{type(exc).__name__}: {exc}"[:800]})
     if not viable:

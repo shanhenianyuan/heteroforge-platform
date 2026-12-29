@@ -1,6 +1,11 @@
+import FailureAtoms from "./FailureAtoms"
+import StateIR from "./StateIR"
+import {KernelFeedback} from "./DenseFeedback"
+import ResourceHub from "./ResourceHub"
 import { version as releaseVersion } from "../package.json"
 import HardwareContract from "./HardwareContract"
 import OptimizationBudget from "./OptimizationBudget"
+import ServingMonitor from "./ServingMonitor"
 import Workload from "./Workload"
 import { connectConversation, followTranscript } from './conversation'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -919,8 +924,10 @@ function EvolutionPanel({projects,selectedProject,hardware,serving=false}) {
       <Field label="目标硬件"><select className="hf-select" disabled={busy} value={device} onChange={e=>{setDevice(e.target.value);setDetail(null)}}><option value="">选择设备</option>{hardware.filter(h=>!h.is_demo).map(h=><option key={h.id} value={h.id}>{h.name} · {h.status}</option>)}</select></Field>
     </div>
     {project&&<HardwareContract key={project+'-'+device} device={device} call={call} execute={execute} busy={busy} receipts={state?.execution_receipts}/>}
+    {serving&&project&&<ServingMonitor key={"serving"+project} call={call}/>}
     {serving&&project&&<Workload key={"profile"+project} call={call}/>}
     {serving&&project&&<OptimizationBudget key={"budget"+project} call={call} execute={execute} busy={busy} refresh={refresh}/>}
+    {serving&&project&&<ResourceHub key={"hub"+project} call={call} execute={execute} busy={busy} specification={specification} refresh={refresh}/>}
     {serving&&project&&<DualEngine key={"dual"+project} call={call} execute={execute} busy={busy} history={state?.lab_report}/>}
     {serving&&project&&<OptimizationPlugins key={project} call={call} busy={busy} execute={execute} selected={pluginIds} onChange={ids=>{setPluginIds(ids);setDetail(null)}}/>}
     <details className="hf-tool-call"><summary>新建子图实验</summary>
@@ -1181,6 +1188,7 @@ function ProfilesIntelligencePage({setNotice,hardware=[]}) {
     <div className="agent-hero-strip"><div className="agent-mark"><Layers size={25}/></div><div><div className="hero-kicker">CROSS-MODEL · CROSS-COMPILER · CROSS-HARDWARE</div><h2>让能力画像成为 Agent 的决策输入</h2><p>统一模型 IR、FlagTree 全后端能力索引、Kernel 三级生成策略与真实硬件验证门槛。文档支持、设备探测和性能证据分层展示。</p></div><div className="agent-live"><span className="pulse-dot"/> PROFILE SERVICES</div></div>
     <div className="toolbar-row"><div className="profile-search" style={{maxWidth:440,flex:1}}><Search size={16}/><input placeholder="搜索硬件后端、厂商、工具链或模型" value={query} onChange={e=>setQuery(e.target.value)}/></div><Button variant="secondary" icon={busy?LoaderCircle:RefreshCw} disabled={busy} onClick={load}>刷新画像</Button></div>
     <div className="workload-options"><button className={tab==='hardware'?'active':''} onClick={()=>setTab('hardware')}>硬件能力画像 · {hardwareProfiles.length}</button><button className={tab==='models'?'active':''} onClick={()=>setTab('models')}>主流模型画像 · {modelProfiles.length}</button></div>
+    <StateIR api={api}/>
     {tab==='hardware'?<div className="dashboard-grid">
       <Panel title="FlagTree 后端目录" subtitle="覆盖已发布的硬件后端及编译目标变体；TileIR 单独标记为编译目标而非独立芯片。"><div className="table-wrap"><table><thead><tr><th>后端</th><th>类型</th><th>FlagTree 分支</th><th>Compiler / DSL</th><th>设备状态</th></tr></thead><tbody>{hardwareProfiles.map(x=><tr key={x.id} className={cx('clickable-row',selectedBackend===x.id&&'selected')} onClick={()=>selectHardware(x.id)}><td><strong>{x.name}</strong><small className="cell-sub">{x.id}</small></td><td>{x.kind||'Compiler Variant'}</td><td>{x.support?.branch||x.parent_backend||'—'}</td><td>{(x.toolchains||[]).join(' · ')||'—'}</td><td><Status status={x.runtime_adapter?.probe_status==='passed'?'success':'unverified'}>{x.runtime_adapter?.probe_status==='passed'?'已探测':'待设备探测'}</Status></td></tr>)}</tbody></table>{!hardwareProfiles.length&&<Empty icon={Cpu} title="没有匹配的硬件后端"/>}</div></Panel>
       <Panel title={hardwareDetail?.name||'硬件画像详情'} subtitle={`${hardwareDetail?.id||''} · ${hardwareDetail?.support?.status||''}`}>
@@ -1246,10 +1254,12 @@ function AdaptationPage({projects,hardware,selectedProject,setSelectedProject,st
   </div>
 }
 
-function KernelsPage({kernels,setNotice,refresh}) {
+function KernelsPage({kernels,setNotice,refresh,selectedProject,projects}) {
   const [show,setShow]=useState(false);const [selected,setSelected]=useState(null);const [form,setForm]=useState({name:'',operator:'RMSNorm',vendor:'Portable',hardware:'Any',language:'TileLang',dtype:'FP16',shape_profile:'',source_code:'// Add a validated vendor kernel implementation here.\n// This record is an asset scaffold; it is not compiled by the API service.',correctness:'unverified'})
   const add=async e=>{e.preventDefault();try{await api.createKernel(form);setShow(false);await refresh();setNotice({type:'success',text:'Kernel 资产已登记'})}catch(err){setNotice({type:'error',text:err.message})}}
   return <div className="content-stack"><div className="toolbar-row"><div className="toolbar-note"><Database size={15}/> 统一沉淀算子语义、源码、硬件范围、Shape 与正确性证据。</div><Button icon={Plus} onClick={()=>setShow(true)}>登记 Kernel 资产</Button></div><div className="kernel-grid">{kernels.map(k=><button className="kernel-card" key={k.id} onClick={()=>setSelected(k)}><div className="kernel-card-top"><span className="kernel-symbol"><Code2 size={19}/></span><Status status={k.correctness}/></div><div className="kernel-name">{k.name}</div><div className="kernel-op">{k.operator}</div><div className="kernel-tags"><span>{k.language}</span><span>{k.dtype}</span><span>{k.vendor}</span></div><div className="kernel-meta"><span><Cpu size={13}/>{k.hardware}</span><span>v{k.version}</span></div></button>)}</div>{!kernels.length&&<Empty icon={FileCode2} title="还没有 Kernel 资产"/>}
+    <Panel title="失败经验原子库" subtitle="最近 2000 条记录中展示最多 100 项经验 · 仅相同条件下独立复现的实验中枢候选降权"><FailureAtoms key={selectedProject} project={selectedProject} projects={projects} load={api.algorithmEvolution}/></Panel>
+    <Panel title="Kernel 分层评估" subtitle="最近 30 次试验 · 局部反馈用于选择下一轮实验，发布仍需独立验证"><KernelFeedback key={selectedProject} project={selectedProject} projects={projects} load={api.kernelFeedback}/></Panel>
     {selected&&<Modal title={selected.name} subtitle={`Kernel #${selected.id} · ${selected.operator}`} wide onClose={()=>setSelected(null)}><div className="kernel-detail-grid"><div className="detail-list"><div><span>实现语言</span><strong>{selected.language}</strong></div><div><span>目标硬件</span><strong>{selected.hardware}</strong></div><div><span>数据类型</span><strong>{selected.dtype}</strong></div><div><span>正确性状态</span><Status status={selected.correctness}/></div><div><span>Shape Profile</span><strong>{selected.shape_profile||'未定义'}</strong></div></div><div><div className="code-toolbar"><span>Source Preview</span><span>未经编译验证</span></div><pre className="code-output code-large">{selected.source_code||'No source attached.'}</pre></div></div></Modal>}
     {show&&<Modal title="登记 Kernel 资产" subtitle="登记可复用算子实现；平台不会在此操作中编译或执行源码。" onClose={()=>setShow(false)} wide><form className="form-stack" onSubmit={add}><div className="form-grid"><Field label="资产名称"><input required value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="例如：RMSNorm TileLang v1"/></Field><Field label="算子名称"><input required value={form.operator} onChange={e=>setForm({...form,operator:e.target.value})}/></Field></div><div className="form-grid"><Field label="厂商"><input value={form.vendor} onChange={e=>setForm({...form,vendor:e.target.value})}/></Field><Field label="硬件范围"><input value={form.hardware} onChange={e=>setForm({...form,hardware:e.target.value})}/></Field></div><div className="form-grid"><Field label="语言"><input value={form.language} onChange={e=>setForm({...form,language:e.target.value})}/></Field><Field label="数据类型"><input value={form.dtype} onChange={e=>setForm({...form,dtype:e.target.value})}/></Field></div><Field label="Shape Profile"><input value={form.shape_profile} onChange={e=>setForm({...form,shape_profile:e.target.value})}/></Field><Field label="源码 / 实现说明"><textarea rows="5" value={form.source_code} onChange={e=>setForm({...form,source_code:e.target.value})}/></Field><div className="form-actions"><Button variant="secondary" onClick={()=>setShow(false)}>取消</Button><Button type="submit">保存资产</Button></div></form></Modal>}
   </div>

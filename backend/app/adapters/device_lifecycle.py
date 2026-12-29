@@ -14,7 +14,11 @@ from ..services.runtime_contract import graph_key, plan, digest
 
 class DeviceSlot:
     def __init__(self, sdk, state, bindings, device, context, streams):
-        if state.vendor not in ("ascend", "muxi") or state.graph == "cann_ri" or not streams:
+        if (
+            state.vendor not in ("ascend", "muxi")
+            or state.graph == "cann_ri"
+            or not streams
+        ):
             raise ValueError("unsupported runtime or incomplete stream inventory")
         self.sdk = sdk
         self.state = state
@@ -30,6 +34,11 @@ class DeviceSlot:
         self.busy = False
         self.pending = None
         self.used = set()
+        self.manifest_hash = digest(state.model_dump().get("state_manifest"))
+        if state.state_manifest and not callable(
+            getattr(sdk, "reset_state_slots", None)
+        ):
+            raise ValueError("mixed state reset unavailable")
         self.capability = self.require_capability(state)
         self.sync()
 
@@ -53,7 +62,10 @@ class DeviceSlot:
             if (
                 op.op not in cap.collectives
                 or op.dtype not in cap.dtypes
-                or (op.reduction != "none" and not cap.features.get("reduce_" + op.reduction))
+                or (
+                    op.reduction != "none"
+                    and not cap.features.get("reduce_" + op.reduction)
+                )
             ):
                 raise ValueError("collective not supported on device")
         decision = graph_choice(
@@ -95,12 +107,28 @@ class DeviceSlot:
     @contextmanager
     def operation(self):
         try:
+            if (
+                digest(self.state.model_dump().get("state_manifest"))
+                != self.manifest_hash
+            ):
+                raise RuntimeError("state manifest drift")
             self.sync()
             yield
             self.sync()
         except BaseException:
             self.failed = True
             raise
+
+    def reset_slots(self):
+        self.sdk.reset_requests_and_kv()
+        m = self.state.state_manifest
+        if m:
+            order = [s.name for s in reversed(m.ordered())]
+            if (
+                self.sdk.reset_state_slots(order, self.manifest_hash)
+                != self.manifest_hash
+            ):
+                raise RuntimeError("mixed state reset not acknowledged")
 
     def stage(self, target, path):
         """Worker-local approved binary. No launches until the group's ready vote."""
@@ -132,7 +160,9 @@ class DeviceSlot:
                     out.flush()
                     fcntl.fcntl(
                         fd,
-                        getattr(fcntl, "F_ADD_SEALS", 1033),  # Linux UAPI, some CPython builds omit the names
+                        getattr(
+                            fcntl, "F_ADD_SEALS", 1033
+                        ),  # Linux UAPI, some CPython builds omit the names
                         0x0F,  # WRITE | SHRINK | GROW | SEAL
                     )
                     loader = (
@@ -147,11 +177,13 @@ class DeviceSlot:
             self.active = self.modules[target.kernel]
             self.state = target
             if target.graph == "maca_graph" and self.graph is None:
-                executable, source = self.sdk.capture_maca(self.active, target.model_dump())
+                executable, source = self.sdk.capture_maca(
+                    self.active, target.model_dump()
+                )
                 if executable is None or source is None:
                     raise RuntimeError("failed capture")
                 self.graph = (key, executable, source)
-            self.sdk.reset_requests_and_kv()
+            self.reset_slots()
             return key if self.graph else None
 
     def observe(self, ticket, rank):
@@ -170,7 +202,19 @@ class DeviceSlot:
                 if ticket["namespace"] in self.used:
                     raise RuntimeError("replayed namespace")
                 self.pending = (digest(ticket), rank)
+            extra = {}
+            if self.state.state_manifest:
+                entries = observed.get("state_entries")
+                expected = {s.name: 0 for s in self.state.state_manifest.slots}
+                if observed.get("state_manifest_hash") != self.manifest_hash or digest(
+                    entries
+                ) != digest(expected):
+                    raise RuntimeError("unverified or dirty state slots")
+                extra = dict(
+                    state_entries=dict(entries), state_manifest_hash=self.manifest_hash
+                )
             return dict(
+                **extra,
                 rank=rank,
                 session=ticket["session"],
                 epoch=ticket["epoch"],
@@ -201,13 +245,18 @@ class DeviceSlot:
             rows = permit["votes"]
             bindings = {str(r["rank"]): r["bindings"] for r in rows}
             if (
-                check_votes(self.state, rows, bindings=bindings, **ticket) != permit["proof"]
+                check_votes(self.state, rows, bindings=bindings, **ticket)
+                != permit["proof"]
                 or row not in rows
             ):
                 raise RuntimeError("invalid group permit")
             self.busy = True
             try:
-                return list(self.sdk.replay(requests, self.active, self.graph[1] if self.graph else None))
+                return list(
+                    self.sdk.replay(
+                        requests, self.active, self.graph[1] if self.graph else None
+                    )
+                )
             finally:
                 self.busy = False
 
@@ -254,8 +303,13 @@ class DeviceGroup:
             raise RuntimeError("retired group")
         pool = ThreadPoolExecutor(max_workers=len(self.endpoints))
         try:
-            jobs = [pool.submit(endpoint, method, payload, self.timeout_s) for endpoint in self.endpoints]
-            done, waiting = wait(jobs, timeout=self.timeout_s, return_when=FIRST_EXCEPTION)
+            jobs = [
+                pool.submit(endpoint, method, payload, self.timeout_s)
+                for endpoint in self.endpoints
+            ]
+            done, waiting = wait(
+                jobs, timeout=self.timeout_s, return_when=FIRST_EXCEPTION
+            )
             for job in done:
                 job.result()
             if waiting:
@@ -345,7 +399,10 @@ class DeviceEndpoint:
         elif method == "vote":
             t = payload["ticket"]
             state, path = self.registry[t["revision"]]
-            if state.model_dump() != payload["contract"] or d.sdk.current_revision() != t["revision"]:
+            if (
+                state.model_dump() != payload["contract"]
+                or d.sdk.current_revision() != t["revision"]
+            ):
                 raise ValueError("unapproved revision")
             if t["phase"] == "committed":
                 d.stage(state, path)
@@ -360,6 +417,6 @@ class DeviceEndpoint:
             d.pending = None
             with d.operation():
                 if method == "reset":
-                    d.sdk.reset_requests_and_kv()
+                    d.reset_slots()
         else:
             raise ValueError("unknown operation")

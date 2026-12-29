@@ -733,6 +733,12 @@ def action(db, args, scope=None, read_only=False):
     pid = positive_id(args.get("project_id", scope), "project_id")
     if scope is not None and scope != pid:
         raise ValueError("project scope mismatch")
+    if isinstance(op,str) and op.startswith("monitor_"):
+        from .serving_monitor import action as monitor_action
+        return monitor_action(db,pid,args,read_only)
+    if isinstance(op, str) and op.startswith("hub_"):
+        from ..agent_kernel.super_agent import resource_action
+        return resource_action(db,pid,args,read_only)
     if isinstance(op, str) and op.startswith("budget_"):
         from ..agent_kernel.super_agent import optimization_action
 
@@ -747,6 +753,15 @@ def action(db, args, scope=None, read_only=False):
         if op == "workload_streams":
             return streams(db, pid)
         return profile(db, pid, args["stream"], args.get("seconds", 300))
+    if op=="failure_atoms":
+        from .failure_atoms import library
+        return library(db,pid)
+    if op=="state_compare":
+        from .state_ir import compare
+        return compare(args["before"],args["after"],args["mode"])
+    if op=="state_transition":
+        from .state_ir import transition
+        return transition(**args["step"])
     if op == "runtime_contract":
         from .runtime_contract import preview
 
@@ -776,6 +791,7 @@ def action(db, args, scope=None, read_only=False):
                 "unit": json.loads(r.plan_json)["unit"]["nodes"],
                 "experiment": json.loads(r.plan_json)["experiment"],
                 "round_size": json.loads(r.plan_json)["round_size"],
+                "hub_eligible": "runtime_space" in json.loads(r.plan_json) and not json.loads(r.plan_json)["runtime_space"].get("plugins"),
                 "budget_eligible": r.id not in managed
                 and not json.loads(r.rounds_json)
                 and "runtime_space" in json.loads(r.plan_json),

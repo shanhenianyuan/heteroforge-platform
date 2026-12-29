@@ -1118,3 +1118,53 @@ class BudgetMember(Base):
     __tablename__ = "optimization_budget_members"
     run_id: Mapped[int] = mapped_column(ForeignKey("algorithm_evolution_runs.id"),primary_key=True)
     budget_id: Mapped[int] = mapped_column(ForeignKey("optimization_budgets.id"),index=True)
+
+
+class ExperimentHub(Base):
+    """One active, bounded experiment campaign per project. Preserve closed journals."""
+    __tablename__ = "rsi_experiment_hubs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id"), index=True)
+    active_project: Mapped[int | None] = mapped_column(unique=True)
+    journal: Mapped[str] = mapped_column(Text)
+    revision: Mapped[int] = mapped_column(default=1)
+    __mapper_args__ = {"version_id_col": revision}
+
+
+class ExperimentDevice(Base):
+    __tablename__ = "rsi_experiment_devices"
+    device: Mapped[str] = mapped_column(String(144), primary_key=True)
+    owner: Mapped[str] = mapped_column(String(64))
+    hub_id: Mapped[int] = mapped_column(ForeignKey("rsi_experiment_hubs.id"), index=True)
+    state: Mapped[str] = mapped_column(Text)
+    revision: Mapped[int] = mapped_column(default=1)
+    __mapper_args__ = {"version_id_col": revision}
+
+class ServingMonitor(Base):
+    __tablename__ = "serving_monitors"
+    __table_args__ = (UniqueConstraint("project_id","name"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id"),index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    config: Mapped[str] = mapped_column(Text)
+    history: Mapped[str] = mapped_column(Text,default="[]")
+    due: Mapped[float] = mapped_column(Float,default=0,index=True)
+    revision: Mapped[int] = mapped_column(default=1)
+    __mapper_args__ = {"version_id_col": revision}
+
+class FailureObservation(Base):
+    """Append-only outcome of one hardware attempt or fenced lab ticket."""
+    __tablename__ = "failure_observations"
+    __table_args__ = (
+        UniqueConstraint("project_id", "source"),
+        Index("ix_failure_scope", "project_id", "scope", "id"),
+        Index("ix_failure_recent", "project_id", "id"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id",ondelete="CASCADE"))
+    scope: Mapped[str] = mapped_column(String(64))
+    source: Mapped[str] = mapped_column(String(150))
+    kind: Mapped[str] = mapped_column(String(32))
+    payload: Mapped[str] = mapped_column(Text)
+    checksum: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=now_utc)

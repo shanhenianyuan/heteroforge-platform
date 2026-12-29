@@ -1,0 +1,2321 @@
+{
+  "hub_id": 1,
+  "revision": 10,
+  "active": true,
+  "remaining": {
+    "tokens": 0,
+    "gpu_ms": 0,
+    "wall_ms": 238328
+  },
+  "devices": [
+    {
+      "device": "cpu:reference",
+      "revision": 8,
+      "last_run": 1,
+      "status": "idle",
+      "warm": "06a80f8a5fc98873b8f28624576d21170b42c6b620f6f9ca83cc399a3a818c5d"
+    }
+  ],
+  "cpu_ms": 1605,
+  "deadline": 1798183673668,
+  "events": [],
+  "gpu_ms": 0,
+  "heads": {
+    "1": "66c794eec5fd9702989efef83a5c89559e466fd3d42e7c56ecf360d221692895"
+  },
+  "limits": {
+    "budget_id": null,
+    "gpu_ms": 0,
+    "parallel_agents": 4,
+    "parallel_verifiers": 1,
+    "runs": [
+      1
+    ],
+    "tokens": 0,
+    "trial_seconds": 45,
+    "wall_seconds": 240
+  },
+  "snapshots": {
+    "66c794eec5fd9702989efef83a5c89559e466fd3d42e7c56ecf360d221692895": {
+      "at": 1798183433668,
+      "option": null,
+      "parent": null,
+      "plan": "3b2f45a7261ec4ad2f608e8fa9056ca4c75304ab4f741358f2f763df87b560f7",
+      "ratio": 1.0,
+      "run_id": 1
+    }
+  },
+  "started": 1798183433668,
+  "tokens": 0,
+  "weights": {
+    "1": 0.0
+  },
+  "jobs": {
+    "2511d565dae2b4c8a5ec40329e2f0034": {
+      "agent": "engine-builder",
+      "assembly_lock": "0cf84ec863ac426c28210571868c5e3228d43fc668d5a50fae5a8bf9d89a43ba",
+      "cards": 0,
+      "created": 1798183433688,
+      "device": "cpu:reference",
+      "devices": [
+        "cpu:reference"
+      ],
+      "elapsed_ms": 371,
+      "evidence": "62c9f3e9f755ce5a96a04874cbe9d1f2be8823989f6f52eee246cc8db60fd671",
+      "expires": 1798183479308,
+      "finished": 1798183434679,
+      "hold": 0,
+      "option": "b15a2e8d7780d34d5dcf0e66044161627523f8667400bd89bbab9dc035d441f9",
+      "parent": "66c794eec5fd9702989efef83a5c89559e466fd3d42e7c56ecf360d221692895",
+      "priority": 79,
+      "queued": 1798183433688,
+      "ratio": 0.04679747249364467,
+      "request": "861a021bd8d1f6db8d189b569bc0c36a2395afdbea05de1adc3bf782057d30d7",
+      "reserved": 0,
+      "run_id": 1,
+      "start": 1798183434308,
+      "state": "verified",
+      "target": {
+        "backend": "cpu",
+        "engine": "cpu-linear",
+        "hardware_id": 1,
+        "inventory": "07f2ddbc0d4e5cafddc52ce20d7ef33d71cea5ecbef9451d334283f63c30c61c",
+        "model": "68c5a6d3a3f3098b52b371ed971b449dfbc5ad601056b9db49b97498546089cb",
+        "trace": "9d023937dedcd31a4aa7bc984007215f5ebff57a4a3f375221d72410ff1081b6",
+        "version": "1"
+      },
+      "tokens": 0,
+      "warm": true
+    },
+    "68410c5a476c9a0c79a6327e739c73a7": {
+      "agent": "engine-builder",
+      "assembly_lock": "7fb1ffc7cec78ba2b3f6f2cfa89016acb0bed962519d5a102f28fdfd1453d3f6",
+      "cards": 0,
+      "created": 1798183433688,
+      "device": "cpu:reference",
+      "devices": [
+        "cpu:reference"
+      ],
+      "elapsed_ms": 303,
+      "evidence": "d23180eec9bca6bce5d5c39bb51850552c095361668e6333857cd6b58bf471f2",
+      "expires": 1798183480033,
+      "finished": 1798183435336,
+      "hold": 0,
+      "option": "5f11f32f9afdd9ddd0e83a8a004bd35938120892abbb34816e5ebe25787a7694",
+      "parent": "66c794eec5fd9702989efef83a5c89559e466fd3d42e7c56ecf360d221692895",
+      "priority": 77,
+      "queued": 1798183433688,
+      "ratio": 0.06369584219733315,
+      "request": "41b0fbf5fce730c793b70ca17d8d8f151d27474a3bc65f13c14b617e63855e50",
+      "reserved": 0,
+      "run_id": 1,
+      "start": 1798183435033,
+      "state": "verified",
+      "target": {
+        "backend": "cpu",
+        "engine": "cpu-linear",
+        "hardware_id": 1,
+        "inventory": "07f2ddbc0d4e5cafddc52ce20d7ef33d71cea5ecbef9451d334283f63c30c61c",
+        "model": "68c5a6d3a3f3098b52b371ed971b449dfbc5ad601056b9db49b97498546089cb",
+        "trace": "9d023937dedcd31a4aa7bc984007215f5ebff57a4a3f375221d72410ff1081b6",
+        "version": "1"
+      },
+      "tokens": 0,
+      "warm": true
+    },
+    "92a53f4a0f062317ff4911409dd8a023": {
+      "agent": "engine-builder",
+      "assembly_lock": "a23dd4cf75fe113195a8ff0a2fc2cccb49c4465bd25aa8f65f39951f81f1bb81",
+      "cards": 0,
+      "created": 1798183433688,
+      "device": "cpu:reference",
+      "devices": [
+        "cpu:reference"
+      ],
+      "elapsed_ms": 346,
+      "evidence": "ee90c4c7d9a011607a5d1e15475c2e19814bb3cd231bf2fe6b69a8cac50dad3d",
+      "expires": 1798183479683,
+      "finished": 1798183435029,
+      "hold": 0,
+      "option": "563177ea48c936176d8b2fb9e6c03e6038520ce10f1056d359336435b25c44cc",
+      "parent": "66c794eec5fd9702989efef83a5c89559e466fd3d42e7c56ecf360d221692895",
+      "priority": 78,
+      "queued": 1798183433688,
+      "ratio": 0.12938390452669754,
+      "request": "5da29fb6142d701cf8065495c716a03921703c878d349cc95ca8542397d423f1",
+      "reserved": 0,
+      "run_id": 1,
+      "start": 1798183434683,
+      "state": "verified",
+      "target": {
+        "backend": "cpu",
+        "engine": "cpu-linear",
+        "hardware_id": 1,
+        "inventory": "07f2ddbc0d4e5cafddc52ce20d7ef33d71cea5ecbef9451d334283f63c30c61c",
+        "model": "68c5a6d3a3f3098b52b371ed971b449dfbc5ad601056b9db49b97498546089cb",
+        "trace": "9d023937dedcd31a4aa7bc984007215f5ebff57a4a3f375221d72410ff1081b6",
+        "version": "1"
+      },
+      "tokens": 0,
+      "warm": true
+    },
+    "dfaa1ff044b19595b75bd82e08548c71": {
+      "agent": "engine-builder",
+      "assembly_lock": "a79f8995f0e1f8fb06bda7f19046422ea809e90e4c1fe2056d88061ee62008d1",
+      "cards": 0,
+      "created": 1798183433688,
+      "device": "cpu:reference",
+      "devices": [
+        "cpu:reference"
+      ],
+      "elapsed_ms": 585,
+      "evidence": "cb88f3f1e902b539e2c9f43b12ca974bf51c07c08cdf44cf2e86e7f281d3fba0",
+      "expires": 1798183478716,
+      "finished": 1798183434301,
+      "hold": 0,
+      "option": "7e251b9fc530e3a035fd479339e5a7eacf5d9a7489e96133ac1dde6c67c8503d",
+      "parent": "66c794eec5fd9702989efef83a5c89559e466fd3d42e7c56ecf360d221692895",
+      "priority": 80,
+      "queued": 1798183433688,
+      "ratio": 0.020644635564481793,
+      "request": "07490b4587a9647f3923f6fbf3650406eb37c4ff833ef4d85197925990ceefa4",
+      "reserved": 0,
+      "run_id": 1,
+      "start": 1798183433716,
+      "state": "verified",
+      "target": {
+        "backend": "cpu",
+        "engine": "cpu-linear",
+        "hardware_id": 1,
+        "inventory": "07f2ddbc0d4e5cafddc52ce20d7ef33d71cea5ecbef9451d334283f63c30c61c",
+        "model": "68c5a6d3a3f3098b52b371ed971b449dfbc5ad601056b9db49b97498546089cb",
+        "trace": "9d023937dedcd31a4aa7bc984007215f5ebff57a4a3f375221d72410ff1081b6",
+        "version": "1"
+      },
+      "tokens": 0,
+      "warm": false
+    }
+  },
+  "production_authorized": false,
+  "requires_cold_validation": true,
+  "assembly_plan": {
+    "plan": "99134303bb2fa66719f526bf5098a64aa0f000297c4bff8e055364151173cdda",
+    "workload": {
+      "count": 24,
+      "span_ms": 1.0,
+      "max_context": 29,
+      "max_prompt": 21,
+      "priorities": 3,
+      "prefix_repeats": 20,
+      "output_tokens": 156
+    },
+    "unit": "499c67ee40f91131304b8d25e9e63b8b98b4a2900f36de2b5b98f242bbb327af",
+    "choices": [
+      {
+        "option": "7e251b9fc530e3a035fd479339e5a7eacf5d9a7489e96133ac1dde6c67c8503d",
+        "choice": {
+          "recipe": {
+            "args": {
+              "batch": 16,
+              "chunk": 0,
+              "components": [
+                "continuous",
+                "cpu",
+                "dynamic_batch",
+                "eager",
+                "full",
+                "prefix",
+                "priority",
+                "profiler",
+                "retry",
+                "rolling_state",
+                "slo",
+                "trace"
+              ],
+              "dp": 1,
+              "pp": 1,
+              "tp": 1
+            },
+            "backend": "cpu",
+            "batch": 16,
+            "chunk": 0,
+            "components": [
+              "continuous",
+              "cpu",
+              "dynamic_batch",
+              "eager",
+              "full",
+              "prefix",
+              "priority",
+              "profiler",
+              "retry",
+              "rolling_state",
+              "slo",
+              "trace"
+            ],
+            "dp": 1,
+            "draft_hash": null,
+            "engine": "cpu-linear",
+            "inventory_hash": "07f2ddbc0d4e5cafddc52ce20d7ef33d71cea5ecbef9451d334283f63c30c61c",
+            "pp": 1,
+            "profile_hash": "cfc61884aa5e5db73ada9de774b63c9807a675daf15dbdb900f00f94e1ee6aca",
+            "tp": 1,
+            "version": "1"
+          },
+          "tile": 32
+        },
+        "prior": 4.666666666666667,
+        "factors": {
+          "batch": 0.6666666666666666,
+          "prefix": 1.0,
+          "priority": 1.0,
+          "prefill": 1.0,
+          "device": 1.0
+        },
+        "assembly": {
+          "abi": "hf.engine/1",
+          "root": "dispatch",
+          "units": [
+            {
+              "name": "device",
+              "package": "device.cpu",
+              "version": "1",
+              "kind": "state",
+              "depends": {},
+              "parameters": {
+                "fingerprint": "4759d901ce905b48c99b8e1fb8c9dea007a2d85d888fd3bbf6e78af7e4d98365",
+                "inventory": "07f2ddbc0d4e5cafddc52ce20d7ef33d71cea5ecbef9451d334283f63c30c61c",
+                "parallel": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              "abi": "hf.engine/1",
+              "id": "0758c1919caf70b93fc2051882a1825eae500b299dc151d4b48cd49b1c123ec8"
+            },
+            {
+              "name": "weights",
+              "package": "model.weights",
+              "version": "1",
+              "kind": "state",
+              "depends": {
+                "device": "0758c1919caf70b93fc2051882a1825eae500b299dc151d4b48cd49b1c123ec8"
+              },
+              "parameters": {
+                "model": "68c5a6d3a3f3098b52b371ed971b449dfbc5ad601056b9db49b97498546089cb",
+                "shape": [
+                  16,
+                  128,
+                  32
+                ]
+              },
+              "abi": "hf.engine/1",
+              "id": "843aa0f6b19897a435c1cabc423a15825356d9f7b4b91a5b4e88eab1ee55ffcb"
+            },
+            {
+              "name": "pool",
+              "package": "memory.rolling",
+              "version": "1",
+              "kind": "state",
+              "depends": {
+                "weights": "843aa0f6b19897a435c1cabc423a15825356d9f7b4b91a5b4e88eab1ee55ffcb"
+              },
+              "parameters": {
+                "layout": [
+                  "rolling_state"
+                ]
+              },
+              "abi": "hf.engine/1",
+              "id": "9358c5678b8aab16bcfc6373726f7511e86e094cd87a4e192ebab39dc8f209ca"
+            },
+            {
+              "name": "cache",
+              "package": "kv.prefix",
+              "version": "1",
+              "kind": "logic",
+              "depends": {
+                "pool": "9358c5678b8aab16bcfc6373726f7511e86e094cd87a4e192ebab39dc8f209ca"
+              },
+              "parameters": {},
+              "abi": "hf.engine/1",
+              "id": "d43c131435d4cc756e335ca868e1dbf9192e7433c2a3917231be45db0a0e1f92"
+            },
+            {
+              "name": "kernel",
+              "package": "kernel.cpu",
+              "version": "kernel-engineer/1",
+              "kind": "logic",
+              "depends": {
+                "device": "0758c1919caf70b93fc2051882a1825eae500b299dc151d4b48cd49b1c123ec8"
+              },
+              "parameters": {
+                "source_hash": "020454bf4d952447ab7d8203071c3d58f50f40db31e29a2f29f576b8bd994990",
+                "tile": 32,
+                "language": "c11"
+              },
+              "abi": "hf.engine/1",
+              "id": "421dfba03959ffa9d129d14ba40f99cbd01af9cc2dd0677a2da6f3709af1925f"
+            },
+            {
+              "name": "graph",
+              "package": "execution.eager",
+              "version": "1",
+              "kind": "logic",
+              "depends": {
+                "kernel": "421dfba03959ffa9d129d14ba40f99cbd01af9cc2dd0677a2da6f3709af1925f",
+                "pool": "9358c5678b8aab16bcfc6373726f7511e86e094cd87a4e192ebab39dc8f209ca"
+              },
+              "parameters": {
+                "batch": 16,
+                "chunk": 0
+              },
+              "abi": "hf.engine/1",
+              "id": "a6833a4955c3030543a4404fc59f582a5cf9f002fb75a8971bde00b10d448331"
+            },
+            {
+              "name": "decode",
+              "package": "decode.greedy",
+              "version": "1",
+              "kind": "logic",
+              "depends": {
+                "graph": "a6833a4955c3030543a4404fc59f582a5cf9f002fb75a8971bde00b10d448331"
+              },
+              "parameters": {
+                "draft": null
+              },
+              "abi": "hf.engine/1",
+              "id": "f47168aa84eef20a9335d9258d459e6b57bb2c38a56ac6b24659f1f0c3f6b4aa"
+            },
+            {
+              "name": "prefill",
+              "package": "prefill.full",
+              "version": "1",
+              "kind": "logic",
+              "depends": {},
+              "parameters": {
+                "chunk": 0
+              },
+              "abi": "hf.engine/1",
+              "id": "dc23e39a928755ec4f8494184dc04bf779dd2cb7ef293d8bf0bd71555cc5dcd8"
+            },
+            {
+              "name": "scheduler",
+              "package": "schedule.priority",
+              "version": "1",
+              "kind": "logic",
+              "depends": {},
+              "parameters": {
+                "batch": 16,
+                "continuous": true
+              },
+              "abi": "hf.engine/1",
+              "id": "27b9adbc5e6102ee22e1ad85e361569ae70e7f515d48b5382b33a75e181bef52"
+            },
+            {
+              "name": "dispatch",
+              "package": "engine.cpu-linear",
+              "version": "1",
+              "kind": "logic",
+              "depends": {
+                "cache": "d43c131435d4cc756e335ca868e1dbf9192e7433c2a3917231be45db0a0e1f92",
+                "decode": "f47168aa84eef20a9335d9258d459e6b57bb2c38a56ac6b24659f1f0c3f6b4aa",
+                "prefill": "dc23e39a928755ec4f8494184dc04bf779dd2cb7ef293d8bf0bd71555cc5dcd8",
+                "scheduler": "27b9adbc5e6102ee22e1ad85e361569ae70e7f515d48b5382b33a75e181bef52"
+              },
+              "parameters": {
+                "recipe": "89cf476fa4af21cdf79a13dfc8e57f1706a873aecf199ab1499a28a0ca73d115",
+                "trace": "9d023937dedcd31a4aa7bc984007215f5ebff57a4a3f375221d72410ff1081b6",
+                "plugins": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                "retry": true
+              },
+              "abi": "hf.engine/1",
+              "id": "2b082b3da7fdbf55663ca70ac1cf8edabd6e45fc4e64001bd6c1ca35098022fd"
+            }
+          ],
+          "lock": "a79f8995f0e1f8fb06bda7f19046422ea809e90e4c1fe2056d88061ee62008d1"
+        },
+        "needs": "compile_or_reuse"
+      },
+      {
+        "option": "b15a2e8d7780d34d5dcf0e66044161627523f8667400bd89bbab9dc035d441f9",
+        "choice": {
+          "recipe": {
+            "args": {
+              "batch": 8,
+              "chunk": 0,
+              "components": [
+                "continuous",
+                "cpu",
+                "dynamic_batch",
+                "eager",
+                "full",
+                "prefix",
+                "priority",
+                "profiler",
+                "retry",
+                "rolling_state",
+                "slo",
+                "trace"
+              ],
+              "dp": 1,
+              "pp": 1,
+              "tp": 1
+            },
+            "backend": "cpu",
+            "batch": 8,
+            "chunk": 0,
+            "components": [
+              "continuous",
+              "cpu",
+              "dynamic_batch",
+              "eager",
+              "full",
+              "prefix",
+              "priority",
+              "profiler",
+              "retry",
+              "rolling_state",
+              "slo",
+              "trace"
+            ],
+            "dp": 1,
+            "draft_hash": null,
+            "engine": "cpu-linear",
+            "inventory_hash": "07f2ddbc0d4e5cafddc52ce20d7ef33d71cea5ecbef9451d334283f63c30c61c",
+            "pp": 1,
+            "profile_hash": "cfc61884aa5e5db73ada9de774b63c9807a675daf15dbdb900f00f94e1ee6aca",
+            "tp": 1,
+            "version": "1"
+          },
+          "tile": 32
+        },
+        "prior": 4.333333333333333,
+        "factors": {
+          "batch": 0.3333333333333333,
+          "prefix": 1.0,
+          "priority": 1.0,
+          "prefill": 1.0,
+          "device": 1.0
+        },
+        "assembly": {
+          "abi": "hf.engine/1",
+          "root": "dispatch",
+          "units": [
+            {
+              "name": "device",
+              "package": "device.cpu",
+              "version": "1",
+              "kind": "state",
+              "depends": {},
+              "parameters": {
+                "fingerprint": "4759d901ce905b48c99b8e1fb8c9dea007a2d85d888fd3bbf6e78af7e4d98365",
+                "inventory": "07f2ddbc0d4e5cafddc52ce20d7ef33d71cea5ecbef9451d334283f63c30c61c",
+                "parallel": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              "abi": "hf.engine/1",
+              "id": "0758c1919caf70b93fc2051882a1825eae500b299dc151d4b48cd49b1c123ec8"
+            },
+            {
+              "name": "weights",
+              "package": "model.weights",
+              "version": "1",
+              "kind": "state",
+              "depends": {
+                "device": "0758c1919caf70b93fc2051882a1825eae500b299dc151d4b48cd49b1c123ec8"
+              },
+              "parameters": {
+                "model": "68c5a6d3a3f3098b52b371ed971b449dfbc5ad601056b9db49b97498546089cb",
+                "shape": [
+                  16,
+                  128,
+                  32
+                ]
+              },
+              "abi": "hf.engine/1",
+              "id": "843aa0f6b19897a435c1cabc423a15825356d9f7b4b91a5b4e88eab1ee55ffcb"
+            },
+            {
+              "name": "pool",
+              "package": "memory.rolling",
+              "version": "1",
+              "kind": "state",
+              "depends": {
+                "weights": "843aa0f6b19897a435c1cabc423a15825356d9f7b4b91a5b4e88eab1ee55ffcb"
+              },
+              "parameters": {
+                "layout": [
+                  "rolling_state"
+                ]
+              },
+              "abi": "hf.engine/1",
+              "id": "9358c5678b8aab16bcfc6373726f7511e86e094cd87a4e192ebab39dc8f209ca"
+            },
+            {
+              "name": "cache",
+              "package": "kv.prefix",
+              "version": "1",
+              "kind": "logic",
+              "depends": {
+                "pool": "9358c5678b8aab16bcfc6373726f7511e86e094cd87a4e192ebab39dc8f209ca"
+              },
+              "parameters": {},
+              "abi": "hf.engine/1",
+              "id": "d43c131435d4cc756e335ca868e1dbf9192e7433c2a3917231be45db0a0e1f92"
+            },
+            {
+              "name": "kernel",
+              "package": "kernel.cpu",
+              "version": "kernel-engineer/1",
+              "kind": "logic",
+              "depends": {
+                "device": "0758c1919caf70b93fc2051882a1825eae500b299dc151d4b48cd49b1c123ec8"
+              },
+              "parameters": {
+                "source_hash": "020454bf4d952447ab7d8203071c3d58f50f40db31e29a2f29f576b8bd994990",
+                "tile": 32,
+                "language": "c11"
+              },
+              "abi": "hf.engine/1",
+              "id": "421dfba03959ffa9d129d14ba40f99cbd01af9cc2dd0677a2da6f3709af1925f"
+            },
+            {
+              "name": "graph",
+              "package": "execution.eager",
+              "version": "1",
+              "kind": "logic",
+              "depends": {
+                "kernel": "421dfba03959ffa9d129d14ba40f99cbd01af9cc2dd0677a2da6f3709af1925f",
+                "pool": "9358c5678b8aab16bcfc6373726f7511e86e094cd87a4e192ebab39dc8f209ca"
+              },
+              "parameters": {
+                "batch": 8,
+                "chunk": 0
+              },
+              "abi": "hf.engine/1",
+              "id": "5fc66062b14c026e7d1fa28ce9df421cf4a6bfdd54b22defcf3675c5f4b86d1f"
+            },
+            {
+              "name": "decode",
+              "package": "decode.greedy",
+              "version": "1",
+              "kind": "logic",
+              "depends": {
+                "graph": "5fc66062b14c026e7d1fa28ce9df421cf4a6bfdd54b22defcf3675c5f4b86d1f"
+              },
+              "parameters": {
+                "draft": null
+              },
+              "abi": "hf.engine/1",
+              "id": "553118a50a980c11fe329724ec46792394ad062d751d1f6bdbead829ed9c7915"
+            },
+            {
+              "name": "prefill",
+              "package": "prefill.full",
+              "version": "1",
+              "kind": "logic",
+              "depends": {},
+              "parameters": {
+                "chunk": 0
+              },
+              "abi": "hf.engine/1",
+              "id": "dc23e39a928755ec4f8494184dc04bf779dd2cb7ef293d8bf0bd71555cc5dcd8"
+            },
+            {
+              "name": "scheduler",
+              "package": "schedule.priority",
+              "version": "1",
+              "kind": "logic",
+              "depends": {},
+              "parameters": {
+                "batch": 8,
+                "continuous": true
+              },
+              "abi": "hf.engine/1",
+              "id": "4522f3eb72f74c3b0ef74faadd9a477a6939d6b4eb50c0a32bca894df572f6fe"
+            },
+            {
+              "name": "dispatch",
+              "package": "engine.cpu-linear",
+              "version": "1",
+              "kind": "logic",
+              "depends": {
+                "cache": "d43c131435d4cc756e335ca868e1dbf9192e7433c2a3917231be45db0a0e1f92",
+                "decode": "553118a50a980c11fe329724ec46792394ad062d751d1f6bdbead829ed9c7915",
+                "prefill": "dc23e39a928755ec4f8494184dc04bf779dd2cb7ef293d8bf0bd71555cc5dcd8",
+                "scheduler": "4522f3eb72f74c3b0ef74faadd9a477a6939d6b4eb50c0a32bca894df572f6fe"
+              },
+              "parameters": {
+                "recipe": "ef80de281268a3937e166e1cfddf9dd287502d9345bde1847a42ca4496df404b",
+                "trace": "9d023937dedcd31a4aa7bc984007215f5ebff57a4a3f375221d72410ff1081b6",
+                "plugins": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                "retry": true
+              },
+              "abi": "hf.engine/1",
+              "id": "970b336290d0292381b2bd2d0376e5e40dc49cfd422f6ecc9354f2f6549fdba3"
+            }
+          ],
+          "lock": "0cf84ec863ac426c28210571868c5e3228d43fc668d5a50fae5a8bf9d89a43ba"
+        },
+        "needs": "compile_or_reuse"
+      },
+      {
+        "option": "563177ea48c936176d8b2fb9e6c03e6038520ce10f1056d359336435b25c44cc",
+        "choice": {
+          "recipe": {
+            "args": {
+              "batch": 1,
+              "chunk": 0,
+              "components": [
+                "cpu",
+                "eager",
+                "full",
+                "prefix",
+                "priority",
+                "profiler",
+                "retry",
+                "rolling_state",
+                "single",
+                "slo",
+                "trace"
+              ],
+              "dp": 1,
+              "pp": 1,
+              "tp": 1
+            },
+            "backend": "cpu",
+            "batch": 1,
+            "chunk": 0,
+            "components": [
+              "cpu",
+              "eager",
+              "full",
+              "prefix",
+              "priority",
+              "profiler",
+              "retry",
+              "rolling_state",
+              "single",
+              "slo",
+              "trace"
+            ],
+            "dp": 1,
+            "draft_hash": null,
+            "engine": "cpu-linear",
+            "inventory_hash": "07f2ddbc0d4e5cafddc52ce20d7ef33d71cea5ecbef9451d334283f63c30c61c",
+            "pp": 1,
+            "profile_hash": "cfc61884aa5e5db73ada9de774b63c9807a675daf15dbdb900f00f94e1ee6aca",
+            "tp": 1,
+            "version": "1"
+          },
+          "tile": 32
+        },
+        "prior": 4.041666666666667,
+        "factors": {
+          "batch": 0.041666666666666664,
+          "prefix": 1.0,
+          "priority": 1.0,
+          "prefill": 1.0,
+          "device": 1.0
+        },
+        "assembly": {
+          "abi": "hf.engine/1",
+          "root": "dispatch",
+          "units": [
+            {
+              "name": "device",
+              "package": "device.cpu",
+              "version": "1",
+              "kind": "state",
+              "depends": {},
+              "parameters": {
+                "fingerprint": "4759d901ce905b48c99b8e1fb8c9dea007a2d85d888fd3bbf6e78af7e4d98365",
+                "inventory": "07f2ddbc0d4e5cafddc52ce20d7ef33d71cea5ecbef9451d334283f63c30c61c",
+                "parallel": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              "abi": "hf.engine/1",
+              "id": "0758c1919caf70b93fc2051882a1825eae500b299dc151d4b48cd49b1c123ec8"
+            },
+            {
+              "name": "weights",
+              "package": "model.weights",
+              "version": "1",
+              "kind": "state",
+              "depends": {
+                "device": "0758c1919caf70b93fc2051882a1825eae500b299dc151d4b48cd49b1c123ec8"
+              },
+              "parameters": {
+                "model": "68c5a6d3a3f3098b52b371ed971b449dfbc5ad601056b9db49b97498546089cb",
+                "shape": [
+                  16,
+                  128,
+                  32
+                ]
+              },
+              "abi": "hf.engine/1",
+              "id": "843aa0f6b19897a435c1cabc423a15825356d9f7b4b91a5b4e88eab1ee55ffcb"
+            },
+            {
+              "name": "pool",
+              "package": "memory.rolling",
+              "version": "1",
+              "kind": "state",
+              "depends": {
+                "weights": "843aa0f6b19897a435c1cabc423a15825356d9f7b4b91a5b4e88eab1ee55ffcb"
+              },
+              "parameters": {
+                "layout": [
+                  "rolling_state"
+                ]
+              },
+              "abi": "hf.engine/1",
+              "id": "9358c5678b8aab16bcfc6373726f7511e86e094cd87a4e192ebab39dc8f209ca"
+            },
+            {
+              "name": "cache",
+              "package": "kv.prefix",
+              "version": "1",
+              "kind": "logic",
+              "depends": {
+                "pool": "9358c5678b8aab16bcfc6373726f7511e86e094cd87a4e192ebab39dc8f209ca"
+              },
+              "parameters": {},
+              "abi": "hf.engine/1",
+              "id": "d43c131435d4cc756e335ca868e1dbf9192e7433c2a3917231be45db0a0e1f92"
+            },
+            {
+              "name": "kernel",
+              "package": "kernel.cpu",
+              "version": "kernel-engineer/1",
+              "kind": "logic",
+              "depends": {
+                "device": "0758c1919caf70b93fc2051882a1825eae500b299dc151d4b48cd49b1c123ec8"
+              },
+              "parameters": {
+                "source_hash": "020454bf4d952447ab7d8203071c3d58f50f40db31e29a2f29f576b8bd994990",
+                "tile": 32,
+                "language": "c11"
+              },
+              "abi": "hf.engine/1",
+              "id": "421dfba03959ffa9d129d14ba40f99cbd01af9cc2dd0677a2da6f3709af1925f"
+            },
+            {
+              "name": "graph",
+              "package": "execution.eager",
+              "version": "1",
+              "kind": "logic",
+              "depends": {
+                "kernel": "421dfba03959ffa9d129d14ba40f99cbd01af9cc2dd0677a2da6f3709af1925f",
+                "pool": "9358c5678b8aab16bcfc6373726f7511e86e094cd87a4e192ebab39dc8f209ca"
+              },
+              "parameters": {
+                "batch": 1,
+                "chunk": 0
+              },
+              "abi": "hf.engine/1",
+              "id": "27fc8870a7c4b85f0f9524a4048aafd7586491a36b716acde09714b42aa2529e"
+            },
+            {
+              "name": "decode",
+              "package": "decode.greedy",
+              "version": "1",
+              "kind": "logic",
+              "depends": {
+                "graph": "27fc8870a7c4b85f0f9524a4048aafd7586491a36b716acde09714b42aa2529e"
+              },
+              "parameters": {
+                "draft": null
+              },
+              "abi": "hf.engine/1",
+              "id": "1a34095c2b1ac7e5b54ff711be9b2242d25676d5a5ad95ec36a429ace07f708c"
+            },
+            {
+              "name": "prefill",
+              "package": "prefill.full",
+              "version": "1",
+              "kind": "logic",
+              "depends": {},
+              "parameters": {
+                "chunk": 0
+              },
+              "abi": "hf.engine/1",
+              "id": "dc23e39a928755ec4f8494184dc04bf779dd2cb7ef293d8bf0bd71555cc5dcd8"
+            },
+            {
+              "name": "scheduler",
+              "package": "schedule.priority",
+              "version": "1",
+              "kind": "logic",
+              "depends": {},
+              "parameters": {
+                "batch": 1,
+                "continuous": false
+              },
+              "abi": "hf.engine/1",
+              "id": "9dccbdb8a4a588b97048a3fb45983be35acc739c54a9b03114fb3e41f6c1d629"
+            },
+            {
+              "name": "dispatch",
+              "package": "engine.cpu-linear",
+              "version": "1",
+              "kind": "logic",
+              "depends": {
+                "cache": "d43c131435d4cc756e335ca868e1dbf9192e7433c2a3917231be45db0a0e1f92",
+                "decode": "1a34095c2b1ac7e5b54ff711be9b2242d25676d5a5ad95ec36a429ace07f708c",
+                "prefill": "dc23e39a928755ec4f8494184dc04bf779dd2cb7ef293d8bf0bd71555cc5dcd8",
+                "scheduler": "9dccbdb8a4a588b97048a3fb45983be35acc739c54a9b03114fb3e41f6c1d629"
+              },
+              "parameters": {
+                "recipe": "1068b6dd1669ef156017506a212632d59de9a5f5ee16a8b68469920025b445fc",
+                "trace": "9d023937dedcd31a4aa7bc984007215f5ebff57a4a3f375221d72410ff1081b6",
+                "plugins": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                "retry": true
+              },
+              "abi": "hf.engine/1",
+              "id": "6ae10210c9046f647df8cad1e7c8afd1c38b473d84d26bc432c41ce470ba7dac"
+            }
+          ],
+          "lock": "a23dd4cf75fe113195a8ff0a2fc2cccb49c4465bd25aa8f65f39951f81f1bb81"
+        },
+        "needs": "compile_or_reuse"
+      },
+      {
+        "option": "5f11f32f9afdd9ddd0e83a8a004bd35938120892abbb34816e5ebe25787a7694",
+        "choice": {
+          "recipe": {
+            "args": {
+              "batch": 16,
+              "chunk": 0,
+              "components": [
+                "continuous",
+                "cpu",
+                "dynamic_batch",
+                "eager",
+                "full",
+                "priority",
+                "profiler",
+                "retry",
+                "rolling_state",
+                "slo",
+                "trace"
+              ],
+              "dp": 1,
+              "pp": 1,
+              "tp": 1
+            },
+            "backend": "cpu",
+            "batch": 16,
+            "chunk": 0,
+            "components": [
+              "continuous",
+              "cpu",
+              "dynamic_batch",
+              "eager",
+              "full",
+              "priority",
+              "profiler",
+              "retry",
+              "rolling_state",
+              "slo",
+              "trace"
+            ],
+            "dp": 1,
+            "draft_hash": null,
+            "engine": "cpu-linear",
+            "inventory_hash": "07f2ddbc0d4e5cafddc52ce20d7ef33d71cea5ecbef9451d334283f63c30c61c",
+            "pp": 1,
+            "profile_hash": "cfc61884aa5e5db73ada9de774b63c9807a675daf15dbdb900f00f94e1ee6aca",
+            "tp": 1,
+            "version": "1"
+          },
+          "tile": 32
+        },
+        "prior": 3.6666666666666665,
+        "factors": {
+          "batch": 0.6666666666666666,
+          "prefix": 0.0,
+          "priority": 1.0,
+          "prefill": 1.0,
+          "device": 1.0
+        },
+        "assembly": {
+          "abi": "hf.engine/1",
+          "root": "dispatch",
+          "units": [
+            {
+              "name": "device",
+              "package": "device.cpu",
+              "version": "1",
+              "kind": "state",
+              "depends": {},
+              "parameters": {
+                "fingerprint": "4759d901ce905b48c99b8e1fb8c9dea007a2d85d888fd3bbf6e78af7e4d98365",
+                "inventory": "07f2ddbc0d4e5cafddc52ce20d7ef33d71cea5ecbef9451d334283f63c30c61c",
+                "parallel": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              "abi": "hf.engine/1",
+              "id": "0758c1919caf70b93fc2051882a1825eae500b299dc151d4b48cd49b1c123ec8"
+            },
+            {
+              "name": "weights",
+              "package": "model.weights",
+              "version": "1",
+              "kind": "state",
+              "depends": {
+                "device": "0758c1919caf70b93fc2051882a1825eae500b299dc151d4b48cd49b1c123ec8"
+              },
+              "parameters": {
+                "model": "68c5a6d3a3f3098b52b371ed971b449dfbc5ad601056b9db49b97498546089cb",
+                "shape": [
+                  16,
+                  128,
+                  32
+                ]
+              },
+              "abi": "hf.engine/1",
+              "id": "843aa0f6b19897a435c1cabc423a15825356d9f7b4b91a5b4e88eab1ee55ffcb"
+            },
+            {
+              "name": "pool",
+              "package": "memory.rolling",
+              "version": "1",
+              "kind": "state",
+              "depends": {
+                "weights": "843aa0f6b19897a435c1cabc423a15825356d9f7b4b91a5b4e88eab1ee55ffcb"
+              },
+              "parameters": {
+                "layout": [
+                  "rolling_state"
+                ]
+              },
+              "abi": "hf.engine/1",
+              "id": "9358c5678b8aab16bcfc6373726f7511e86e094cd87a4e192ebab39dc8f209ca"
+            },
+            {
+              "name": "cache",
+              "package": "kv.disabled",
+              "version": "1",
+              "kind": "logic",
+              "depends": {
+                "pool": "9358c5678b8aab16bcfc6373726f7511e86e094cd87a4e192ebab39dc8f209ca"
+              },
+              "parameters": {},
+              "abi": "hf.engine/1",
+              "id": "3d406120a3f216480908ac7b07023e4a4a13d7638013c58df4f99fe5637f4dca"
+            },
+            {
+              "name": "kernel",
+              "package": "kernel.cpu",
+              "version": "kernel-engineer/1",
+              "kind": "logic",
+              "depends": {
+                "device": "0758c1919caf70b93fc2051882a1825eae500b299dc151d4b48cd49b1c123ec8"
+              },
+              "parameters": {
+                "source_hash": "020454bf4d952447ab7d8203071c3d58f50f40db31e29a2f29f576b8bd994990",
+                "tile": 32,
+                "language": "c11"
+              },
+              "abi": "hf.engine/1",
+              "id": "421dfba03959ffa9d129d14ba40f99cbd01af9cc2dd0677a2da6f3709af1925f"
+            },
+            {
+              "name": "graph",
+              "package": "execution.eager",
+              "version": "1",
+              "kind": "logic",
+              "depends": {
+                "kernel": "421dfba03959ffa9d129d14ba40f99cbd01af9cc2dd0677a2da6f3709af1925f",
+                "pool": "9358c5678b8aab16bcfc6373726f7511e86e094cd87a4e192ebab39dc8f209ca"
+              },
+              "parameters": {
+                "batch": 16,
+                "chunk": 0
+              },
+              "abi": "hf.engine/1",
+              "id": "a6833a4955c3030543a4404fc59f582a5cf9f002fb75a8971bde00b10d448331"
+            },
+            {
+              "name": "decode",
+              "package": "decode.greedy",
+              "version": "1",
+              "kind": "logic",
+              "depends": {
+                "graph": "a6833a4955c3030543a4404fc59f582a5cf9f002fb75a8971bde00b10d448331"
+              },
+              "parameters": {
+                "draft": null
+              },
+              "abi": "hf.engine/1",
+              "id": "f47168aa84eef20a9335d9258d459e6b57bb2c38a56ac6b24659f1f0c3f6b4aa"
+            },
+            {
+              "name": "prefill",
+              "package": "prefill.full",
+              "version": "1",
+              "kind": "logic",
+              "depends": {},
+              "parameters": {
+                "chunk": 0
+              },
+              "abi": "hf.engine/1",
+              "id": "dc23e39a928755ec4f8494184dc04bf779dd2cb7ef293d8bf0bd71555cc5dcd8"
+            },
+            {
+              "name": "scheduler",
+              "package": "schedule.priority",
+              "version": "1",
+              "kind": "logic",
+              "depends": {},
+              "parameters": {
+                "batch": 16,
+                "continuous": true
+              },
+              "abi": "hf.engine/1",
+              "id": "27b9adbc5e6102ee22e1ad85e361569ae70e7f515d48b5382b33a75e181bef52"
+            },
+            {
+              "name": "dispatch",
+              "package": "engine.cpu-linear",
+              "version": "1",
+              "kind": "logic",
+              "depends": {
+                "cache": "3d406120a3f216480908ac7b07023e4a4a13d7638013c58df4f99fe5637f4dca",
+                "decode": "f47168aa84eef20a9335d9258d459e6b57bb2c38a56ac6b24659f1f0c3f6b4aa",
+                "prefill": "dc23e39a928755ec4f8494184dc04bf779dd2cb7ef293d8bf0bd71555cc5dcd8",
+                "scheduler": "27b9adbc5e6102ee22e1ad85e361569ae70e7f515d48b5382b33a75e181bef52"
+              },
+              "parameters": {
+                "recipe": "f26c04095b23cfac8b4b7af9b5cdf2dc67573d9fcd62827c0c49e4d4da3e7ec0",
+                "trace": "9d023937dedcd31a4aa7bc984007215f5ebff57a4a3f375221d72410ff1081b6",
+                "plugins": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                "retry": true
+              },
+              "abi": "hf.engine/1",
+              "id": "0ff834ea67c733bc7d3a786d7a4d452bdaeddffe4c0fc81c720a0e2c50a12bec"
+            }
+          ],
+          "lock": "7fb1ffc7cec78ba2b3f6f2cfa89016acb0bed962519d5a102f28fdfd1453d3f6"
+        },
+        "needs": "compile_or_reuse"
+      }
+    ],
+    "production_authorized": false
+  },
+  "measurements": {
+    "2511d565dae2b4c8a5ec40329e2f0034": {
+      "assembly_lock": "0cf84ec863ac426c28210571868c5e3228d43fc668d5a50fae5a8bf9d89a43ba",
+      "change": {
+        "apply_ms": 0.511372,
+        "assembly": {
+          "abi": "hf.engine/1",
+          "lock": "239f2652ccda63ccab80ba0aa94a2c85bf8249b2e37f35e25c57d0143040d442",
+          "root": "dispatch",
+          "units": [
+            {
+              "abi": "hf.engine/1",
+              "depends": {},
+              "id": "dae28ec1ed5c8423746d8a8db6fdfb96b65fbc9663c258bc2bc442849e59e11e",
+              "kind": "state",
+              "name": "device",
+              "package": "device.cpu",
+              "parameters": {
+                "fingerprint": "58ab459aa4a947296d7deb582b2f71dd7308eebecca9171d5004355eedc1a4f5",
+                "inventory": "07f2ddbc0d4e5cafddc52ce20d7ef33d71cea5ecbef9451d334283f63c30c61c",
+                "parallel": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "device": "dae28ec1ed5c8423746d8a8db6fdfb96b65fbc9663c258bc2bc442849e59e11e"
+              },
+              "id": "3789fb17509a7628c14b84605aac9a5d0e9aab15aeacfd7bf9f7ab4ada3bb161",
+              "kind": "state",
+              "name": "weights",
+              "package": "model.weights",
+              "parameters": {
+                "model": "92a6b4bb9d0dfb7633421cf3d9f795117af265d774078240606abe0b554980a3",
+                "shape": [
+                  16,
+                  128,
+                  32
+                ]
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "weights": "3789fb17509a7628c14b84605aac9a5d0e9aab15aeacfd7bf9f7ab4ada3bb161"
+              },
+              "id": "44ed696888b497fe801dc5aff426431822c60cf9e45b86c5acdc0b232b234304",
+              "kind": "state",
+              "name": "pool",
+              "package": "memory.rolling",
+              "parameters": {
+                "layout": [
+                  "rolling_state"
+                ]
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "pool": "44ed696888b497fe801dc5aff426431822c60cf9e45b86c5acdc0b232b234304"
+              },
+              "id": "24624c751843bb0c72b2de030d0d3413c0824287e5ae73fad92b479e936a568f",
+              "kind": "logic",
+              "name": "cache",
+              "package": "kv.prefix",
+              "parameters": {},
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "device": "dae28ec1ed5c8423746d8a8db6fdfb96b65fbc9663c258bc2bc442849e59e11e"
+              },
+              "id": "7058f2cc9676099eb908b3c0fe1033aa0ea5f38ca9b924f6c5e39f9b7fcc2657",
+              "kind": "logic",
+              "name": "kernel",
+              "package": "kernel.cpu",
+              "parameters": {
+                "language": "c11",
+                "source_hash": "020454bf4d952447ab7d8203071c3d58f50f40db31e29a2f29f576b8bd994990",
+                "tile": 32
+              },
+              "version": "kernel-engineer/1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "kernel": "7058f2cc9676099eb908b3c0fe1033aa0ea5f38ca9b924f6c5e39f9b7fcc2657",
+                "pool": "44ed696888b497fe801dc5aff426431822c60cf9e45b86c5acdc0b232b234304"
+              },
+              "id": "a40d0dad1074d2db2e8d7359df2117406faaa8fb366da0491787eaa8958e23bf",
+              "kind": "logic",
+              "name": "graph",
+              "package": "execution.eager",
+              "parameters": {
+                "batch": 8,
+                "chunk": 0
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "graph": "a40d0dad1074d2db2e8d7359df2117406faaa8fb366da0491787eaa8958e23bf"
+              },
+              "id": "e9afce0b1a5339c15696c24a2a9e609f6407bf38697ba4d27e59faf0a6276eff",
+              "kind": "logic",
+              "name": "decode",
+              "package": "decode.greedy",
+              "parameters": {
+                "draft": null
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {},
+              "id": "dc23e39a928755ec4f8494184dc04bf779dd2cb7ef293d8bf0bd71555cc5dcd8",
+              "kind": "logic",
+              "name": "prefill",
+              "package": "prefill.full",
+              "parameters": {
+                "chunk": 0
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {},
+              "id": "4522f3eb72f74c3b0ef74faadd9a477a6939d6b4eb50c0a32bca894df572f6fe",
+              "kind": "logic",
+              "name": "scheduler",
+              "package": "schedule.priority",
+              "parameters": {
+                "batch": 8,
+                "continuous": true
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "cache": "24624c751843bb0c72b2de030d0d3413c0824287e5ae73fad92b479e936a568f",
+                "decode": "e9afce0b1a5339c15696c24a2a9e609f6407bf38697ba4d27e59faf0a6276eff",
+                "prefill": "dc23e39a928755ec4f8494184dc04bf779dd2cb7ef293d8bf0bd71555cc5dcd8",
+                "scheduler": "4522f3eb72f74c3b0ef74faadd9a477a6939d6b4eb50c0a32bca894df572f6fe"
+              },
+              "id": "a9c22c0ef01288839467005e4c267a7a0bbdd1540468ae687ea9d92276b86849",
+              "kind": "logic",
+              "name": "dispatch",
+              "package": "engine.cpu-linear",
+              "parameters": {
+                "plugins": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                "recipe": "ef80de281268a3937e166e1cfddf9dd287502d9345bde1847a42ca4496df404b",
+                "retry": true,
+                "trace": "0d017e75b8323815270890ed3ec2d755daf942f0f28436a6630748ab0e11034b"
+              },
+              "version": "1"
+            }
+          ]
+        },
+        "binary": "e52d880fbbb1f1afe1ff87fbe9671903b904b26a4cbc6c2b4a214af2c5135296",
+        "compile_cache_hit": true,
+        "contract": {
+          "abi": "cfb89b408da729a403524f3c75de893d166eb5ab62d4273b42ba8b28f26c340b",
+          "architecture": "x86_64",
+          "collectives": [],
+          "driver": "f1a33267e5816a8c90b20dd5cca052641a8b9db9e60bb6377e349544133b5ec2",
+          "graph": "cpu_plan",
+          "kernel": "020454bf4d952447ab7d8203071c3d58f50f40db31e29a2f29f576b8bd994990",
+          "layout": "2441e5413e0e091fc14f47912546ca99f18de685339a23ed898cd6d69fbf71ac",
+          "scheduler": "ef80de281268a3937e166e1cfddf9dd287502d9345bde1847a42ca4496df404b",
+          "sdk": "numpy-2.3.5",
+          "shape": "582d2f98b878ec221a603fdaa35670996214873f1f29f5abc75eb29b63f3532f",
+          "topology": "46c0027e61c43d97138bade33c417aad2475f1affac52ae04dd56f7effd1b9d6",
+          "vendor": "cpu",
+          "weights": "92a6b4bb9d0dfb7633421cf3d9f795117af265d774078240606abe0b554980a3",
+          "world": 1
+        },
+        "epoch": 2,
+        "graph_key": "c8dda7a4731fc5d2fc13448205f03a6c9839c6d016f1fc1d1320285b4e9fdf86",
+        "graph_rebuilt": true,
+        "invalidated": [
+          "request_state",
+          "prefix_entries",
+          "compute_graph",
+          "dispatch",
+          "kv"
+        ],
+        "kernel": "020454bf4d952447ab7d8203071c3d58f50f40db31e29a2f29f576b8bd994990",
+        "packages": {
+          "mode": "switch",
+          "replace": [
+            "decode",
+            "dispatch",
+            "graph",
+            "scheduler"
+          ],
+          "reuse": [
+            "cache",
+            "device",
+            "kernel",
+            "pool",
+            "prefill",
+            "weights"
+          ]
+        },
+        "state": "92a6b4bb9d0dfb7633421cf3d9f795117af265d774078240606abe0b554980a3"
+      },
+      "choice": {
+        "recipe": {
+          "args": {
+            "batch": 8,
+            "chunk": 0,
+            "components": [
+              "continuous",
+              "cpu",
+              "dynamic_batch",
+              "eager",
+              "full",
+              "prefix",
+              "priority",
+              "profiler",
+              "retry",
+              "rolling_state",
+              "slo",
+              "trace"
+            ],
+            "dp": 1,
+            "pp": 1,
+            "tp": 1
+          },
+          "backend": "cpu",
+          "batch": 8,
+          "chunk": 0,
+          "components": [
+            "continuous",
+            "cpu",
+            "dynamic_batch",
+            "eager",
+            "full",
+            "prefix",
+            "priority",
+            "profiler",
+            "retry",
+            "rolling_state",
+            "slo",
+            "trace"
+          ],
+          "dp": 1,
+          "draft_hash": null,
+          "engine": "cpu-linear",
+          "inventory_hash": "07f2ddbc0d4e5cafddc52ce20d7ef33d71cea5ecbef9451d334283f63c30c61c",
+          "pp": 1,
+          "profile_hash": "cfc61884aa5e5db73ada9de774b63c9807a675daf15dbdb900f00f94e1ee6aca",
+          "tp": 1,
+          "version": "1"
+        },
+        "tile": 32
+      },
+      "eligible": true,
+      "id": "b15a2e8d7780d34d5dcf0e66044161627523f8667400bd89bbab9dc035d441f9",
+      "metrics": {
+        "baseline": {
+          "completed": 120,
+          "decode_intervals": 660,
+          "goodput_rps": 504.81581456358373,
+          "itl_p95_ms": 0.11368305000000044,
+          "queue_p95_ms": 43.139198349999994,
+          "request_p95_ms": 45.026126149999996,
+          "requests_per_second": 504.81581456358373,
+          "slo_hit_rate": 1.0,
+          "tokens_per_second": 3281.302794663294,
+          "tpot_p95_ms": 0.09002474333333345,
+          "ttft_p95_ms": 44.5970128,
+          "wall_seconds": 0.23771046099999998
+        },
+        "candidate": {
+          "completed": 120,
+          "decode_intervals": 660,
+          "goodput_rps": 9129.149160255214,
+          "itl_p95_ms": 0.16806019999999994,
+          "queue_p95_ms": 1.58994825,
+          "request_p95_ms": 2.1071089,
+          "requests_per_second": 9129.149160255214,
+          "slo_hit_rate": 1.0,
+          "tokens_per_second": 59339.469541658895,
+          "tpot_p95_ms": 0.1213508642857143,
+          "ttft_p95_ms": 1.73642725,
+          "wall_seconds": 0.013144708
+        }
+      },
+      "ratio": 0.04679747249364467,
+      "timing_hash": "034c39369d78bda75f23a83cc31f826fa6fc508703c9462789079f7f2e7fa19b"
+    },
+    "68410c5a476c9a0c79a6327e739c73a7": {
+      "assembly_lock": "7fb1ffc7cec78ba2b3f6f2cfa89016acb0bed962519d5a102f28fdfd1453d3f6",
+      "change": {
+        "apply_ms": 0.335836,
+        "assembly": {
+          "abi": "hf.engine/1",
+          "lock": "f193886a7b1c39a93e52722ce5f618385e1245102bf26f90463ebb37f3b96ea4",
+          "root": "dispatch",
+          "units": [
+            {
+              "abi": "hf.engine/1",
+              "depends": {},
+              "id": "dae28ec1ed5c8423746d8a8db6fdfb96b65fbc9663c258bc2bc442849e59e11e",
+              "kind": "state",
+              "name": "device",
+              "package": "device.cpu",
+              "parameters": {
+                "fingerprint": "58ab459aa4a947296d7deb582b2f71dd7308eebecca9171d5004355eedc1a4f5",
+                "inventory": "07f2ddbc0d4e5cafddc52ce20d7ef33d71cea5ecbef9451d334283f63c30c61c",
+                "parallel": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "device": "dae28ec1ed5c8423746d8a8db6fdfb96b65fbc9663c258bc2bc442849e59e11e"
+              },
+              "id": "3789fb17509a7628c14b84605aac9a5d0e9aab15aeacfd7bf9f7ab4ada3bb161",
+              "kind": "state",
+              "name": "weights",
+              "package": "model.weights",
+              "parameters": {
+                "model": "92a6b4bb9d0dfb7633421cf3d9f795117af265d774078240606abe0b554980a3",
+                "shape": [
+                  16,
+                  128,
+                  32
+                ]
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "weights": "3789fb17509a7628c14b84605aac9a5d0e9aab15aeacfd7bf9f7ab4ada3bb161"
+              },
+              "id": "44ed696888b497fe801dc5aff426431822c60cf9e45b86c5acdc0b232b234304",
+              "kind": "state",
+              "name": "pool",
+              "package": "memory.rolling",
+              "parameters": {
+                "layout": [
+                  "rolling_state"
+                ]
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "pool": "44ed696888b497fe801dc5aff426431822c60cf9e45b86c5acdc0b232b234304"
+              },
+              "id": "6366387ba462076c5a561552f553340831331a3a8ccb34a64b005b2724a15571",
+              "kind": "logic",
+              "name": "cache",
+              "package": "kv.disabled",
+              "parameters": {},
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "device": "dae28ec1ed5c8423746d8a8db6fdfb96b65fbc9663c258bc2bc442849e59e11e"
+              },
+              "id": "7058f2cc9676099eb908b3c0fe1033aa0ea5f38ca9b924f6c5e39f9b7fcc2657",
+              "kind": "logic",
+              "name": "kernel",
+              "package": "kernel.cpu",
+              "parameters": {
+                "language": "c11",
+                "source_hash": "020454bf4d952447ab7d8203071c3d58f50f40db31e29a2f29f576b8bd994990",
+                "tile": 32
+              },
+              "version": "kernel-engineer/1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "kernel": "7058f2cc9676099eb908b3c0fe1033aa0ea5f38ca9b924f6c5e39f9b7fcc2657",
+                "pool": "44ed696888b497fe801dc5aff426431822c60cf9e45b86c5acdc0b232b234304"
+              },
+              "id": "dbd160a3d518f9bdcccbffb2d4e5b6cf092614ae25eefb4afc8bf686074f9741",
+              "kind": "logic",
+              "name": "graph",
+              "package": "execution.eager",
+              "parameters": {
+                "batch": 16,
+                "chunk": 0
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "graph": "dbd160a3d518f9bdcccbffb2d4e5b6cf092614ae25eefb4afc8bf686074f9741"
+              },
+              "id": "03411915c12884ba403307ade01480e0710c42d4d63648c44d9790a3b4ba1ced",
+              "kind": "logic",
+              "name": "decode",
+              "package": "decode.greedy",
+              "parameters": {
+                "draft": null
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {},
+              "id": "dc23e39a928755ec4f8494184dc04bf779dd2cb7ef293d8bf0bd71555cc5dcd8",
+              "kind": "logic",
+              "name": "prefill",
+              "package": "prefill.full",
+              "parameters": {
+                "chunk": 0
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {},
+              "id": "27b9adbc5e6102ee22e1ad85e361569ae70e7f515d48b5382b33a75e181bef52",
+              "kind": "logic",
+              "name": "scheduler",
+              "package": "schedule.priority",
+              "parameters": {
+                "batch": 16,
+                "continuous": true
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "cache": "6366387ba462076c5a561552f553340831331a3a8ccb34a64b005b2724a15571",
+                "decode": "03411915c12884ba403307ade01480e0710c42d4d63648c44d9790a3b4ba1ced",
+                "prefill": "dc23e39a928755ec4f8494184dc04bf779dd2cb7ef293d8bf0bd71555cc5dcd8",
+                "scheduler": "27b9adbc5e6102ee22e1ad85e361569ae70e7f515d48b5382b33a75e181bef52"
+              },
+              "id": "6b53d9f5dabab9ada1050deeb14d4fb2b43aa88fe3d6fb9b0d84d00671188d70",
+              "kind": "logic",
+              "name": "dispatch",
+              "package": "engine.cpu-linear",
+              "parameters": {
+                "plugins": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                "recipe": "f26c04095b23cfac8b4b7af9b5cdf2dc67573d9fcd62827c0c49e4d4da3e7ec0",
+                "retry": true,
+                "trace": "0d017e75b8323815270890ed3ec2d755daf942f0f28436a6630748ab0e11034b"
+              },
+              "version": "1"
+            }
+          ]
+        },
+        "binary": "e52d880fbbb1f1afe1ff87fbe9671903b904b26a4cbc6c2b4a214af2c5135296",
+        "compile_cache_hit": true,
+        "contract": {
+          "abi": "cfb89b408da729a403524f3c75de893d166eb5ab62d4273b42ba8b28f26c340b",
+          "architecture": "x86_64",
+          "collectives": [],
+          "driver": "f1a33267e5816a8c90b20dd5cca052641a8b9db9e60bb6377e349544133b5ec2",
+          "graph": "cpu_plan",
+          "kernel": "020454bf4d952447ab7d8203071c3d58f50f40db31e29a2f29f576b8bd994990",
+          "layout": "2441e5413e0e091fc14f47912546ca99f18de685339a23ed898cd6d69fbf71ac",
+          "scheduler": "f26c04095b23cfac8b4b7af9b5cdf2dc67573d9fcd62827c0c49e4d4da3e7ec0",
+          "sdk": "numpy-2.3.5",
+          "shape": "8ea3d2fdde48bb55b2a05c85df9e5aef49f155560850f94db84cc9eec17b30ed",
+          "topology": "46c0027e61c43d97138bade33c417aad2475f1affac52ae04dd56f7effd1b9d6",
+          "vendor": "cpu",
+          "weights": "92a6b4bb9d0dfb7633421cf3d9f795117af265d774078240606abe0b554980a3",
+          "world": 1
+        },
+        "epoch": 4,
+        "graph_key": "7d6bb0f174a3abc3648b03cd67cdea892ec6c81ed984da9ca733e0e7400bf0ce",
+        "graph_rebuilt": true,
+        "invalidated": [
+          "request_state",
+          "prefix_entries",
+          "compute_graph",
+          "dispatch",
+          "kv"
+        ],
+        "kernel": "020454bf4d952447ab7d8203071c3d58f50f40db31e29a2f29f576b8bd994990",
+        "packages": {
+          "mode": "switch",
+          "replace": [
+            "cache",
+            "decode",
+            "dispatch",
+            "graph",
+            "scheduler"
+          ],
+          "reuse": [
+            "device",
+            "kernel",
+            "pool",
+            "prefill",
+            "weights"
+          ]
+        },
+        "state": "92a6b4bb9d0dfb7633421cf3d9f795117af265d774078240606abe0b554980a3"
+      },
+      "choice": {
+        "recipe": {
+          "args": {
+            "batch": 16,
+            "chunk": 0,
+            "components": [
+              "continuous",
+              "cpu",
+              "dynamic_batch",
+              "eager",
+              "full",
+              "priority",
+              "profiler",
+              "retry",
+              "rolling_state",
+              "slo",
+              "trace"
+            ],
+            "dp": 1,
+            "pp": 1,
+            "tp": 1
+          },
+          "backend": "cpu",
+          "batch": 16,
+          "chunk": 0,
+          "components": [
+            "continuous",
+            "cpu",
+            "dynamic_batch",
+            "eager",
+            "full",
+            "priority",
+            "profiler",
+            "retry",
+            "rolling_state",
+            "slo",
+            "trace"
+          ],
+          "dp": 1,
+          "draft_hash": null,
+          "engine": "cpu-linear",
+          "inventory_hash": "07f2ddbc0d4e5cafddc52ce20d7ef33d71cea5ecbef9451d334283f63c30c61c",
+          "pp": 1,
+          "profile_hash": "cfc61884aa5e5db73ada9de774b63c9807a675daf15dbdb900f00f94e1ee6aca",
+          "tp": 1,
+          "version": "1"
+        },
+        "tile": 32
+      },
+      "eligible": true,
+      "id": "5f11f32f9afdd9ddd0e83a8a004bd35938120892abbb34816e5ebe25787a7694",
+      "metrics": {
+        "baseline": {
+          "completed": 120,
+          "decode_intervals": 660,
+          "goodput_rps": 623.9776256598901,
+          "itl_p95_ms": 0.0834104999999984,
+          "queue_p95_ms": 35.294677300000004,
+          "request_p95_ms": 37.016890249999996,
+          "requests_per_second": 623.9776256598901,
+          "slo_hit_rate": 1.0,
+          "tokens_per_second": 4055.854566789286,
+          "tpot_p95_ms": 0.07270017500000002,
+          "ttft_p95_ms": 36.6312406,
+          "wall_seconds": 0.192314588
+        },
+        "candidate": {
+          "completed": 120,
+          "decode_intervals": 660,
+          "goodput_rps": 9735.928358495705,
+          "itl_p95_ms": 0.5088240000000002,
+          "queue_p95_ms": 0.959868549999999,
+          "request_p95_ms": 2.357822,
+          "requests_per_second": 9735.928358495705,
+          "slo_hit_rate": 1.0,
+          "tokens_per_second": 63283.53433022208,
+          "tpot_p95_ms": 0.24262164285714286,
+          "ttft_p95_ms": 1.4485604999999993,
+          "wall_seconds": 0.012325481000000001
+        }
+      },
+      "ratio": 0.06369584219733315,
+      "timing_hash": "881fd1afefbaa8e75ab0f344bc72d39b4a37bc35f2a657c53d5f820bc929cc40"
+    },
+    "92a53f4a0f062317ff4911409dd8a023": {
+      "assembly_lock": "a23dd4cf75fe113195a8ff0a2fc2cccb49c4465bd25aa8f65f39951f81f1bb81",
+      "change": {
+        "apply_ms": 0.332602,
+        "assembly": {
+          "abi": "hf.engine/1",
+          "lock": "0e1200529c42cc4d9e9fc6bd36b1b355934abbd3a39eb803d7bcc79a57aea586",
+          "root": "dispatch",
+          "units": [
+            {
+              "abi": "hf.engine/1",
+              "depends": {},
+              "id": "dae28ec1ed5c8423746d8a8db6fdfb96b65fbc9663c258bc2bc442849e59e11e",
+              "kind": "state",
+              "name": "device",
+              "package": "device.cpu",
+              "parameters": {
+                "fingerprint": "58ab459aa4a947296d7deb582b2f71dd7308eebecca9171d5004355eedc1a4f5",
+                "inventory": "07f2ddbc0d4e5cafddc52ce20d7ef33d71cea5ecbef9451d334283f63c30c61c",
+                "parallel": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "device": "dae28ec1ed5c8423746d8a8db6fdfb96b65fbc9663c258bc2bc442849e59e11e"
+              },
+              "id": "3789fb17509a7628c14b84605aac9a5d0e9aab15aeacfd7bf9f7ab4ada3bb161",
+              "kind": "state",
+              "name": "weights",
+              "package": "model.weights",
+              "parameters": {
+                "model": "92a6b4bb9d0dfb7633421cf3d9f795117af265d774078240606abe0b554980a3",
+                "shape": [
+                  16,
+                  128,
+                  32
+                ]
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "weights": "3789fb17509a7628c14b84605aac9a5d0e9aab15aeacfd7bf9f7ab4ada3bb161"
+              },
+              "id": "44ed696888b497fe801dc5aff426431822c60cf9e45b86c5acdc0b232b234304",
+              "kind": "state",
+              "name": "pool",
+              "package": "memory.rolling",
+              "parameters": {
+                "layout": [
+                  "rolling_state"
+                ]
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "pool": "44ed696888b497fe801dc5aff426431822c60cf9e45b86c5acdc0b232b234304"
+              },
+              "id": "24624c751843bb0c72b2de030d0d3413c0824287e5ae73fad92b479e936a568f",
+              "kind": "logic",
+              "name": "cache",
+              "package": "kv.prefix",
+              "parameters": {},
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "device": "dae28ec1ed5c8423746d8a8db6fdfb96b65fbc9663c258bc2bc442849e59e11e"
+              },
+              "id": "7058f2cc9676099eb908b3c0fe1033aa0ea5f38ca9b924f6c5e39f9b7fcc2657",
+              "kind": "logic",
+              "name": "kernel",
+              "package": "kernel.cpu",
+              "parameters": {
+                "language": "c11",
+                "source_hash": "020454bf4d952447ab7d8203071c3d58f50f40db31e29a2f29f576b8bd994990",
+                "tile": 32
+              },
+              "version": "kernel-engineer/1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "kernel": "7058f2cc9676099eb908b3c0fe1033aa0ea5f38ca9b924f6c5e39f9b7fcc2657",
+                "pool": "44ed696888b497fe801dc5aff426431822c60cf9e45b86c5acdc0b232b234304"
+              },
+              "id": "a223aa09207d9293075f6834825f8f67e9e0e3318827aa5254bbba13c57a98ba",
+              "kind": "logic",
+              "name": "graph",
+              "package": "execution.eager",
+              "parameters": {
+                "batch": 1,
+                "chunk": 0
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "graph": "a223aa09207d9293075f6834825f8f67e9e0e3318827aa5254bbba13c57a98ba"
+              },
+              "id": "f687f65c5f9b002c7d1a7011a7293121d682016bd31c9e842d9a229303d73402",
+              "kind": "logic",
+              "name": "decode",
+              "package": "decode.greedy",
+              "parameters": {
+                "draft": null
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {},
+              "id": "dc23e39a928755ec4f8494184dc04bf779dd2cb7ef293d8bf0bd71555cc5dcd8",
+              "kind": "logic",
+              "name": "prefill",
+              "package": "prefill.full",
+              "parameters": {
+                "chunk": 0
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {},
+              "id": "9dccbdb8a4a588b97048a3fb45983be35acc739c54a9b03114fb3e41f6c1d629",
+              "kind": "logic",
+              "name": "scheduler",
+              "package": "schedule.priority",
+              "parameters": {
+                "batch": 1,
+                "continuous": false
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "cache": "24624c751843bb0c72b2de030d0d3413c0824287e5ae73fad92b479e936a568f",
+                "decode": "f687f65c5f9b002c7d1a7011a7293121d682016bd31c9e842d9a229303d73402",
+                "prefill": "dc23e39a928755ec4f8494184dc04bf779dd2cb7ef293d8bf0bd71555cc5dcd8",
+                "scheduler": "9dccbdb8a4a588b97048a3fb45983be35acc739c54a9b03114fb3e41f6c1d629"
+              },
+              "id": "a4e3bdccd826f0e2008b461cf057b8ee7bbeff0678652349b51fcf9fcadd75f8",
+              "kind": "logic",
+              "name": "dispatch",
+              "package": "engine.cpu-linear",
+              "parameters": {
+                "plugins": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                "recipe": "1068b6dd1669ef156017506a212632d59de9a5f5ee16a8b68469920025b445fc",
+                "retry": true,
+                "trace": "0d017e75b8323815270890ed3ec2d755daf942f0f28436a6630748ab0e11034b"
+              },
+              "version": "1"
+            }
+          ]
+        },
+        "binary": "e52d880fbbb1f1afe1ff87fbe9671903b904b26a4cbc6c2b4a214af2c5135296",
+        "compile_cache_hit": true,
+        "contract": {
+          "abi": "cfb89b408da729a403524f3c75de893d166eb5ab62d4273b42ba8b28f26c340b",
+          "architecture": "x86_64",
+          "collectives": [],
+          "driver": "f1a33267e5816a8c90b20dd5cca052641a8b9db9e60bb6377e349544133b5ec2",
+          "graph": "cpu_plan",
+          "kernel": "020454bf4d952447ab7d8203071c3d58f50f40db31e29a2f29f576b8bd994990",
+          "layout": "2441e5413e0e091fc14f47912546ca99f18de685339a23ed898cd6d69fbf71ac",
+          "scheduler": "1068b6dd1669ef156017506a212632d59de9a5f5ee16a8b68469920025b445fc",
+          "sdk": "numpy-2.3.5",
+          "shape": "6ed4eaf7e556c61089b75881501e428eea84dbb0f5467d6c857047f52f85be34",
+          "topology": "46c0027e61c43d97138bade33c417aad2475f1affac52ae04dd56f7effd1b9d6",
+          "vendor": "cpu",
+          "weights": "92a6b4bb9d0dfb7633421cf3d9f795117af265d774078240606abe0b554980a3",
+          "world": 1
+        },
+        "epoch": 3,
+        "graph_key": "927a665b10b6a356912a93ccd4eaa27af8229c96ed44b2f27a991c2d8f25bef5",
+        "graph_rebuilt": true,
+        "invalidated": [
+          "request_state",
+          "prefix_entries",
+          "compute_graph",
+          "dispatch",
+          "kv"
+        ],
+        "kernel": "020454bf4d952447ab7d8203071c3d58f50f40db31e29a2f29f576b8bd994990",
+        "packages": {
+          "mode": "switch",
+          "replace": [
+            "decode",
+            "dispatch",
+            "graph",
+            "scheduler"
+          ],
+          "reuse": [
+            "cache",
+            "device",
+            "kernel",
+            "pool",
+            "prefill",
+            "weights"
+          ]
+        },
+        "state": "92a6b4bb9d0dfb7633421cf3d9f795117af265d774078240606abe0b554980a3"
+      },
+      "choice": {
+        "recipe": {
+          "args": {
+            "batch": 1,
+            "chunk": 0,
+            "components": [
+              "cpu",
+              "eager",
+              "full",
+              "prefix",
+              "priority",
+              "profiler",
+              "retry",
+              "rolling_state",
+              "single",
+              "slo",
+              "trace"
+            ],
+            "dp": 1,
+            "pp": 1,
+            "tp": 1
+          },
+          "backend": "cpu",
+          "batch": 1,
+          "chunk": 0,
+          "components": [
+            "cpu",
+            "eager",
+            "full",
+            "prefix",
+            "priority",
+            "profiler",
+            "retry",
+            "rolling_state",
+            "single",
+            "slo",
+            "trace"
+          ],
+          "dp": 1,
+          "draft_hash": null,
+          "engine": "cpu-linear",
+          "inventory_hash": "07f2ddbc0d4e5cafddc52ce20d7ef33d71cea5ecbef9451d334283f63c30c61c",
+          "pp": 1,
+          "profile_hash": "cfc61884aa5e5db73ada9de774b63c9807a675daf15dbdb900f00f94e1ee6aca",
+          "tp": 1,
+          "version": "1"
+        },
+        "tile": 32
+      },
+      "eligible": true,
+      "id": "563177ea48c936176d8b2fb9e6c03e6038520ce10f1056d359336435b25c44cc",
+      "metrics": {
+        "baseline": {
+          "completed": 120,
+          "decode_intervals": 660,
+          "goodput_rps": 582.1697417761853,
+          "itl_p95_ms": 0.0882050500000007,
+          "queue_p95_ms": 36.96543835,
+          "request_p95_ms": 38.71331885,
+          "requests_per_second": 582.1697417761853,
+          "slo_hit_rate": 1.0,
+          "tokens_per_second": 3784.103321545205,
+          "tpot_p95_ms": 0.07381226250000009,
+          "ttft_p95_ms": 38.3000822,
+          "wall_seconds": 0.20612545
+        },
+        "candidate": {
+          "completed": 120,
+          "decode_intervals": 660,
+          "goodput_rps": 3943.586469738857,
+          "itl_p95_ms": 0.023119550000000072,
+          "queue_p95_ms": 4.8110465499999995,
+          "request_p95_ms": 5.00888035,
+          "requests_per_second": 3943.586469738857,
+          "slo_hit_rate": 1.0,
+          "tokens_per_second": 25633.31205330257,
+          "tpot_p95_ms": 0.027433417499999974,
+          "ttft_p95_ms": 4.8957089,
+          "wall_seconds": 0.030429153999999996
+        }
+      },
+      "ratio": 0.12938390452669754,
+      "timing_hash": "d37ca9fffedd34325059fa5fcdb0913a5ce4bb7494028c3939601b4a4afcfe65"
+    },
+    "dfaa1ff044b19595b75bd82e08548c71": {
+      "assembly_lock": "a79f8995f0e1f8fb06bda7f19046422ea809e90e4c1fe2056d88061ee62008d1",
+      "change": {
+        "apply_ms": 70.368677,
+        "assembly": {
+          "abi": "hf.engine/1",
+          "lock": "493f7747138afde405c030308a7f3696e88c28a72eb99d0b1ff7bd75f0225c6b",
+          "root": "dispatch",
+          "units": [
+            {
+              "abi": "hf.engine/1",
+              "depends": {},
+              "id": "dae28ec1ed5c8423746d8a8db6fdfb96b65fbc9663c258bc2bc442849e59e11e",
+              "kind": "state",
+              "name": "device",
+              "package": "device.cpu",
+              "parameters": {
+                "fingerprint": "58ab459aa4a947296d7deb582b2f71dd7308eebecca9171d5004355eedc1a4f5",
+                "inventory": "07f2ddbc0d4e5cafddc52ce20d7ef33d71cea5ecbef9451d334283f63c30c61c",
+                "parallel": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "device": "dae28ec1ed5c8423746d8a8db6fdfb96b65fbc9663c258bc2bc442849e59e11e"
+              },
+              "id": "3789fb17509a7628c14b84605aac9a5d0e9aab15aeacfd7bf9f7ab4ada3bb161",
+              "kind": "state",
+              "name": "weights",
+              "package": "model.weights",
+              "parameters": {
+                "model": "92a6b4bb9d0dfb7633421cf3d9f795117af265d774078240606abe0b554980a3",
+                "shape": [
+                  16,
+                  128,
+                  32
+                ]
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "weights": "3789fb17509a7628c14b84605aac9a5d0e9aab15aeacfd7bf9f7ab4ada3bb161"
+              },
+              "id": "44ed696888b497fe801dc5aff426431822c60cf9e45b86c5acdc0b232b234304",
+              "kind": "state",
+              "name": "pool",
+              "package": "memory.rolling",
+              "parameters": {
+                "layout": [
+                  "rolling_state"
+                ]
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "pool": "44ed696888b497fe801dc5aff426431822c60cf9e45b86c5acdc0b232b234304"
+              },
+              "id": "24624c751843bb0c72b2de030d0d3413c0824287e5ae73fad92b479e936a568f",
+              "kind": "logic",
+              "name": "cache",
+              "package": "kv.prefix",
+              "parameters": {},
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "device": "dae28ec1ed5c8423746d8a8db6fdfb96b65fbc9663c258bc2bc442849e59e11e"
+              },
+              "id": "7058f2cc9676099eb908b3c0fe1033aa0ea5f38ca9b924f6c5e39f9b7fcc2657",
+              "kind": "logic",
+              "name": "kernel",
+              "package": "kernel.cpu",
+              "parameters": {
+                "language": "c11",
+                "source_hash": "020454bf4d952447ab7d8203071c3d58f50f40db31e29a2f29f576b8bd994990",
+                "tile": 32
+              },
+              "version": "kernel-engineer/1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "kernel": "7058f2cc9676099eb908b3c0fe1033aa0ea5f38ca9b924f6c5e39f9b7fcc2657",
+                "pool": "44ed696888b497fe801dc5aff426431822c60cf9e45b86c5acdc0b232b234304"
+              },
+              "id": "dbd160a3d518f9bdcccbffb2d4e5b6cf092614ae25eefb4afc8bf686074f9741",
+              "kind": "logic",
+              "name": "graph",
+              "package": "execution.eager",
+              "parameters": {
+                "batch": 16,
+                "chunk": 0
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "graph": "dbd160a3d518f9bdcccbffb2d4e5b6cf092614ae25eefb4afc8bf686074f9741"
+              },
+              "id": "03411915c12884ba403307ade01480e0710c42d4d63648c44d9790a3b4ba1ced",
+              "kind": "logic",
+              "name": "decode",
+              "package": "decode.greedy",
+              "parameters": {
+                "draft": null
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {},
+              "id": "dc23e39a928755ec4f8494184dc04bf779dd2cb7ef293d8bf0bd71555cc5dcd8",
+              "kind": "logic",
+              "name": "prefill",
+              "package": "prefill.full",
+              "parameters": {
+                "chunk": 0
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {},
+              "id": "27b9adbc5e6102ee22e1ad85e361569ae70e7f515d48b5382b33a75e181bef52",
+              "kind": "logic",
+              "name": "scheduler",
+              "package": "schedule.priority",
+              "parameters": {
+                "batch": 16,
+                "continuous": true
+              },
+              "version": "1"
+            },
+            {
+              "abi": "hf.engine/1",
+              "depends": {
+                "cache": "24624c751843bb0c72b2de030d0d3413c0824287e5ae73fad92b479e936a568f",
+                "decode": "03411915c12884ba403307ade01480e0710c42d4d63648c44d9790a3b4ba1ced",
+                "prefill": "dc23e39a928755ec4f8494184dc04bf779dd2cb7ef293d8bf0bd71555cc5dcd8",
+                "scheduler": "27b9adbc5e6102ee22e1ad85e361569ae70e7f515d48b5382b33a75e181bef52"
+              },
+              "id": "dbc546744d00eb2c5519807280d3d90d65d9e2cddf266aa8dc6fa7c482086010",
+              "kind": "logic",
+              "name": "dispatch",
+              "package": "engine.cpu-linear",
+              "parameters": {
+                "plugins": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                "recipe": "89cf476fa4af21cdf79a13dfc8e57f1706a873aecf199ab1499a28a0ca73d115",
+                "retry": true,
+                "trace": "0d017e75b8323815270890ed3ec2d755daf942f0f28436a6630748ab0e11034b"
+              },
+              "version": "1"
+            }
+          ]
+        },
+        "binary": "e52d880fbbb1f1afe1ff87fbe9671903b904b26a4cbc6c2b4a214af2c5135296",
+        "compile_cache_hit": false,
+        "contract": {
+          "abi": "cfb89b408da729a403524f3c75de893d166eb5ab62d4273b42ba8b28f26c340b",
+          "architecture": "x86_64",
+          "collectives": [],
+          "driver": "f1a33267e5816a8c90b20dd5cca052641a8b9db9e60bb6377e349544133b5ec2",
+          "graph": "cpu_plan",
+          "kernel": "020454bf4d952447ab7d8203071c3d58f50f40db31e29a2f29f576b8bd994990",
+          "layout": "2441e5413e0e091fc14f47912546ca99f18de685339a23ed898cd6d69fbf71ac",
+          "scheduler": "89cf476fa4af21cdf79a13dfc8e57f1706a873aecf199ab1499a28a0ca73d115",
+          "sdk": "numpy-2.3.5",
+          "shape": "8ea3d2fdde48bb55b2a05c85df9e5aef49f155560850f94db84cc9eec17b30ed",
+          "topology": "46c0027e61c43d97138bade33c417aad2475f1affac52ae04dd56f7effd1b9d6",
+          "vendor": "cpu",
+          "weights": "92a6b4bb9d0dfb7633421cf3d9f795117af265d774078240606abe0b554980a3",
+          "world": 1
+        },
+        "epoch": 1,
+        "graph_key": "7d6bb0f174a3abc3648b03cd67cdea892ec6c81ed984da9ca733e0e7400bf0ce",
+        "graph_rebuilt": true,
+        "invalidated": [
+          "request_state",
+          "prefix_entries",
+          "compute_graph"
+        ],
+        "kernel": "020454bf4d952447ab7d8203071c3d58f50f40db31e29a2f29f576b8bd994990",
+        "packages": {
+          "mode": "initial",
+          "replace": [
+            "cache",
+            "decode",
+            "device",
+            "dispatch",
+            "graph",
+            "kernel",
+            "pool",
+            "prefill",
+            "scheduler",
+            "weights"
+          ],
+          "reuse": []
+        },
+        "state": "92a6b4bb9d0dfb7633421cf3d9f795117af265d774078240606abe0b554980a3"
+      },
+      "choice": {
+        "recipe": {
+          "args": {
+            "batch": 16,
+            "chunk": 0,
+            "components": [
+              "continuous",
+              "cpu",
+              "dynamic_batch",
+              "eager",
+              "full",
+              "prefix",
+              "priority",
+              "profiler",
+              "retry",
+              "rolling_state",
+              "slo",
+              "trace"
+            ],
+            "dp": 1,
+            "pp": 1,
+            "tp": 1
+          },
+          "backend": "cpu",
+          "batch": 16,
+          "chunk": 0,
+          "components": [
+            "continuous",
+            "cpu",
+            "dynamic_batch",
+            "eager",
+            "full",
+            "prefix",
+            "priority",
+            "profiler",
+            "retry",
+            "rolling_state",
+            "slo",
+            "trace"
+          ],
+          "dp": 1,
+          "draft_hash": null,
+          "engine": "cpu-linear",
+          "inventory_hash": "07f2ddbc0d4e5cafddc52ce20d7ef33d71cea5ecbef9451d334283f63c30c61c",
+          "pp": 1,
+          "profile_hash": "cfc61884aa5e5db73ada9de774b63c9807a675daf15dbdb900f00f94e1ee6aca",
+          "tp": 1,
+          "version": "1"
+        },
+        "tile": 32
+      },
+      "eligible": true,
+      "id": "7e251b9fc530e3a035fd479339e5a7eacf5d9a7489e96133ac1dde6c67c8503d",
+      "metrics": {
+        "baseline": {
+          "completed": 120,
+          "decode_intervals": 660,
+          "goodput_rps": 482.9030139639093,
+          "itl_p95_ms": 0.1314288500000012,
+          "queue_p95_ms": 45.75124145,
+          "request_p95_ms": 48.0508022,
+          "requests_per_second": 482.9030139639093,
+          "slo_hit_rate": 1.0,
+          "tokens_per_second": 3138.86959076541,
+          "tpot_p95_ms": 0.13932239583333353,
+          "ttft_p95_ms": 47.4323828,
+          "wall_seconds": 0.248497103
+        },
+        "candidate": {
+          "completed": 120,
+          "decode_intervals": 660,
+          "goodput_rps": 16558.112143402082,
+          "itl_p95_ms": 0.117147,
+          "queue_p95_ms": 0.20068014999999995,
+          "request_p95_ms": 0.9919912999999999,
+          "requests_per_second": 16558.112143402082,
+          "slo_hit_rate": 1.0,
+          "tokens_per_second": 107627.72893211353,
+          "tpot_p95_ms": 0.07269355285714285,
+          "ttft_p95_ms": 0.6773935,
+          "wall_seconds": 0.007247203
+        }
+      },
+      "ratio": 0.020644635564481793,
+      "timing_hash": "b1ddcb20e26af1144e73afe432e9893a73d7baf55168435e614257e6091a627f"
+    }
+  },
+  "audit": {
+    "selected": "bc2df4e611f7e616cd2ae9e53a9570485cd142752a1e2acc97fa9cc6fa4f3534",
+    "cold_run": 2,
+    "rollback": "04979f1499711d0eee5b593760a1726c182918406c12b2c8693e62009093c9bf"
+  }
+}

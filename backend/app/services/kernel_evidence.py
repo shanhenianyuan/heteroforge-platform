@@ -70,4 +70,5 @@ def audit_kernel_evidence(db, project_id, hardware_id, job_ids):
         except (ValueError, TypeError, KeyError, AttributeError) as exc:
             reports.append({'operation':op,'job_id':jid,'status':'blocked','reason':str(exc)})
             break
-    return {**evaluate_validation_state(flags),'evidence_mode':'persisted_worker_attestation','stages':reports,'project_id':project_id,'hardware_id':hardware_id}
+    from .dense_feedback import worker
+    return {"dense_feedback":worker(prior,reports),**evaluate_validation_state(flags),'evidence_mode':'persisted_worker_attestation','stages':reports,'project_id':project_id,'hardware_id':hardware_id}

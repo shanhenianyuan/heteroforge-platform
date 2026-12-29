@@ -1,0 +1,144 @@
+{
+  "weights": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "device": "ascend/0",
+  "slots": [
+    {
+      "name": "attention",
+      "kind": "kv",
+      "semantic": "kv.v1",
+      "shape": [
+        8192,
+        128
+      ],
+      "growth": "growing",
+      "token_axis": 0,
+      "update": "append",
+      "layers": [
+        0
+      ],
+      "depends": [],
+      "token_scope": "prefix",
+      "rollback": "truncate",
+      "pd": "copy",
+      "migration": "convert",
+      "algorithm": "kv.algo1",
+      "kernel": "1111111111111111111111111111111111111111111111111111111111111111",
+      "storage": {
+        "dtype": "bf16",
+        "layout": "row_major",
+        "strides": [
+          128,
+          1
+        ],
+        "alignment": 128,
+        "sharding": "replica",
+        "encoding": "plain",
+        "abi": "state.v1"
+      }
+    },
+    {
+      "name": "conv",
+      "kind": "conv_window",
+      "semantic": "conv_window.v1",
+      "shape": [
+        4,
+        128
+      ],
+      "growth": "window",
+      "token_axis": 0,
+      "update": "overwrite",
+      "layers": [
+        1
+      ],
+      "depends": [],
+      "token_scope": "window",
+      "rollback": "snapshot",
+      "pd": "copy",
+      "migration": "convert",
+      "algorithm": "conv_window.algo1",
+      "kernel": "2222222222222222222222222222222222222222222222222222222222222222",
+      "storage": {
+        "dtype": "bf16",
+        "layout": "row_major",
+        "strides": [
+          128,
+          1
+        ],
+        "alignment": 128,
+        "sharding": "replica",
+        "encoding": "plain",
+        "abi": "state.v1"
+      }
+    },
+    {
+      "name": "memory",
+      "kind": "recurrent_matrix",
+      "semantic": "recurrent_matrix.v1",
+      "shape": [
+        128,
+        128
+      ],
+      "growth": "fixed",
+      "token_axis": null,
+      "update": "recurrence",
+      "layers": [
+        2
+      ],
+      "depends": [
+        "conv"
+      ],
+      "token_scope": "prefix",
+      "rollback": "snapshot",
+      "pd": "copy",
+      "migration": "convert",
+      "algorithm": "recurrent_matrix.algo1",
+      "kernel": "3333333333333333333333333333333333333333333333333333333333333333",
+      "storage": {
+        "dtype": "bf16",
+        "layout": "row_major",
+        "strides": [
+          128,
+          1
+        ],
+        "alignment": 128,
+        "sharding": "replica",
+        "encoding": "plain",
+        "abi": "state.v1"
+      }
+    },
+    {
+      "name": "table",
+      "kind": "lookup",
+      "semantic": "lookup.v1",
+      "shape": [
+        512,
+        64
+      ],
+      "growth": "fixed",
+      "token_axis": null,
+      "update": "overwrite",
+      "layers": [
+        3
+      ],
+      "depends": [],
+      "token_scope": "position",
+      "rollback": "recompute",
+      "pd": "copy",
+      "migration": "convert",
+      "algorithm": "lookup.algo1",
+      "kernel": "4444444444444444444444444444444444444444444444444444444444444444",
+      "storage": {
+        "dtype": "bf16",
+        "layout": "row_major",
+        "strides": [
+          64,
+          1
+        ],
+        "alignment": 128,
+        "sharding": "replica",
+        "encoding": "plain",
+        "abi": "state.v1"
+      }
+    }
+  ]
+}

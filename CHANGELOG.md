@@ -1,3 +1,31 @@
+## 1.0.34
+
+新增项目级失败经验原子库、实验中枢排序反馈、成功反例与门户证据查询。升级前执行数据库迁移。
+
+## 1.0.33
+
+Mixed-state IR, lifecycle and transfer previews, device reset and rank-local state fencing.
+
+## 1.0.32
+
+Dense feedback for audited Kernel RSI stages and hot inference trials, bounded probes, early rejection and per-layer UI.
+
+## 1.0.31
+
+Windowed prompt and generation length histograms, interval quantiles and length-aware investigation hints.
+
+## 1.0.30
+
+Project-scoped serving monitor, separate collector, profiler export reader, deployment advice and schema migration.
+
+## 1.0.29
+
+Dependency-locked engine assembly, CPU package bindings, hub_synthesis and hub_build. No new database migration.
+
+# HeteroForge 1.0.28
+
+Added a project-scoped RSI resource hub under Super Orchestrator, exploration clients, durable candidates, device leases and affinity, speculative measurement, rollback and cold handoff, with separate token, GPU time and wall-clock limits. Schema migration 0011 required.
+
 # 1.0.27
 
 Added the managed 7862 portal, signed workspace login, startup probes, native WebSocket relay, prebuilt frontend, Worker installation and SDK checks, interpreter-aware MCP overlays and release metadata synchronization. See [deployment](docs-portal-v1.0.27.md).

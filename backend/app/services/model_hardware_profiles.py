@@ -333,7 +333,14 @@ def build_unified_model_ir(model_config: dict[str, Any], graph_document: dict[st
                 "num_key_value_heads", "max_position_embeddings", "torch_dtype", "quantization_config", "rope_scaling",
                 "num_experts", "n_routed_experts", "num_local_experts", "n_shared_experts", "moe_intermediate_size")
     architecture = {k: model_config[k] for k in selected if k in model_config}
-    return {"ir_version": "heteroforge.model-ir/v1", "model": {"id": model_id, "name": model_config.get("_name_or_path") or model_config.get("name"),
+    from .state_ir import describe
+    declared=model_config.get("state_manifest")
+    if graph_document is not None and "state_manifest" in graph_document:
+        if declared is not None and graph_document["state_manifest"]!=declared:
+            raise ValueError("conflicting state manifests")
+        declared=graph_document["state_manifest"]
+    states=describe(declared,{n["id"] for n in nodes},architecture.get("num_hidden_layers"))
+    return {"state_ir":states,"ir_version": "heteroforge.model-ir/v1", "model": {"id": model_id, "name": model_config.get("_name_or_path") or model_config.get("name"),
             "architecture": architecture}, "graph_status": status, "nodes": nodes, "edges": edges,
             "tensor_semantics": {"shape_convention": "symbolic_dimensions_allowed", "dtype_vocab": "ONNX/PyTorch-aligned; unknown is explicit",
                                  "dynamic_shapes": any(n.get("dynamic") for n in nodes)},

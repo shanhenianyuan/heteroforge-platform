@@ -238,7 +238,7 @@ def character_data(request_path):
 
 
 def experiment(
-    root, export=None, runtime=False, request_path=None, plugins=False, dual=False, ranks=1, budget=False
+    root, export=None, runtime=False, request_path=None, plugins=False, dual=False, ranks=1, budget=False, hub=False, synthesis=False
 ):
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     import numpy as np
@@ -374,6 +374,110 @@ def experiment(
         spec["runtime"] = dict(trace=describe(requests), slo=dict(ttft_ms=120, tpot_ms=40, e2e_ms=250))
         policy["system"]["min_cases"] = min(40, len(requests) * 5)
     with db.SessionLocal() as s:
+        if hub:
+            from app.agent_kernel import resource_hub as rh
+            from app.resource_worker import Binding, Verifier
+            from app.adapters.resident_lab import ResidentCPU
+
+            run = ae.create(s, spec)
+            rid = run["run_id"]
+            project = spec["project_id"]
+            view = rh.action(
+                s,
+                project,
+                dict(
+                    action="hub_create",
+                    limits=dict(
+                        runs=[rid],
+                        tokens=0,
+                        gpu_ms=0,
+                        wall_seconds=240,
+                        parallel_agents=4,
+                        parallel_verifiers=1,
+                        trial_seconds=45,
+                    ),
+                ),
+            )
+            hid = view["hub_id"]
+            if synthesis:
+                preview=rh.action(s,project,dict(action="hub_synthesis",run_id=rid))
+                rh.action(s,project,dict(action="hub_build",hub_id=hid,run_id=rid,plan=preview["plan"],request="build"))
+            else:
+                rh.action(
+                    s,
+                    project,
+                    dict(
+                        action="hub_explore",
+                        hub_id=hid,
+                        exploration=dict(
+                            run_id=rid,
+                            request="first",
+                            strategies=["latency", "throughput", "cache", "priority"],
+                        ),
+                    ),
+                )
+            s.commit()
+            binding = Binding(
+                rid,
+                artifacts["model_artifact_hash"],
+                spec["hardware_id"],
+                requests,
+                "cpu-linear",
+                "1",
+                lambda: ResidentCPU(
+                    root / "hub", requests, model.coef_.T, model.intercept_, 16
+                ),
+                lambda lab: lab.reset(),
+                frozenset(k for k, _ in rh.options(run["plan"])),
+            )
+            worker = Verifier(
+                db.SessionLocal, project, hid, ["cpu:reference"], [binding]
+            )
+            try:
+                while worker.step():
+                    pass
+                s.expire_all()
+                view = rh.action(s, project, dict(action="hub_status", hub_id=hid))
+                if synthesis: view["assembly_plan"]=preview
+                trials = list(view["jobs"].values())
+                assert len(trials) == 4 and all(
+                    x["state"] in {"verified", "rejected"} for x in trials
+                )
+                assert sum(x["warm"] for x in trials) == 3 and view["gpu_ms"] == 0
+                view["measurements"] = {
+                    k: rh.action(
+                        s, project, dict(action="hub_report", hub_id=hid, ticket=k)
+                    )
+                    for k in view["jobs"]
+                }
+                eligible = [
+                    (v["ratio"], k)
+                    for k, v in view["jobs"].items()
+                    if v["state"] == "verified"
+                ]
+                if eligible:
+                    winner = min(eligible)[1]
+                    confirmed = rh.action(
+                        s, project, dict(action="hub_select", hub_id=hid, ticket=winner)
+                    )
+                    head = confirmed["result"]
+                    frozen = rh.action(
+                        s,
+                        project,
+                        dict(action="hub_cold", hub_id=hid, head=head, spec=spec),
+                    )
+                    restored = rh.action(
+                        s, project, dict(action="hub_rollback", hub_id=hid, head=head)
+                    )
+                    s.commit()
+                    view["audit"] = dict(
+                        selected=head,
+                        cold_run=frozen["result"],
+                        rollback=restored["result"],
+                    )
+                return view
+            finally:
+                worker.close()
         hot = None
         if dual:
             from app.adapters.resident_lab import ResidentCPU
@@ -590,15 +694,20 @@ if __name__ == "__main__":
         parser = argparse.ArgumentParser()
         parser.add_argument("export", type=Path, nargs="?")
         parser.add_argument("--ranks", type=int, choices=range(1, 9), default=1)
+        parser.add_argument("--synthesis",action="store_true")
+        parser.add_argument("--hub",action="store_true")
         parser.add_argument("--budget", action="store_true")
         parser.add_argument("--dual", action="store_true")
         parser.add_argument("--plugins", action="store_true")
         parser.add_argument("--runtime", action="store_true")
         parser.add_argument("--requests", type=Path)
         args = parser.parse_args()
+        args.hub=args.hub or args.synthesis
+        if args.hub and (args.plugins or args.dual or args.budget or args.ranks!=1):
+            parser.error("hub replay requires its own single resident CPU engine")
         if args.budget and (args.plugins or args.dual):
             parser.error("budget is a separate experiment")
-        args.runtime = args.runtime or args.budget
+        args.runtime = args.runtime or args.budget or args.hub
         args.plugins = args.plugins or args.dual
         if args.requests and not (args.runtime or args.plugins):
             parser.error("--requests requires --runtime")
@@ -613,6 +722,7 @@ if __name__ == "__main__":
                 args.dual,
                 args.ranks,
                 args.budget,
+                args.hub,args.synthesis,
             ),
             ensure_ascii=False,
             indent=2,

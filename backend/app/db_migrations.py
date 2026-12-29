@@ -13,7 +13,13 @@ from sqlalchemy.engine import Connection
 from .db import Base, engine
 from . import models as _models  # noqa: F401 - register all mapped tables
 
-SCHEMA_VERSION = "1.0.25"
+SCHEMA_VERSION = "1.0.34"
+FAILURE_REVISION = "2026-12-29-0013-failure-observations"
+FAILURE_CHECKSUM = hashlib.sha256(FAILURE_REVISION.encode()).hexdigest()
+MONITOR_REVISION = "2026-12-25-0012-serving-monitor"
+MONITOR_CHECKSUM = hashlib.sha256(MONITOR_REVISION.encode()).hexdigest()
+HUB_REVISION = "2026-12-25-0011-rsi-resource-hub"
+HUB_CHECKSUM = hashlib.sha256((HUB_REVISION+"-v1").encode()).hexdigest()
 BUDGET_REVISION = "2026-12-22-0010-global-optimization-budget"
 BUDGET_CHECKSUM = hashlib.sha256((BUDGET_REVISION+"-v1").encode()).hexdigest()
 WORKLOAD_REVISION = "2026-12-22-0009-workload-slices"
@@ -141,6 +147,12 @@ def upgrade() -> dict:
                     raise RuntimeError("Plugin migration checksum mismatch")
                 if known.get(WORKLOAD_REVISION,WORKLOAD_CHECKSUM)!=WORKLOAD_CHECKSUM:
                     raise RuntimeError("Workload migration checksum mismatch")
+                if known.get(FAILURE_REVISION,FAILURE_CHECKSUM)!=FAILURE_CHECKSUM:
+                    raise RuntimeError("failure observation migration checksum mismatch")
+                if known.get(MONITOR_REVISION,MONITOR_CHECKSUM)!=MONITOR_CHECKSUM:
+                    raise RuntimeError("Serving monitor migration checksum mismatch")
+                if known.get(HUB_REVISION,HUB_CHECKSUM)!=HUB_CHECKSUM:
+                    raise RuntimeError("Experiment hub migration checksum mismatch")
                 if known.get(BUDGET_REVISION,BUDGET_CHECKSUM)!=BUDGET_CHECKSUM:
                     raise RuntimeError("Budget migration checksum mismatch")
                 current_checksum = known.get(REVISION)
@@ -175,7 +187,13 @@ def upgrade() -> dict:
                     connection.execute(text("INSERT INTO schema_migrations (revision,checksum,applied_at) VALUES (:r,:c,:t)"),{"r":WORKLOAD_REVISION,"c":WORKLOAD_CHECKSUM,"t":datetime.now(timezone.utc)})
                 if not connection.execute(text("SELECT 1 FROM schema_migrations WHERE revision=:r"),{"r":BUDGET_REVISION}).scalar():
                     connection.execute(text("INSERT INTO schema_migrations (revision,checksum,applied_at) VALUES (:r,:c,:t)"),{"r":BUDGET_REVISION,"c":BUDGET_CHECKSUM,"t":datetime.now(timezone.utc)})
-            return {"schema_version": SCHEMA_VERSION, "revision": BUDGET_REVISION, "status": "upgraded"}
+                if not connection.execute(text("SELECT 1 FROM schema_migrations WHERE revision=:r"),{"r":HUB_REVISION}).scalar():
+                    connection.execute(text("INSERT INTO schema_migrations (revision,checksum,applied_at) VALUES (:r,:c,:t)"),{"r":HUB_REVISION,"c":HUB_CHECKSUM,"t":datetime.now(timezone.utc)})
+                if not connection.execute(text("SELECT 1 FROM schema_migrations WHERE revision=:r"),{"r":MONITOR_REVISION}).scalar():
+                    connection.execute(text("INSERT INTO schema_migrations (revision,checksum,applied_at) VALUES (:r,:c,:t)"),{"r":MONITOR_REVISION,"c":MONITOR_CHECKSUM,"t":datetime.now(timezone.utc)})
+                if not connection.execute(text("SELECT 1 FROM schema_migrations WHERE revision=:r"),{"r":FAILURE_REVISION}).scalar():
+                    connection.execute(text("INSERT INTO schema_migrations (revision,checksum,applied_at) VALUES (:r,:c,:t)"),{"r":FAILURE_REVISION,"c":FAILURE_CHECKSUM,"t":datetime.now(timezone.utc)})
+            return {"schema_version": SCHEMA_VERSION, "revision": FAILURE_REVISION, "status": "upgraded"}
         finally:
             if lock_acquired:
                 connection.execute(text("SELECT pg_advisory_unlock(817263501)"))
@@ -209,7 +227,13 @@ def assert_current() -> dict:
         raise RuntimeError("Workload migration required")
     if known.get(BUDGET_REVISION)!=BUDGET_CHECKSUM or not {"optimization_budgets","optimization_budget_members"}.issubset(inspector.get_table_names()):
         raise RuntimeError("Budget migration required")
+    if known.get(FAILURE_REVISION)!=FAILURE_CHECKSUM or "failure_observations" not in inspector.get_table_names():
+        raise RuntimeError("failure observation migration required")
+    if known.get(MONITOR_REVISION)!=MONITOR_CHECKSUM or "serving_monitors" not in inspector.get_table_names():
+        raise RuntimeError("Serving monitor migration required")
+    if known.get(HUB_REVISION)!=HUB_CHECKSUM or not {"rsi_experiment_hubs","rsi_experiment_devices"}.issubset(inspector.get_table_names()):
+        raise RuntimeError("RSI resource hub migration required")
     matched = {revision for revision, checksum in rows if revision == REVISION and checksum == REVISION_CHECKSUM}
     if not matched:
         raise RuntimeError(f"Database schema is not at required revision {REVISION}; run migrations")
-    return {"schema_version": SCHEMA_VERSION, "revision": BUDGET_REVISION, "status": "ready"}
+    return {"schema_version": SCHEMA_VERSION, "revision": FAILURE_REVISION, "status": "ready"}

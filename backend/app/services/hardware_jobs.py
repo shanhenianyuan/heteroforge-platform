@@ -664,6 +664,8 @@ def process_hardware_job(job_id: int) -> None:
                     "objective_metric":result.get("objective_metric"),"improvement_pct":result.get("improvement_pct"),
                     "quality_gates":result.get("quality_gates",{})},ensure_ascii=False)
                 campaign.updated_at=utc_now()
+        from .failure_atoms import hardware_result
+        hardware_result(db,job,result=result)
         _sync_linked_task(db,job,job.status,result)
         db.commit()
     except Exception as exc:
@@ -683,6 +685,8 @@ def process_hardware_job(job_id: int) -> None:
                         campaign.status="failed";campaign.result_json=json.dumps({"execution":"failed","hardware_job_id":job.id,"error":job.error},ensure_ascii=False)
             except Exception:
                 pass
+            from .failure_atoms import hardware_result
+            hardware_result(db,job,error=exc)
             _sync_linked_task(db,job,job.status)
             db.commit()
         log.exception("Hardware job %s failed",job_id)

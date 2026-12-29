@@ -1,6 +1,10 @@
 """Worker-only hot trials. No network-supplied source, path or process arguments."""
 
 import platform
+import json
+from ..services.engine_core import Microkernel
+from ..services.engine_packages import assemble
+from .engine_units import factories
 import uuid
 import subprocess
 import threading
@@ -61,8 +65,12 @@ class ResidentCPU:
         self.compiled = {}
         self.poisoned = False
         self.graph = None
+        self.core = Microkernel()
+        self.program = None
         self.replays = 0
-        self.compiler = digest(subprocess.check_output(["gcc", "--version"], timeout=5).decode())
+        self.compiler = digest(
+            subprocess.check_output(["gcc", "--version"], timeout=5).decode()
+        )
         self.base_binary = sha((self.root / "reference.so").read_bytes())
 
     def _bindings(self):
@@ -126,10 +134,47 @@ class ResidentCPU:
         return self.graph[0]
 
     def fingerprint(self):
-        return digest([sha(self.weights.tobytes()), sha(self.bias.tobytes()), self.shape])
+        return digest(
+            [sha(self.weights.tobytes()), sha(self.bias.tobytes()), self.shape]
+        )
 
     @contextmanager
     def trial(self, choice):
+        with self.lock:
+            self.validate()
+            assembly = assemble(
+                choice,
+                model=self.identity,
+                shape=self.shape,
+                device=digest(
+                    [self.compiler, platform.machine(), self.world, self.rank]
+                ),
+                trace=self.request_hash,
+            )
+            path = self.root / (assembly["lock"] + ".json")
+            data = json.dumps(assembly, sort_keys=True).encode()
+            if path.exists():
+                if path.read_bytes() != data:
+                    raise ValueError("assembly cache drift")
+            else:
+                tmp = path.with_suffix(".tmp")
+                tmp.write_bytes(data)
+                tmp.replace(path)
+            previous = self.graph
+            with self.core.activate(assembly, factories(self)) as (program, change):
+                self.program = program
+                try:
+                    with self._trial(choice) as receipt:
+                        receipt.update(assembly=assembly, packages=change)
+                        yield receipt
+                except BaseException:
+                    self.graph = previous
+                    raise
+                finally:
+                    self.program = None
+
+    @contextmanager
+    def _trial(self, choice):
         with self.lock:
             if self.active is not None:
                 raise RuntimeError("busy")
@@ -142,14 +187,7 @@ class ResidentCPU:
                 or choice["recipe"]["engine"] != "cpu-linear"
             ):
                 raise ValueError("unsupported logic")
-            m, k, n = self.shape
-            code = cpu_source(
-                {
-                    "workload": {"m": m, "k": k, "n": n},
-                    "algorithm_config": {},
-                    "execution_config": {"tile": tile},
-                }
-            ).encode()
+            code = self.program.code
             key = sha(code)
             state = self.contract(choice, key)
             delta = plan(self.graph[2], state) if self.graph else None
@@ -188,9 +226,18 @@ class ResidentCPU:
                 self.active = None
                 self.reset()
 
-    def run(self, choice, *, collector=None):
+    def dense_probe(self):
+        from ..services.dense_feedback import local
+        try:
+            return local(self)
+        finally:
+            self.reset()
+
+    def run(self, choice, *, collector=None, stats=None):
         with self.lock:
-            if choice is not None and (not self.active or self.active[0] != digest(choice)):
+            if choice is not None and (
+                not self.active or self.active[0] != digest(choice)
+            ):
                 raise ValueError("stale or inactive revision")
 
             self.reset()
@@ -205,7 +252,12 @@ class ResidentCPU:
                 self.guard()
 
             def forward(z, replace):
-                args = (z.ctypes.data, self.weights.ctypes.data, None, self.out.ctypes.data)
+                args = (
+                    z.ctypes.data,
+                    self.weights.ctypes.data,
+                    None,
+                    self.out.ctypes.data,
+                )
                 if replace:
                     self.graph[1](*args)
                 else:
@@ -221,7 +273,8 @@ class ResidentCPU:
                     self.shape,
                     choice is not None,
                     workspace=self.pool,
-                    collector=collector,
+                    program=self.program if choice else None,
+                    collector=collector,stats=stats,
                 )[0]
             finally:
                 self.reset()
